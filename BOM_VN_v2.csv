@@ -1,0 +1,25 @@
+nhom,linh_kien,model_goi_y,so_luong,gia_thap_vnd,gia_cao_vnd,nguon_vn,ghi_chu
+SBC,Orange Pi Zero 3 2GB,H618 2GB LPDDR4,1,700000,800000,Shopee/Lazada,Co USB-A + USB-C + GbE. Verify USB-C co OTG
+Man hinh,7 inch HDMI touch bare PCB,1024x600 capacitive USB,1,450000,550000,Shopee,Mua 2 mau tu 2 shop de so
+PCB,PCB 2 lop 5 pcs,1.6mm HASL 100x100,1,150000,150000,JLCPCB,Co ship. Bat buoc PCB khong perfboard
+ADC,Module PCM1808 24bit stereo I2S,PCM1808 breakout,1,55000,65000,Thegioiic,Chi cho v0. v1 dung hex
+Opamp,TL072CD,SOIC8 hoac DIP8,1,6000,9000,Banlinhkien,2 tang buffer
+Passive,Tu tro ferrite tong hop,1uF film + 100nF C0G + 10uF + ferrite,1,35000,45000,Nshop/Hshop,Gom tro 1M 100R 10k
+Jack,Jack 6.35mm cai,mono switched,2,10000,14000,Nshop,IN + THRU
+Cong tac,Cong tac gat 3 vi tri + nut nguon,SPDT,2,15000,20000,Nshop,PAD 0/-10/-20dB
+Nguon,Module MP1584 3A buck,9V sang 5V 1.5MHz,1,25000,35000,Hshop,Kem cuon 10uH + 22uF
+Nguon,DC jack + diode + tu,5.5x2.1mm,1,10000,15000,Nshop,Diode tru cuc
+Supercap,Supercap 5.5V 0.1F + 2x 1N5819,EDLC 5.5V,1,18000,25000,Shopee,Cuu ban thu khi rut dien
+Tan nhiet,Nhom 20x20x10 + pad nhiet,1,1,25000,35000,Shopee,Bat buoc. H618 throttle sau 8-15 phut
+Co khi,Hop ABS 200x120x75,1,1,45000,55000,Nshopvn,Phai khoet
+Co khi,Mat laser-cut acrylic 3mm + 4 standoff,1,1,130000,160000,xuong laser,Mua su chuyen nghiep. Khong tu khoet
+Luu tru,MicroSD 32GB A1,1,1,100000,130000,Shopee Mall,A1 de ghi lien tuc
+Cap,Mini-HDMI adapter + USB + day nguon,1,1,40000,50000,Shopee,Zero 3 dung micro HDMI
+PHU KIEN DO,USB logic analyzer 8ch 24MHz,1,1,150000,220000,Shopee,Verify I2S/TDM tuan 1
+PHU KIEN DO,Dong ho van nang,1,1,150000,250000,Shopee,
+PHU KIEN DO,Mua 2 mau man hinh 7 inch khac shop,1,1,900000,1100000,Shopee,De chon cai tot hon
+HEX RIG,Piezo disc 27mm,6,6,48000,60000,Shopee,Gan duoi saddle
+HEX RIG,TL072 x3 (6 buffer),3,3,18000,27000,Banlinhkien,High-Z buffer 6 kenh
+HEX RIG,PCM1808 x3 (6 kenh),3,3,165000,195000,Thegioiic,
+HEX RIG,RP2040 Zero,1,1,150000,200000,Shopee,3 I2S qua PIO sang USB CDC
+HEX RIG,Passive cho hex rig,1,1,40000,50000,Nshop,

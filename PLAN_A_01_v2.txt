@@ -1,0 +1,774 @@
+# PLAN_A_01 — Tab realtime (async) cho nhạc công
+**Version:** 2.0
+**Ngày:** 2026-12-14
+**Trạng thái:** Draft để review trước khi code
+**Phạm vi:** Sản phẩm A (tab hiển thị khi/ngay sau khi chơi) + B (recall lại đoạn vừa chơi). C (tách stem) chỉ nằm ở roadmap, không nằm trong v1.
+
+---
+
+## 0. Changelog so với v1
+
+| # | v1 | v2 | Lý do |
+|---|---|---|---|
+| 1 | "Realtime, trễ 100–250ms" | **Async: segment đóng → xử lý → hiện trong p95 < 15s** | Bỏ ràng buộc audio realtime → bỏ luôn chip audio xịn, RTOS, jitter <1ms |
+| 2 | Orange Pi Zero 2W (1–1.5GB) | **Orange Pi Zero 3 (2GB)** | Zero 2W chỉ có 2× USB-C, không USB-A → touch + ADC phải qua hub, thêm điểm hỏng |
+| 3 | Tauri 2 + alphaTab | **Custom DRM/KMS renderer (tiny-skia + swash)** — Slint chỉ là phương án dự phòng | Tauri 2 ngốn 180–350MB RAM (WebKitGTK) → OOM trên 1GB. Slint có vấn đề license cho embedded (xem §5.5) |
+| 4 | Rust core + C++ XNNPACK wrapper | **100% Rust, `ort` với `load-dynamic` + XNNPACK EP** | Một toolchain duy nhất khi cross-compile aarch64. Chỉ hạ xuống C++ nếu profiling chứng minh cần |
+| 5 | ADC PCM1808 stereo | **v0: PCM1808 stereo. v1: 6 kênh (hex) qua RP2040 PIO → USB UAC2** | Xem §4.4 — đây là quyết định lớn nhất về "hào kỹ thuật" |
+| 6 | BOM 1.31–1.51M | **BOM thực ~2.0–2.1M** (thêm PCB, tản nhiệt, supercap, mặt laser-cut) | Bản cũ thiếu 4 món không bỏ được |
+| 7 | LM2596 buck | **MP1584 / TPS5430 + LC filter** | LM2596 chạy 150kHz, nhiễu rơi thẳng vào băng audio |
+| 8 | Hex pickup = "giai đoạn 4" | **Hex là bench tool cho dataset ngay từ tuần 1** (§7.1) | Ground truth không cần nằm trong sản phẩm — tách ra thì rẻ hơn 10× |
+| 9 | Không có gate | **Gate 0 (2 tuần) trước khi viết dòng Rust nào** | Đúng bài học từ dự án camera: validate tín hiệu trước, đừng làm vỏ |
+
+---
+
+## 1. Mục tiêu & phạm vi
+
+### 1.1 Bài toán
+Nhạc công chơi live, improvise, không nhớ mình vừa đánh gì. Cần:
+- Nhìn lại **ngay** (không phải sau buổi diễn) đoạn vừa chơi dưới dạng tab có số dây + số phím.
+- Đánh lại được đoạn đó (loop/recall).
+- Không cần cắm laptop, không cần mở DAW.
+
+### 1.2 Ràng buộc cốt lõi (đã chốt)
+- **Không realtime audio.** Tai nhạc công nghe tiếng đàn trực tiếp (analog, 0ms). Máy chỉ hiển thị.
+- **Capture không bao giờ bị chặn** bởi xử lý. Nhạc công đánh tiếp trong lúc máy đang process là bình thường.
+- **1–2 phút là chấp nhận được**, nhưng mục tiêu thực tế là p95 < 15s cho segment 10s (xem §8).
+- Thiết bị **đứng một mình trên sân khấu**: bật là chạy, không màn hình phụ, không chuột.
+
+### 1.3 Ngoài phạm vi v1
+- Tách stem (C) — chỉ làm sau khi A+B bán được.
+- Đa nhạc cụ cùng lúc (band) — thu DI từng người, không giải polyphony nhiều nguồn.
+- Cloud, account, sync.
+
+---
+
+## 2. Nguyên tắc thiết kế (dùng để chặn mọi quyết định sau này)
+
+| # | Nguyên tắc | Hệ quả |
+|---|---|---|
+| P1 | Capture là thiêng liêng | Không một dòng code nào trong đường capture được cấp phát bộ nhớ, chờ I/O, hay khoá mutex |
+| P2 | Sai còn tệ hơn thiếu | Thà không hiện nốt hơn hiện nốt sai. Mọi nốt có confidence, dưới ngưỡng thì mờ/ẩn |
+| P3 | Không bịa nhịp | Không có click → không vạch nhịp (free-time mode). Không suy diễn beat grid từ improvise |
+| P4 | Tín hiệu sạch trước, model sau | Distortion phá pitch detection. Bắt buộc DI trước pedal |
+| P5 | Mọi thứ đo được | Nếu không có số (fps, RAM, °C, F1) thì không được gọi là "xong" |
+| P6 | Một toolchain | Cross-compile aarch64 đã đủ đau. Không thêm C++ nếu không có số chứng minh |
+
+---
+
+## 3. Kiến trúc tổng
+
+### 3.1 Sơ đồ khối
+
+```
+                       ┌──────────── ANALOG FRONT END ────────────┐
+ Guitar ──6.35mm──►│ 1MΩ │─► TL072 buffer ─► PAD 0/-10/-20dB │─► AC ─► bias VCC/2 ─► ADC
+                    └──────────────────────────────────────────┘
+                                          │ I2S (48k/24bit)
+                                          ▼
+                    ┌──────────────────────────────────────────────┐
+                    │  RP2040 (audio bridge) — v1, optional ở v0   │
+                    │  3× I2S in (PIO) → TDM/merge → USB UAC2 6ch  │
+                    └──────────────────────────────────────────────┘
+                                          │ USB
+                                          ▼
+   ┌──────────────────── ORANGE PI ZERO 3 (2GB) ────────────────────┐
+   │                                                                │
+   │  [proc: capture]  ──► /data/staging/seg_XXXXX.wav             │
+   │   SCHED_FIFO 20, mlockall, 0 alloc, chỉ ghi file              │
+   │        │ (close + fsync + rename = segment "đóng")            │
+   │        ▼                                                       │
+   │  [proc: worker]  ──► đọc segment ĐÃ ĐÓNG (immutable)          │
+   │   nice +5, cgroup mem 400M / cpu 250%                          │
+   │   pass-1: onsets + pitch + note events                        │
+   │   pass-2: analysis-by-synthesis (confidence) — được phép bỏ   │
+   │        │                                                       │
+   │        ▼ sqlite (WAL, read-only với UI)                        │
+   │  [proc: ui]  ──► DRM/KMS scanout, tiny-skia + swash           │
+   │   đọc store, vẽ tab, cuộn, input qua evdev/libinput            │
+   │                                                                │
+   └────────────────────────────────────────────────────────────────┘
+                          │
+                    [spotify? no] [MIDI out → synth/DAW] (optional, +15k)
+```
+
+### 3.2 Bốn tiến trình, bốn mức ưu tiên
+
+| Tiến trình | Priority | Quyền | Được phép | Bị cấm |
+|---|---|---|---|---|
+| `capture` | SCHED_FIFO 20, mlockall | user `audio` (group `audio`, `input`) | ghi file segment, fsync | cấp phát heap trong loop, log mỗi block, chờ worker |
+| `worker` | SCHED_OTHER nice +5 | user `tab` | đọc segment đóng, ghi sqlite, chạy model | đụng vào buffer của capture, ghi vào staging |
+| `ui` | SCHED_OTHER nice 0 | user `tab` | đọc sqlite (read-only), DRM master | ghi store khi worker đang migrate |
+| `supervisor` (PID 1 phụ/systemd unit) | — | root | restart, watchdog, giám sát nhiệt | xử lý audio |
+
+**Luật cứng (đưa nguyên vào code review checklist):**
+1. `worker` **chỉ** đọc file đã `rename()` xong. Không đọc staging.
+2. Nếu queue segment chưa xử lý > 6 → worker **bỏ pass-2**, chỉ chạy pass-1. Không bao giờ giảm tốc capture.
+3. `capture` không log gì ngoài lỗi fatal, và dùng ring buffer tĩnh pre-allocated.
+4. Mọi `fsync` xảy ra ở ranh giới segment, không phải giữa.
+
+### 3.3 Vòng đời một segment
+
+```
+t=0s        capture mở seg_NNNNN.wav (staging, tmpfs)
+t=10s       đóng file → fsync → rename sang /data/sessions/<sid>/seg_NNNNN.wav
+t=10.0s     capture báo (inotify hoặc unix socket) "segment đóng"
+t=10.1s     worker mở, đọc 480k mẫu, resample nếu cần
+t=12–18s    pass-1 xong → ghi note_events vào sqlite → UI hiện tab của segment này
+t=18–25s    pass-2 (nếu rảnh) → cập nhật confidence của từng nốt
+```
+
+→ Người dùng thấy tab nhảy lên sau **~2–8s** cho mỗi 10s nhạc, không phải chờ 60s. Đây là "streaming partial tab" (§6.6) và nó gần như miễn phí.
+
+---
+
+## 4. Phần cứng
+
+### 4.1 Chọn SBC
+
+| Ứng viên | Giá VN | RAM | Vấn đề |
+|---|---|---|---|
+| Orange Pi Zero 2W | 600–700k | 1–1.5GB | ❌ Chỉ 2× USB-C (1 nguồn + 1 OTG). Touch 7" là USB → cần hub |
+| **Orange Pi Zero 3 (2GB)** | **700–800k** | 2GB | ✅ 1× USB-A + 1× USB-C, GbE, HDMI. **Chọn cái này** |
+| Radxa Zero 3W (RK3566) | 900–1.100k | 2GB | +0.8 TOPS NPU, nhưng +200k và ít hàng VN hơn |
+| Pi 5 / Pi 4 | 1.6M+ | — | Vượt ngân sách, không cần |
+
+**Cần verify ngay ngày 1:** USB-C của Zero 3 có OTG không. Nếu không → bỏ tính năng USB Audio gadget (§6.5), dùng USB-A cho ADC/touch.
+
+### 4.2 Analog front end (đây là chỗ quyết định chất lượng tín hiệu)
+
+Chuỗi tín hiệu, đúng thứ tự:
+
+```
+JACK IN (6.35mm, mono)
+  │
+  ├─ TVS ESD (PESD5V0 / 2× 1N4148 ngược chiều xuống GND và 5V)
+  ├─ R 1MΩ xuống GND            ← input impedance cho pickup guitar
+  │
+  ▼
+TL072 (nửa kênh 1) — non-inverting buffer, gain = 1
+  nguồn: +9V single supply, bias = 4.5V (divider 2×10k + 10µF)
+  │
+  ▼
+PAD switch  3 vị trí: 0dB / -10dB / -20dB
+  (R 0Ω / divider 3k3+1k / divider 10k+1k)  ← công tắc gạt trên mặt máy
+  │
+  ▼
+AC coupling: 1µF film (WIMA MKS2) + 100nF C0G
+  │
+  ▼
+TL072 (nửa kênh 2) — buffer lần 2, bias VCC/2 (=2.5V nếu ADC chạy 5V)
+  │
+  ├─ RC chống alias/EMI: 100Ω series + 1nF xuống AGND (fc ~1.6MHz, chỉ để dập RF)
+  ▼
+ADC PCM1808 (chạy slave, MCLK từ osc ngoài 12.288MHz)
+```
+
+**Vì sao 2 tầng buffer:** tầng 1 giữ trở kháng vào cao cho pickup; tầng 2 lái được tụ AC + trở của ADC mà không bị suy đáp tuyến bass. Một tầng cũng chạy, nhưng cắt bass ở 40Hz (nốt E dây 6) — đúng nốt quan trọng nhất của guitar/bass.
+
+**Vì sao bias 4.5V mà ADC 5V:** PCM1808 full-scale ~3Vpp quanh VCC/2. Bias 4.5V cho headroom dương 0.5V và âm 4.5V — lệch. **Đúng ra phải bias VCC/2 của ADC.** Nếu cấp ADC 5V → bias 2.5V, TL072 chạy 9V thì thoải mái swing 0.5–4.5V. Ghi rõ trong schematic, đừng để layout nhầm.
+
+**Headroom — đây là rủi ro số 2 (§9):**
+
+| Loại pickup | Đỉnh thực tế | Cần pad |
+|---|---|---|
+| Single coil vintage | 200–400mV | 0dB |
+| Humbucker passive | 500mV–1.2V | 0 hoặc -10dB |
+| Humbucker active (EMG) | 1.5–3V | -10 / -20dB |
+| Guitar + boost pedal | tới 5V | -20dB + giới hạn |
+
+Không có pad switch = clip khi khách cắm cây đàn active. Một công tắc 5k cứu cả sản phẩm.
+
+### 4.3 Nguồn
+
+```
+9V DC jack ─► diode trở cực ─► MP1584 buck (9V→5V, 3A, 1.5MHz) ─► LC (10µH + 22µF) ─► 5V_SYS
+                                                                        │
+                                          ┌─────────────────────────────┼──────────────────┐
+                                          ▼                             ▼                  ▼
+                                  LDO TPS7A20 3.3V              5V cho màn hình    Supercap 5.5V 0.1F
+                                  (riêng cho AVDD của ADC)      (qua ferrite)      + diode lý tưởng
+```
+
+- **Bỏ LM2596.** Nó chạy 150kHz, hài của nó rơi vào 20Hz–20kHz sau khi trộn với clock. MP1584 1.5MHz thì hài nằm trên băng audio, lọc bằng LC là sạch.
+- **LDO riêng cho analog.** TPS7A20 (hoặc MCP1700 nếu thiếu hàng) cho AVDD của PCM1808. 15k, đổi lấy 20dB noise floor.
+- **Ferrite + 100nF/10µF trên rail 5V của màn hình.** Đây là nguồn nhiễu số 1: backlight boost chạy 100–500kHz, bức xạ thẳng vào dây tín hiệu analog. Xem §9.1.
+- **Supercap 5.5V 0.1F + 2× 1N5819 (hoặc LM66100 ideal diode):** đủ ~1.5s để kernel sync + shutdown sạch. 15k cứu toàn bộ bản thu. Đây không phải "nice to have".
+
+### 4.4 ADC: quyết định lớn nhất của bản v2
+
+Đây là chỗ bản v1 đặt "hào" sai chỗ. Phân tích lại:
+
+| | 2 kênh (PCM1808) | 6 kênh (hex, mỗi dây 1 tín hiệu) |
+|---|---|---|
+| Polyphonic transcription | ❌ Bài toán mở. Guitar méo + hợp âm = chưa ai giải ở mức dùng được | ✅ **Không tồn tại** — 6 kênh đơn âm |
+| Gán dây (string assignment) | ❌ Phải suy luận, sai 20–30% | ✅ Biết chính xác 100% |
+| Suy ra phím (fret) | ❌ Mơ hồ, nhiều đáp án | ✅ `fret = round(12·log2(f/f0))` |
+| Model cần | Basic Pitch CNN (nặng) | YIN/McLeod (nhẹ hơn ~20×) |
+| CPU trên A53 | 300–500ms / cửa sổ 2s | ~5% một core |
+| Chi phí thêm | 0 | +230–280k |
+
+**Nhưng có một cách rẻ hơn nhiều để có hex — và nó không nằm trong sản phẩm:**
+
+> Hex chỉ cần cho **dataset ground truth**, không cần cho máy bán ra. Tách nó ra thành **bench rig** (dụng cụ đo trên bàn), dùng 6 piezo gắn dưới 6 saddle + 6 buffer TL072 + RP2040 PIO. Tổng ~250k, không cần Roland GK-3 (2.5–3.5M).
+
+Còn sản phẩm thì sao? Lộ trình 2 bước:
+
+- **v0 (bán được sau 12 tuần):** 2 kênh, PCM1808. Nhắm **lead / solo / single-note lines** — đúng use case "improvise xong không nhớ đánh gì". Với single-note, 2 kênh là đủ và chính xác cao.
+- **v1 (sau khi bán được 50 cái):** thêm hex trên thiết bị. Đường đi: **RP2040 làm audio bridge** — 3× PCM1808 (3 I2S qua PIO) → merge → USB UAC2 6 kênh → Pi. Cái này **tránh hoàn toàn** rủi ro H618 có hỗ trợ TDM hay không.
+
+**Việc phải làm tuần 1:** cắm logic analyzer vào I2S của H618, xác nhận (a) chạy được slave, (b) có TDM không. Nếu có TDM → dùng PCM3168A (280k) đơn giản hơn. Nếu không → RP2040 bridge như trên. **Ghi kết quả vào file này.**
+
+### 4.5 PCB
+
+- 2 lớp, 1.6mm, HASL. JLCPCB 5 pcs ≈ 150k (gồm ship).
+- **Bắt buộc PCB, không perfboard.** ADC 24-bit + opamp + I2S 12MHz trên perfboard = nhiễu và timing sai. Không tiết kiệm được 150k ở đây.
+- Quy tắc layout:
+  - Mặt phẳng GND liên tục dưới analog, **star ground tại chân jack input**, không nối analog GND vào digital GND ở chỗ nào khác.
+  - ADC đặt **xa connector màn hình nhất** có thể. Đây là quy tắc số 1.
+  - I2S (BCK/LRCK/DIN) đi song song, có GND guard, không băng qua vùng analog.
+  - Tụ decoupling: 100nF sát mỗi chân nguồn của ADC + opamp, 10µF bulk.
+  - Để sẵn footprint cho **cả** PCM1808 và PCM3168A, và header 6-pin cho hex input. Layout đi dây 6 kênh **ngay từ rev A** — nếu không sẽ phải làm lại board lần 2.
+
+### 4.6 Cơ khí & nhiệt
+
+- Hộp ABS 200×120×75mm (45k) — phải khoét, không có cách nào khác.
+- **Mặt trước laser-cut acrylic 3mm hoặc nhôm 2mm (130k) + 4 standoff.** Màn 7" bare-PCB không tự đứng được, và mặt khoét tay bằng dao là thảm hoạ. Đây là 130k mua lấy sự chuyên nghiệp.
+- **Tản nhiệt nhôm 20×20×10mm + pad nhiệt (25k).** H618 trong hộp kín: 1.5GHz → 1.0GHz sau 8–15 phút. Xem §9.4.
+- Quạt 5V 30mm (tuỳ chọn, +25k) nếu đo sustained vẫn throttle.
+
+### 4.7 BOM (giá tham khảo VN, 1 bộ — **cần verify lại từng dòng**)
+
+| Nhóm | Linh kiện | Giá (VND) | Nguồn |
+|---|---|---|---|
+| SBC | Orange Pi Zero 3 2GB | 700–800k | Shopee/Lazada |
+| Màn hình | 7" HDMI + touch USB, bare PCB, 1024×600 | 450–550k | Shopee |
+| PCB | 2 lớp 5 pcs (JLCPCB) | 150k | JLCPCB |
+| ADC | PCM1808 module (v0) | 55k | Thegioiic |
+| Opamp | TL072CD ×1 | 6k | Banlinhkien |
+| Passives | R/C/tụ film/C0G/ferrite | 35k | nhiều shop |
+| Jack | 2× 6.35mm (IN + THRU) | 10k | Nshop |
+| Công tắc | PAD 3 vị trí + nút nguồn | 15k | Nshop |
+| Nguồn | MP1584 module + DC jack + diode + LC | 35k | Hshop |
+| Supercap | 5.5V 0.1F + 2× 1N5819 | 18k | Shopee |
+| Tản nhiệt | nhôm + pad nhiệt | 25k | Shopee |
+| Cơ khí | hộp ABS + mặt laser-cut + standoff | 175k | Nshop + xưởng laser |
+| Lưu trữ | microSD 32GB A1 | 100k | Shopee Mall |
+| Cáp | mini-HDMI adapter, USB, dây nguồn | 40k | Shopee |
+| **TỔNG (1 bộ)** | | **~1.82–1.92M** | ≈ €62–65 |
+
+**Cho 500 bộ (ước tính):** SBC ~600k (mua sỉ), màn ~330k, PCB ~25k, linh kiện ~120k, cơ khí ép nhựa ~90k, lắp+test ~60k → **~1.25M/bộ**.
+
+> ⚠️ **Đừng cố xuống dưới 1.8M ở bản mẫu.** Cắt vào tản nhiệt, supercap, hoặc mặt laser-cut là tự bắn vào chân: máy throttle, mất bản thu, hoặc sản phẩm trông như đồ tự chế. Giá bán 5.5–7M cho margin ~3× — đúng chuẩn hardware nhỏ, không cần bóp BOM.
+
+### 4.8 Thiết bị đo cần mua (không tính vào BOM)
+
+| Món | Giá | Dùng để |
+|---|---|---|
+| USB logic analyzer 8ch 24MHz | 150k | Verify I2S, TDM, timing |
+| Đồng hồ vạn năng | 150–250k | Nguồn, bias |
+| Sound card USB + phần mềm scope (hoặc scope cũ 20MHz) | 300–600k | Đo noise floor, ground loop |
+| Mỏ hàn + thiếc + dây | 200k | — |
+
+---
+
+## 5. Software stack
+
+### 5.1 Ngôn ngữ: 100% Rust
+
+Bản v1 ghi "Rust + C++ XNNPACK" — đúng về hiệu năng, sai về chi phí solo dev. Cross-compile 2 toolchain cho aarch64 = mất 1–2 tuần cấu hình và mỗi lần build lại là một lần đau.
+
+**Cách làm đúng:**
+
+```toml
+# Cargo.toml
+ort = { version = "2.x", features = ["load-dynamic"] }
+```
+
+- `load-dynamic` = **không link ORT tĩnh**, thay vào đó `dlopen` file `libonnxruntime.so`.
+- Ship sẵn `libonnxruntime.so` (aarch64, build với XNNPACK EP) trong rootfs tại `/usr/lib/`.
+- Kết quả: **một toolchain duy nhất** (`cargo build --target aarch64-unknown-linux-gnu`), vẫn dùng XNNPACK/NEON đầy đủ.
+- Chỉ hạ xuống C++ nếu profiling chứng minh >30% thời gian nằm ngoài ORT. 99% là không cần.
+
+**Crate chính:**
+
+| Việc | Crate | License |
+|---|---|---|
+| ALSA capture (mmap) | `alsa` | MIT/Apache |
+| Ring buffer lock-free | `rtrb` | MIT |
+| ONNX inference | `ort` (load-dynamic) | MIT/Apache |
+| Pitch (YIN/McLeod) | `pitch-detection` | MIT |
+| Render | `tiny-skia`, `swash` | BSD-3 / MIT |
+| Font music | Bravura (SMuFL) | SIL OFL |
+| DRM/KMS | `drm` crate + `libinput` | MIT |
+| DB | `rusqlite` (bundled) | MIT |
+| WAV | `hound` | Apache |
+| Config | `serde` + `ron` | MIT/Apache |
+
+**Tránh tuyệt đối:** `aubio` (GPL-3.0). Nếu link vào sản phẩm thương mại → toàn bộ sản phẩm thành GPL. Dùng `pitch-detection` (MIT) hoặc CREPE qua ONNX.
+
+### 5.2 Model & license (quan trọng cho việc bán)
+
+| Việc | Model | License | Ghi chú |
+|---|---|---|---|
+| Mono pitch | CREPE / CREPE-tiny | MIT ✅ | ONNX, chính xác nhất |
+| Mono nhẹ | YIN/McLeod (thuần thuật toán) | MIT ✅ | 0 model, 0 license risk, chạy CPU |
+| Poly / note event | Basic Pitch (Spotify) | Apache-2.0 ✅ | ONNX, XNNPACK, chạy được trên A53 |
+| Piano | Onsets & Frames | Apache-2.0 ✅ | không dùng v1 |
+| Đa nhạc cụ | MT3 | Apache-2.0 ✅ | không dùng v1 |
+| Tách stem (C) | htdemucs | MIT ✅ | **tránh MDX23 winning** — nhiều weight là CC-BY-NC |
+| **Tránh** | Demucs weight non-commercial, MDX23 | CC-BY-NC ❌ | Không bán được |
+
+**Kiểm tra license của mọi weight trước khi nhúng vào sản phẩm.** Đây là lỗi chết người mà nhiều dev Việt mắc: dùng model SOTA tải trên HuggingFace, bán được 3 tháng rồi bị claim.
+
+### 5.3 UI: custom DRM/KMS renderer (không dùng toolkit)
+
+**Lý do bỏ Slint:**
+
+| Vấn đề | Chi tiết |
+|---|---|
+| License | Slint là GPLv3 hoặc commercial. Bản "royalty-free" của họ (từ 1.3) nhắm desktop/mobile/web — **embedded device thường phải mua commercial**. Phải verify với họ trước khi cam kết. |
+| RAM | 15–40MB — chấp nhận được, nhưng không rẻ hơn custom |
+| Kiểm soát | Tab renderer vẫn phải tự viết bằng tiny-skia vì Slint không có layout nhạc |
+
+Kết luận: **Slint không mang lại gì đủ để đổi lấy rủi ro license.** Nếu sau này cần widget phức tạp, cân nhắc `egui` (MIT/Apache, nhưng cần GPU/softbuffer) hoặc mua license Slint.
+
+**Kiến trúc UI v1:**
+
+```
+DRM/KMS: /dev/dri/card0, dumb buffer, page flip
+  └─ 2 buffer (double buffer), dirty-rect update
+      └─ tiny-skia: vẽ nốt, khuông, đường dây
+          └─ swash: layout + raster glyph (SMuFL Bravura)
+              └─ state machine: session list / tab view / settings
+                  └─ input: libinput (touch) + evdev (encoder/nút)
+```
+
+Ước lượng: **1.500–2.500 dòng** cho renderer + input. Không nhỏ, nhưng đổi lấy 0 license risk và RAM ~30MB.
+
+**Phải đo tuần 1 (Gate 0):** 1024×600×4B = 2.4MB/frame, 60fps = 147MB/s memcpy. A53 + LPDDR4 làm được nhưng ăn 5–7% bandwidth. **Bắt buộc dirty-rect**, cấm full repaint khi scroll tab.
+
+Nếu < 25fps → xuống **800×480** (rẻ hơn ~200k, vẫn đọc tab tốt ở 30cm).
+
+### 5.4 Cấu trúc workspace Rust
+
+```
+tabcore/
+├── Cargo.toml                 # workspace
+├── crates/
+│   ├── proto/                 # types dùng chung (serde): Segment, NoteEvent, TabPos, Session
+│   ├── audio-capture/         # alsa mmap, ring buffer, segment writer, fsync logic
+│   ├── audio-dsp/             # resample, onset (spectral flux), chroma, noise gate
+│   ├── infer/                 # ort load-dynamic, model registry, batch scheduler
+│   ├── solver/                # fingering Viterbi, tuning, capo, beat grid / free-time
+│   ├── store/                 # sqlite schema + migration, session management
+│   ├── tabrender/             # tiny-skia + swash, layout engine, scroll viewport
+│   ├── ui/                    # DRM/KMS, libinput, screens, state machine
+│   └── app/                   # supervisor, config ron, logging, watchdog
+├── models/                    # *.onnx, LICENSE riêng cho từng cái
+├── scripts/
+│   ├── gate0/                 # python: record, run model, tính F1
+│   └── deploy/                # cross-compile, tạo rootfs image
+└── docs/
+    ├── PLAN_A_01.md           # file này
+    ├── ADR/                   # mỗi quyết định 1 file, đánh số
+    └── BENCH.md               # mọi số đo, có ngày
+```
+
+### 5.5 Cấu hình hệ thống
+
+| Hạng mục | Giá trị |
+|---|---|
+| Boot | systemd minimal, 4 unit: `tab-capture`, `tab-worker`, `tab-ui`, `tab-supervisor` |
+| Rootfs | **read-only** (squashfs hoặc ext4 với `ro`), overlay tmpfs cho `/var` |
+| `/data` | ext4 mount `commit=1`, riêng partition |
+| Seat | `seatd` để `ui` lấy DRM master mà không cần root; nếu không chạy được thì udev rule + chạy root |
+| User | `audio` (group `audio`, `input`), `tab` |
+| Log | `/data/log/`, rotate 7 ngày, chỉ worker ghi |
+| Autostart | `tab-ui.service` sau `tab-capture.service` |
+
+---
+
+## 6. Data model & pipeline
+
+### 6.1 Kiểu dữ liệu (`proto` crate)
+
+```rust
+struct Segment {
+    id: u32,
+    session_id: Uuid,
+    t_start_ms: i64,      // từ monotonic clock, không phải wall clock
+    t_end_ms: i64,
+    sample_rate: u32,     // 48000
+    channels: u8,         // 2 (v0) | 6 (v1 hex)
+    path: PathBuf,
+    sha256: [u8; 32],     // phát hiện corrupt
+}
+
+struct NoteEvent {
+    t_on_ms: i32,         // tương đối với segment start
+    dur_ms: i32,
+    midi: u8,             // 0..127
+    conf: f32,            // 0.0..1.0
+    src: NoteSrc,         // Mic | Hex(u8)
+    bend: Vec<BendPoint>, // (t_ms, cents)
+    tab: Option<TabPos>,  // do solver điền
+}
+
+struct TabPos { string: u8, fret: u8, conf: f32, hand_pos: u8 }
+
+struct Session {
+    id: Uuid,
+    started_ms: i64,
+    tuning: Tuning,       // Standard | DropD | DADGAD | Custom([u8;6])
+    capo: u8,             // 0..12
+    mode: TimeMode,       // FreeTime | Grid { bpm: f32, offset_ms: i32 }
+}
+```
+
+### 6.2 Pipeline worker
+
+```
+segment.wav
+   │
+   ├─► [noise gate]        RMS < -60dBFS liên tục 200ms → bỏ đoạn đó
+   │
+   ├─► [onset detect]      spectral flux trên 43–2048Hz, hop 10ms
+   │
+   ├─► [pitch per note]    YIN (mono) hoặc Basic Pitch (poly)
+   │      └─ nếu hex: 6 kênh, mỗi kênh YIN → note list
+   │
+   ├─► [note segmentation] onset + pitch → NoteEvent thô
+   │
+   ├─► [beat grid]         FreeTime → bỏ qua. Grid → căn theo click/user tap
+   │
+   ├─► [fingering solver]  NoteEvent → TabPos   (xem §6.3)
+   │
+   └─► [confidence]        pass-2: analysis-by-synthesis (xem §6.6)
+            │
+            ▼
+        sqlite (WAL)
+```
+
+### 6.3 Fingering solver — đây là hào thật của sản phẩm
+
+Model phát hiện "C4" thì ai cũng làm được. Ghi đúng **dây 3 phím 5** mới là thứ bán được. Đây không phải AI, đây là bài toán tối ưu tổ hợp → giải bằng DP/Viterbi.
+
+**Bài toán:** cho chuỗi nốt `n[0..N)`, mỗi nốt có tập ứng viên `{(string, fret)}`, tìm dãy vị trí có tổng chi phí thấp nhất.
+
+**Sinh ứng viên:**
+
+```python
+def candidates(midi, tuning, capo, max_fret=22):
+    out = []
+    for s in 0..5:                      # 0 = dây 6 (trầm nhất)
+        open_midi = tuning[s] + capo    # DropD: tuning = [40,45,50,55,59,64]
+        fret = midi - open_midi
+        if 0 <= fret <= max_fret:
+            out.append(TabPos(s, fret))
+    return out
+```
+
+**Chi phí chuyển vị (transition cost) — phần cốt lõi:**
+
+```python
+def cost(a: TabPos, b: TabPos, dt_ms: int, ctx) -> float:
+    c = 0.0
+
+    # 1. Di chuyển tay: đổi vị trí bàn tay (hand position)
+    hp_a, hp_b = hand_pos(a.fret), hand_pos(b.fret)   # vd fret 5 -> hp 1..4
+    c += 2.0 * abs(hp_a - hp_b)
+
+    # 2. Khoảng cách ngón tay nếu cùng dây
+    if a.string == b.string:
+        c += 0.4 * abs(a.fret - b.fret)
+
+    # 3. Nhảy dây: càng xa càng đắt (trừ khi có open string ở giữa)
+    c += 0.8 * abs(a.string - b.string)
+
+    # 4. Ưu tiên dây buông khi nốt cần ngân dài (dur_ms > 600)
+    if b.fret == 0 and b.dur_ms > 600:
+        c -= 1.5
+
+    # 5. Phạt phím cao (trên 12) vì khó và ít người chơi
+    if b.fret > 12:
+        c += 0.5 * (b.fret - 12)
+
+    # 6. Không cho 2 nốt cùng dây cùng lúc (poly)
+    if ctx.overlapping(a, b) and a.string == b.string:
+        c += 100.0   # gần như cấm
+
+    # 7. Khoảng cách ngón tối đa trong 1 hợp âm (span > 5 phím = bất khả thi)
+    if ctx.simultaneous(a, b) and abs(a.fret - b.fret) > 5:
+        c += 50.0
+
+    # 8. Tốc độ: dt càng ngắn thì phạt nhảy xa càng nặng
+    if dt_ms < 120:
+        c += 1.5 * abs(a.string - b.string)
+
+    # 9. Sở thích vị trí thấp (thẩm mỹ + đọc dễ)
+    c += 0.05 * b.fret
+
+    return c
+```
+
+**Viterbi:**
+
+```python
+def solve(notes, tuning, capo):
+    cand = [candidates(n.midi, tuning, capo) for n in notes]
+    if any(len(c) == 0 for c in cand):
+        return None                      # nốt ngoài tầm đàn -> đánh dấu "?"
+
+    D = [[INF]*len(cand[i]) for i in range(len(notes))]
+    B = [[0]*len(cand[i]) for i in range(len(notes))]
+
+    for j in range(len(cand[0])):
+        D[0][j] = emission(cand[0][j], notes[0])
+
+    for i in 1..len(notes):
+        for j, b in enumerate(cand[i]):
+            best, arg = INF, 0
+            for k, a in enumerate(cand[i-1]):
+                v = D[i-1][k] + cost(a, b, notes[i].t_on - notes[i-1].t_on, ctx)
+                if v < best: best, arg = v, k
+            D[i][j] = best + emission(b, notes[i])
+            B[i][j] = arg
+
+    return backtrack(D, B)               # -> list[TabPos]
+```
+
+**`emission()`** = chi phí dựa trên confidence của model + prior (open string rẻ hơn, phím 1–7 rẻ hơn 8–22).
+
+**Điểm cộng dồn phải chuẩn hoá** để không phụ thuộc độ dài bài: chia cho N khi so sánh với bản dị bản.
+
+**Bộ luật cứng phải có (đây là chỗ "tab đọc được" vs "tab đúng nhưng vô dụng"):**
+
+| Luật | Vì sao |
+|---|---|
+| Không 2 nốt cùng dây cùng thời điểm | Vật lý |
+| Span ≤ 5 phím trong 1 hợp âm | Bàn tay người |
+| Tôn trọng capo (dịch tất cả xuống `capo` phím) | Không thì lệch cả cây đàn |
+| Tuning preset ảnh hưởng candidate list | Drop D, DADGAD |
+| Nốt ngoài tầm → hiện `?` chứ không bịa | P2 |
+
+**Vì sao solver này là "core tech" bán được:** nó không cần dataset khổng lồ, chỉ cần luật + ground truth để **đánh giá**. Và ground truth thì lấy từ hex rig (§7.1).
+
+### 6.4 Chế độ thời gian
+
+| Mode | Điều kiện | Hiển thị |
+|---|---|---|
+| **Free-time** (mặc định) | Không có click/backing | Không vạch nhịp. Chỉ khuông + nốt + mốc thời gian (mỗi 5s một vạch mờ) |
+| **Grid** | Có click, hoặc user tap tempo, hoặc beat detect tự tin >90% | Vạch nhịp, quantize 1/16 |
+
+**Không bao giờ suy diễn grid từ improvise.** Đây là rủi ro §9.5. Improvise tự do không quantize được — ép vào grid thì tab sai be bét và nhạc công mất niềm tin ngay lần đầu.
+
+### 6.5 Tính năng "gần như miễn phí"
+
+| Tính năng | Chi phí | Giá trị |
+|---|---|---|
+| **Streaming partial tab** — đẩy tab mỗi 2–4s khi segment đóng | 0đ (đã có sẵn kiến trúc) | Cảm giác nhanh gấp 15×, không tốn gì |
+| **Confidence gating** — nốt dưới ngưỡng vẽ mờ, không ẩn | 0đ | Nhạc công ghét "mất nốt" hơn "nốt mờ". Đây là khác biệt giữa dùng được và bị bỏ |
+| **Analysis-by-synthesis** — render lại tab → so với input → residual = confidence | 0đ (CPU, có 1–2 phút) | Gần như không ai làm. Đây là thứ khiến tab "tin được" |
+| **MIDI out** (UART + 2 trở + jack TRS) | +15k | Xuất nốt đã nhận → synth/DAW. Đây chính là "core tech" bạn muốn license |
+| **USB Audio Class gadget** (`f_uac2`) | 0đ nếu USB-C có OTG | Cắm laptop → thành interface 2-in. Bán được gấp đôi |
+| **Recall/loop 16–32 bars + export MIDI/Guitar Pro** | 0đ | Đây là sản phẩm B, và nó là lý do người ta quay lại dùng |
+
+### 6.6 Analysis-by-synthesis (chi tiết)
+
+```
+tab đã giải (chuỗi NoteEvent + TabPos)
+   │
+   ├─► render lại audio: Karplus-Strong (mỗi dây 1 delay line riêng, đúng tuning)
+   │   hoặc sample-based (đơn giản hơn, ít RAM hơn)
+   │
+   ├─► so với input: onset envelope (spectral flux) + chroma (12 bin)
+   │
+   └─► residual > ngưỡng → nốt đó conf -= 0.3, hoặc bỏ hẳn nếu < 0.3
+```
+
+Chỉ chạy khi worker rảnh (queue < 3). Không bao giờ chặn pass-1.
+
+---
+
+## 7. Dataset & ground truth
+
+### 7.1 Hex bench rig (làm TUẦN 1, không phải giai đoạn 4)
+
+Đây là sửa quan trọng thứ hai của v2. Ground truth không cần nằm trong sản phẩm.
+
+```
+6× piezo disc (27mm) gắn dưới 6 saddle (hoặc kẹp vào 6 dây sau nut)
+   │
+   ├─► 6× high-Z buffer (3× TL072, bias 2.5V)
+   │
+   ├─► 3× PCM1808 (mỗi con 2 kênh), I2S slave
+   │
+   └─► RP2040: 3 I2S receiver qua PIO → USB CDC → PC ghi 6 file wav đồng bộ
+```
+
+Chi phí: piezo 6×8k = 48k, TL072 ×3 = 18k, PCM1808 ×3 = 165k, RP2040 Zero = 150k, passives 40k → **~420k**. Không cần Roland GK-3.
+
+**Vì sao piezo chứ không phải hex pickup từ tính:** piezo rẻ hơn 6×, gắn được vào đàn bất kỳ mà không khoét, và với mục đích ground truth thì chất lượng "đủ tách nốt trên từng dây" là đủ (nó không cần hay để nghe).
+
+### 7.2 Thu dataset
+
+| Hạng mục | Số lượng | Chi tiết |
+|---|---|---|
+| Người chơi | 3–5 | Trình độ khác nhau, ít nhất 1 người chơi lead tốt |
+| Nhạc cụ | 2–3 cây | Single coil, humbucker passive, (nếu có) active |
+| Nội dung | Scale, lick, chord, improv tự do | Mỗi người 5–8 giờ, tổng 20–40 giờ |
+| Tín hiệu | **Song song 2 đường** | (a) DI sạch, (b) DI qua overdrive nhẹ |
+| Ground truth | 6 kênh hex | Tự động, không gán tay |
+
+→ Ground truth **hoàn hảo** cho bài toán fingering, tự động, không tốn công gán nhãn.
+
+### 7.3 Chỉ số đánh giá
+
+| Chỉ số | Định nghĩa | Ngưỡng Gate 0 |
+|---|---|---|
+| F1 onset (clean DI, single note) | chuẩn MIREX, ±50ms | **≥ 0.90** |
+| F1 note (clean DI, single note, có cao độ) | ±50ms + đúng midi | **≥ 0.85** |
+| F1 note (poly 2–3 nốt) | — | ≥ 0.70 |
+| **String accuracy** | % nốt gán đúng dây khi có GT hex | ≥ 0.85 (mục tiêu 0.95 với hex on-device) |
+| **Correction rate** | % nốt nhạc công phải sửa tay trên 100 nốt | **< 8%** |
+| Latency p95 | segment 10s → tab hiện | **< 15s** |
+| Noise floor | pad -20dB, không có tín hiệu | < -90dBFS |
+
+**Kill criterion:** F1 onset < 0.85 trên DI sạch **và** không cải thiện được bằng preprocessing → **dừng dự án, đổi hướng**. Đừng làm phần cứng để cứu một pipeline không hoạt động.
+
+---
+
+## 8. NFR (Non-Functional Requirements) — có số
+
+| # | Yêu cầu | Ngưỡng | Cách đo |
+|---|---|---|---|
+| NFR-1 | Boot → sẵn sàng | < 8s | `systemd-analyze` + timestamp trong log |
+| NFR-2 | RAM tổng (RSS 4 process) | < 300MB | `smem -t` sau 30 phút chạy |
+| NFR-3 | CPU capture | < 5% 1 core | `pidstat -p $(pidof tab-capture) 1` |
+| NFR-4 | Audio | 48kHz / 24-bit / 2ch (v0) | `arecord -f dat` verify |
+| NFR-5 | Zero drop | 0 overrun trong 60 phút liên tục | `cat /proc/asound/card*/pcm*/sub*/status` |
+| NFR-6 | Noise floor | < -90dBFS @ pad -20 | Sound card + thu 30s im lặng |
+| NFR-7 | THD+N | > 85dB @ 1kHz -6dBFS | Không bắt buộc, đo nếu có thiết bị |
+| NFR-8 | Latency tab p95 | < 15s / segment 10s | Log timestamp trong worker |
+| NFR-9 | UI fps khi scroll tab | ≥ 30fps @ 1024×600 | Đo frame time trong code, log |
+| NFR-10 | Nhiệt sustained | SoC ≥ 1.0GHz sau 30 phút, vỏ < 45°C | Stress + `vcgencmd`/sysfs |
+| NFR-11 | Mất điện đột ngột | Shutdown sạch < 1.5s, 0 file corrupt | Rút điện 20 lần, verify DB |
+| NFR-12 | Dung lượng | 288KB/s → 1GB/giờ, rotate ở 80% | `df` |
+| NFR-13 | Ghi song song | capture và worker không giành I/O | `iostat -x 1` |
+| NFR-14 | Thời gian giải fingering | < 200ms cho 500 nốt | Benchmark |
+
+---
+
+## 9. Rủi ro & cách chặn
+
+| # | Rủi ro | Xác suất | Hậu quả | Cách chặn |
+|---|---|---|---|---|
+| **R1** | **Ground loop** — backlight màn 7" (boost 100–500kHz) + USB touch chung mass với analog | Cao | Hum 50Hz + whine, toàn bộ dự án mất giá trị | LDO riêng cho analog (TPS7A20), star ground tại jack in, ferrite + 100nF/10µF trên rail 5V màn hình, đặt ADC xa connector màn hình nhất. **Test ở Gate 0** bằng cách cắm màn hình vào rồi thu |
+| **R2** | **Input headroom** — humbucker active 2–3V đỉnh, PCM1808 clip | Cao | Méo, F1 sụp | PAD switch 0/-10/-20dB phần cứng + công tắc trên mặt máy. Không thay bằng phần mềm |
+| **R3** | **SD corruption khi mất điện** | Cao | Mất toàn bộ bản thu → mất khách | rootfs read-only, /data ext4 `commit=1` + fsync ở biên segment, **supercap 0.1F + shutdown handler** |
+| **R4** | **Thermal throttling** — H618 trong hộp kín | Cao | 1.5GHz → 1.0GHz sau 8–15 phút, test nhanh thì không thấy | Tản nhiệt + pad, **đo sustained 30 phút không phải burst**, log clock mỗi 10s |
+| **R5** | **Beat grid ảo** — improvise không click mà vẽ nhịp | Cao | Tab sai be bét, mất niềm tin lần đầu | Free-time mode là **mặc định**. Chỉ bật grid khi có bằng chứng (click/tap tempo) |
+| **R6** | **Polyphony + distortion** | Trung bình | Note event rác | Chỉ nhận DI (trước pedal), single-note mode là mặc định, poly là "beta" |
+| **R7** | **License model** (dùng nhầm weight CC-BY-NC) | Trung bình | Không bán được, bị claim | Ghi license từng model vào `models/LICENSE.md`, review trước khi nhúng |
+| **R8** | **H618 không hỗ trợ TDM/I2S slave** | Trung bình | Không làm được hex on-device | Verify tuần 1 bằng logic analyzer. Fallback: RP2040 USB UAC2 bridge (§4.4) |
+| **R9** | **Màn 7" 450k chất lượng kém** (góc nhìn hẹp, cảm ứng lag) | Trung bình | Trải nghiệm tệ | Mua 2 mẫu từ 2 shop khác nhau ở Gate 0, chọn cái tốt hơn, ghi lại link |
+| **R10** | **CE-RED nếu có WiFi/BT** | Chắc chắn | €1.5–3k | Zero 3 có WiFi → **bán dạng devkit/kit học tập** để thoát, hoặc tắt module (không hàn anten) |
+
+---
+
+## 10. Roadmap 12 tuần (có gate)
+
+| Tuần | Việc | Deliverable | Gate |
+|---|---|---|---|
+| **1–2** | **GATE 0: validate tín hiệu + accuracy** | Breadboard PCM1808 + TL072 → ALSA thu trên chính con SBC → Python + Basic Pitch ONNX → in note event + thời gian xử lý thật | **G0** (§7.3) |
+| 3 | Dựng hex bench rig, thu 5 giờ đầu | 6 file wav đồng bộ + script sync | — |
+| 3–4 | Rust skeleton: `audio-capture` (alsa mmap + segment writer) + `store` (sqlite schema) + `proto` | Ghi 60 phút liên tục, 0 drop, segment file đúng | **G1a** |
+| 4 | UI: DRM/KMS dumb buffer + đo fps | Scroll list 500 dòng text, log fps | **G1b** |
+| 5–6 | `tabrender`: tiny-skia + swash, khuông tab 6 dây, viewport scroll, free-time mode | Vẽ được 1 tab tĩnh từ JSON | — |
+| 7 | `solver`: Viterbi + tuning/capo + confidence | Tab từ dataset hex, string accuracy ≥ 0.85 | **G2a** |
+| 8 | `infer`: ort load-dynamic + Basic Pitch + YIN, pipeline hoàn chỉnh | End-to-end: đánh đàn → tab hiện trên màn trong < 15s | **G2b** |
+| 9–10 | PCB rev A (analog front end + PAD + supercap + header hex), đóng hộp, đo nhiệt sustained | 1 bộ nguyên vẹn, 30 phút không throttle, noise < -90dBFS | **G3** |
+| 11 | Field test 3–5 nghệ sĩ guitar, thu correction pairs | Log sửa tay, video demo | **G4** |
+| 12 | Build 5 bộ, viết bài publish (HardwareX/Hackaday) | 5 unit + draft | — |
+
+### Gate criteria
+
+| Gate | Phải đạt tất cả |
+|---|---|
+| **G0** | F1 onset ≥ 0.90 (clean DI mono); F1 note ≥ 0.85; xử lý ≤ 8s cho 30s audio trên SBC; noise floor < -90dBFS; **không có ground loop khi cắm màn hình** |
+| **G1a** | 60 phút thu liên tục, 0 overrun, RAM < 300MB |
+| **G1b** | ≥ 30fps scroll @ 1024×600 với dirty-rect |
+| **G2a** | String accuracy ≥ 0.85 trên dataset hex |
+| **G2b** | End-to-end p95 < 15s; 3 nghệ sĩ đọc được tab, correction rate < 15% |
+| **G3** | 30 phút sustained ≥ 1.0GHz, vỏ < 45°C, 20 lần rút điện không corrupt |
+| **G4** | Correction rate < 8%; ≥ 2/5 nghệ sĩ nói "sẽ dùng" |
+
+**Nguyên tắc gate:** không qua gate thì **không đi tiếp**, kể cả khi đã code xong phần sau. Đây là thứ giữ dự án 6 tháng khỏi thành 18 tháng.
+
+---
+
+## 11. Chi phí & thương mại
+
+| Hạng mục | Số tiền |
+|---|---|
+| BOM 1 bộ mẫu | ~1.9M VND |
+| Thiết bị đo | ~800k VND |
+| Hex bench rig | ~420k VND |
+| **Vốn tối thiểu để tới Gate 2** | **~3.2M VND (~€110)** |
+| BOM 500 bộ | ~1.25M/bộ |
+| Giá bán đề xuất | **5.5–7M VND (~€190–240)** |
+| Margin gộp | ~70–75% |
+
+**Chiến lược bán (đúng bài học từ dự án camera):**
+1. Bán **devkit** trước (board + firmware, không vỏ, không CE) — thoát CE-RED, bán 20–50 bộ, thu feedback.
+2. Sau đó mới đóng hộp bán thành sản phẩm.
+3. **Bán phụ kiện và dịch vụ** (preset pack, IR, "phân tích bản thu của bạn") — margin cao hơn phần cứng.
+
+**Về "core tech" để license:** không bán license khi chưa có sản phẩm chứng minh. Nhưng **đăng ký bảo hộ thiết kế + publish paper** sớm để có dấu thời gian.
+
+---
+
+## 12. Việc phải làm ngay (tuần này)
+
+1. [ ] Đặt Orange Pi Zero 3 2GB + 1 màn 7" + PCM1808 module (2 shop khác nhau)
+2. [ ] Đặt USB logic analyzer 8ch
+3. [ ] Hàn breadboard: jack → TL072 buffer → PCM1808 → I2S vào Pi
+4. [ ] `arecord` 48k/24bit 60 phút, đo noise floor + xem có drop không
+5. [ ] Đo ground loop: thu im lặng khi màn hình bật/tắt, so phổ
+6. [ ] Verify I2S slave + TDM trên H618 (logic analyzer)
+7. [ ] Verify USB-C có OTG
+8. [ ] Chạy Basic Pitch ONNX trên chính con Pi, đo thời gian cho 30s audio
+9. [ ] Thu 20 take DI thật, gán tay ground truth (tạm, chưa có hex rig)
+10. [ ] Tính F1 → **quyết định go/no-go**
+
+---
+
+## 13. Những điểm CHƯA chắc — phải verify, không được tin
+
+| # | Điểm | Cách verify |
+|---|---|---|
+| 1 | Giá linh kiện trong BOM | Check lại từng shop trước khi đặt, giá VN đổi theo tuần |
+| 2 | H618 hỗ trợ I2S slave + TDM | Logic analyzer, tuần 1 |
+| 3 | USB-C của Zero 3 có OTG | Test thực tế |
+| 4 | Slint license cho embedded | Hỏi sales Slint nếu muốn dùng (khuyến nghị: không dùng) |
+| 5 | PCM3168A có hàng ở VN | Check Thegioiic / Mouser |
+| 6 | Basic Pitch chạy được < 8s/30s trên A53 | Đo thật ở Gate 0 |
+| 7 | Màn 7" 450k có đủ tốt | Mua 2 mẫu, so |
+| 8 | Piezo dưới saddle có đủ tách nốt | Test trước khi làm hex rig |
+
+---
+
+## 14. Câu hỏi mở
+
+1. Nhạc cụ nào làm trước: **guitar** (đã giả định), bass, hay keyboard?
+   - Guitar: poly + fingering, hào mạnh nhất, đúng người dùng khó nhất
+   - Bass: mono, dễ nhất, ít đối thủ, nhưng thị trường nhỏ hơn
+   - Keyboard: thị trường lớn nhất, đầy đối thủ (AnthemScore, NeuralNote)
+2. Có cần hiển thị **hợp âm** (chord name) song song với tab không? (miễn phí về kỹ thuật, +1 tuần về UI)
+3. Có cần **export Guitar Pro / MusicXML** ở v1 không? (nếu có, +1 tuần)
+4. Ngôn ngữ UI: tiếng Việt / Anh / cả hai?
+
+---
+
+*Hết PLAN_A_01 v2. Mọi số trong file này là mục tiêu cần đo, không phải kết quả đã đạt.*

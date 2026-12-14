@@ -1,0 +1,606 @@
+=========================================================================
+A + B + C  —  TỔNG HỢP: BA SẢN PHẨM, MỘT LÕI
+Chiến lược · Kiến trúc hợp nhất · Thị trường · Lộ trình 18 tháng
+v0.1 · 08/12/2026
+=========================================================================
+
+MỤC LỤC
+  0. Một trang: kết luận trước, chi tiết sau
+  1. Ba sản phẩm — thực ra là ba mặt của một lõi
+  2. Lõi chung "Music Core" là gì
+  3. A — tab tự động (tóm tắt; chi tiết ở file A)
+  4. B — nhớ lại & đánh lại (loop recall)
+  5. C — tách stem + đưa vào DAW
+  6. Kiến trúc hợp nhất (một repo, ba mặt tiền)
+  7. Phân chia lại phần dùng chung (bảng % tái sử dụng)
+  8. Thị trường & đối thủ
+  9. Mô hình doanh thu
+ 10. Pháp lý & giấy phép — checklist
+ 11. "Công nghệ lõi" bán được: license cho hãng
+ 12. Lộ trình 18 tháng
+ 13. Rủi ro tổng & cách chặn
+ 14. Năm quyết định cần chốt
+ 15. Checklist tuần đầu tiên
+
+=========================================================================
+0. MỘT TRANG
+=========================================================================
+
+Ba ý bạn nêu là ba sản phẩm khác nhau, khó ngang trời khác nhau. Nhưng
+chúng chia sẻ ~60% lõi. Nên câu trả lời đúng không phải "chọn một", mà
+là: XÂY MỘT LÕI, BÁN BA MẶT TIỀN, THEO THỨ TỰ A → B → C.
+
+  A  Tab tự động cho nhạc công         : khó nhất về AI, trống thị trường
+  B  Nhớ lại & đánh lại (loop recall)  : dễ nhất, là móc câu giữ người
+  C  Tách stem → DAW                   : AI đã xong, khó ở tích hợp & pháp lý
+
+Thứ tự đúng:
+  1. B trước như TÍNH NĂNG, không phải sản phẩm (2 tuần, dùng A làm nền).
+  2. A là sản phẩm chính. 12 tuần như file A.
+  3. C là tính năng cộng thêm / sản phẩm riêng cho producer, sau khi A
+     có người dùng trả tiền. Lý do: C cạnh tranh trực diện với Moises
+     (50M user, free tier) — vào đó bằng một sản phẩm độc lập là tự sát.
+     Nhưng C là thứ khiến A "dùng được trong ban nhạc" (tách nhạc cụ khỏi
+     mix) và là cầu nối sang thị trường producer (giá cao hơn, trả tiền
+     hàng tháng).
+
+Điểm chốt về tiền: A+B bán cho NHẠC CÔNG (thị trường lớn, trả tiền theo
+tháng, nhưng ít tiền). C bán cho PRODUCER (thị trường nhỏ hơn, trả nhiều
+hơn). Lõi bán cho HÃNG (license, một hợp đồng = 1000 user).
+
+=========================================================================
+1. BA SẢN PHẨM — THỰC RA LÀ BA MẶT CỦA MỘT LÕI
+=========================================================================
+
+1.1 Bảng phân rã: mỗi sản phẩm cần gì
+
+  Thành phần                  | A tab | B loop | C stem | Dùng chung?
+  ----------------------------+-------+--------+--------+--------------
+  Audio capture + segmenter   |  ✅   |  ✅    |  ✅    | ★ 100%
+  Note event extraction       |  ✅   |  ✅    |  —     | ★ 100% (A,B)
+  Beat grid / tempo / align   |  ✅   |  ✅    |  ✅    | ★ 100%
+  Fingering solver (dây/phím) |  ✅   |  ✅    |  —     | ★ 100% (A,B)
+  Tab renderer (alphaTab)     |  ✅   |  ✅    |  —     | ★ 100% (A,B)
+  Stem separation             |  (P3) |  —     |  ✅    | ★ 100% (C)
+  DAW integration (ARA2/VST3) |  —    |  —     |  ✅    | riêng C
+  Timeline UI + playback      |  ✅   |  ✅    |  ✅    | ★ 80%
+  Confidence / edit / export  |  ✅   |  ✅    |  —     | ★ 100% (A,B)
+  Project/session storage     |  ✅   |  ✅    |  ✅    | ★ 100%
+
+  → Nếu làm A trước mà thiết kế đúng, B gần như miễn phí (thêm UI loop
+    + export kit). C là module cắm thêm vào cùng pipeline (thay vì
+    "audio → note events" thì "audio → stems → note events").
+
+1.2 Vì sao không làm gộp thành "một app làm tất cả"
+
+  Vì ba thứ này có ba ĐƠN VỊ CÔNG VIỆC khác nhau:
+    A: theo TAKE (câu vừa đánh), đơn vị 30–60s
+    B: theo VÒNG LẶP (2–16 ô nhịp), đơn vị 2–8s
+    C: theo BÀI (3–6 phút, nhiều track), đơn vị cả file
+
+  Gộp UI thành một màn hình → loạn. Gộp LÕI thì đúng. Đây là lý do
+  kiến trúc bên dưới tách "core library" khỏi "app surface".
+
+=========================================================================
+2. LÕI CHUNG "MUSIC CORE" LÀ GÌ
+=========================================================================
+
+2.1 Định nghĩa
+
+  Music Core = thư viện (không UI) nhận audio vào, trả ra cấu trúc nhạc:
+  note events, beat grid, alignment, stems, và tab.
+
+  Nó phải chạy được 3 chế độ:
+    (a) offline: file trong → kết quả ra (cho C, cho batch)
+    (b) incremental: segment đóng → kết quả ra (cho A, B)
+    (c) low-latency-ish: buffer → note events (cho tương lai, không hứa)
+
+2.2 API tối thiểu (giữ nhỏ, đây là hợp đồng giữa 3 sản phẩm)
+
+  core.ingest(audio_path | stream)          -> source_id
+  core.grid(source_id, method)              -> BeatGrid
+  core.notes(source_id, opts)               -> NoteEvent[]
+  core.stems(source_id, model)              -> StemSet
+  core.tab(notes, instrument, tuning, opts) -> TabScore
+  core.align(source_a, source_b)            -> Alignment   (A↔backing track)
+  core.export(result, fmt)                  -> path
+
+  Luật: KHÔNG có UI trong core. KHÔNG có hard-coded "guitar" trong core
+  (instrument là tham số). Tab renderer cũng nằm ngoài core (core trả
+  cấu trúc, renderer vẽ).
+
+2.3 Vì sao API này quan trọng hơn code
+
+  Nếu 12 tuần sau bạn muốn bán core cho một hãng pedal, họ không mua
+  "app của bạn" — họ mua một thư viện có hợp đồng rõ ràng. Viết API
+  đúng ngay từ đầu = tài sản. Viết code chạy được rồi mới tách = 1 tháng
+  refactor và không ai mua.
+
+  Yêu cầu kỹ thuật của core (để bán được):
+    - C++ hoặc Rust, không Python (hãng không nhúng Python)
+    - build được cho: x86_64 Linux/Windows/macOS + ARM64 (cho thiết bị)
+    - model chạy ONNX Runtime / TFLite, không phụ thuộc CUDA
+    - license: dual (AGPL cho bản mở + thương mại cho hãng)
+    - bản Python chỉ là wrapper cho dev nội bộ, không phải sản phẩm
+
+  Ghi chú thực dụng: giai đoạn 1 (12 tuần) viết bằng Python cho nhanh,
+  nhưng tách file rõ ràng để port sang C++/Rust ở giai đoạn 3. Đừng
+  viết Python trộn UI + logic (đó là lỗi làm mất 2 tháng).
+
+=========================================================================
+3. A — TAB TỰ ĐỘNG (TÓM TẮT)
+=========================================================================
+
+Chi tiết đầy đủ ở file A_tab_realtime_README_PLAN.txt. Ở đây chỉ giữ
+những gì liên quan tới quyết định tổng thể:
+
+  - Cam kết: tab trong 1–2 phút, KHÔNG phải realtime 100ms. Ràng buộc
+    này làm dự án rẻ 10 lần và khả thi trong 12 tuần.
+  - Không phần cứng chuyên dụng. DI box + laptop.
+  - Hào: fingering solver (DP) + dataset hex pickup + trải nghiệm live.
+  - Metric gate: note F1 >= 0.85, string/fret accuracy >= 0.85,
+    readability >= 3.8/5, time-to-tab <= 120s, capture drop = 0.
+  - Giá: €7–9/tháng hoặc €69/năm; bán cho người chơi 3+ năm, band cover,
+    giáo viên — KHÔNG bán cho người mới tập.
+
+Điểm cần nhấn lại: A KHÔNG phải "app chép nhạc". A là "cái tai thứ hai
+cho người đang chơi". Toàn bộ marketing nằm ở câu đó.
+
+=========================================================================
+4. B — NHỚ LẠI & ĐÁNH LẠI (LOOP RECALL)
+=========================================================================
+
+4.1 B là gì
+
+  Sau khi A đã có note events, B là lớp trên:
+    - Chọn 2–16 ô nhịp bất kỳ → phát vòng lặp
+    - Slow-down 0.5x–1.0x không đổi cao độ
+    - Tab highlight theo thời gian thực (nốt đang phát sáng)
+    - "Đánh lại" = phát tab + audio qua loa, hoặc xuất MIDI để DAW đánh
+    - Export "practice kit": audio + click + tab + MIDI, một zip
+
+4.2 Vì sao B là móc câu (retention hook)
+
+  A giải quyết "tôi vừa đánh gì" (1 lần/buổi). B giải quyết "tôi luyện
+  câu này 20 phút" (mỗi ngày). Sản phẩm chỉ có A thì mở 2 lần/tuần.
+  Có B thì mở mỗi lần tập. Đây là khác biệt giữa "tool hay" và "app có
+  subscription".
+
+4.3 Chi phí thêm của B (vì đã có A)
+
+  Việc                              | Thời gian
+  ----------------------------------+-----------
+  Loop UI (chọn ô nhịp, A/B marker) | 2–3 ngày
+  Time-stretch (Rubber Band / SoX)  | 1 ngày (thư viện có sẵn)
+  Highlight theo playback position  | 1–2 ngày
+  Export practice kit (zip + MIDI)  | 1 ngày
+  ----------------------------------+-----------
+  Tổng                              | ~1 tuần
+
+  Đây là mức đầu tư / giá trị tốt nhất trong cả ba sản phẩm. Đừng bỏ.
+
+4.4 Cạm bẫy
+
+  - Time-stretch làm lệch onset → tab highlight trôi. Cách chặn: khi
+    loop, phát theo "danh sách thời điểm đã scale", không dùng clock
+    tuyệt đối. Test riêng ở 0.5x và 0.75x.
+  - Loop qua biên segment → tab trống ở đầu vòng. Cách chặn: cache
+    note events của ±2s quanh mỗi biên.
+
+=========================================================================
+5. C — TÁCH STEM + ĐƯA VÀO DAW
+=========================================================================
+
+5.1 Sự thật kỹ thuật (nói thẳng để không mất 6 tháng)
+
+  Việc                        | Trạng thái | Ghi chú
+  ----------------------------+------------+-----------------------------
+  Tách stem offline           | ✅ Giải xong | htdemucs (MIT), BS-RoFormer
+  Tách stem realtime          | ❌ Không thể | Demucs cần nhiều giây context
+  Tách stem chất lượng cao    | ⚠️ Phụ thuộc | SOTA thường CC-BY-NC
+  Đưa stem vào DAW (file)     | ✅ Dễ       | kéo-thả, không cần SDK
+  Đưa stem vào DAW (tích hợp) | ⚠️ Khó      | ARA2 / VST3, xem 5.3
+  Tách rồi transcribe         | ✅ Hiệu quả | lọc nhạc cụ trước khi transcribe
+                                              → F1 tăng đáng kể (pass-3 của A)
+
+5.2 C có giá trị gì cho A
+
+  Đây là điểm ít ai nghĩ tới: nếu nguồn audio là MIX (không phải DI),
+  tách stem trước rồi transcribe guitar/bass stem → F1 tăng rõ rệt so
+  với transcribe thẳng mix. Vậy C không chỉ là sản phẩm riêng, nó là
+  "pass-3" nâng chất lượng A khi người dùng không có DI.
+
+  Trong kiến trúc: C = module stems() của core. A dùng nó như tuỳ chọn.
+
+5.3 Tích hợp DAW — đây mới là việc thật
+
+  Ba mức, chi phí tăng dần:
+
+  Mức 1 — Export file (làm được ngay, 1 tuần)
+    Tách stem → xuất WAV 24bit, đặt tên chuẩn (Song_Bass.wav, ...).
+    Người dùng kéo vào DAW. Không cần SDK, không cần duyệt.
+    → Đây là mức nên làm ở v1. 90% producer chỉ cần thế này.
+
+  Mức 2 — Plugin VST3 (2–3 tháng)
+    VST3 SDK là GPLv3 hoặc license thương mại. Nếu bán plugin kín
+    nguồn → phải mua license thương mại từ Steinberg.
+    Plugin chạy offline: nhận audio clip → trả stems vào track folder.
+
+  Mức 3 — ARA2 (3–6 tháng + xin phép)
+    ARA2 SDK (Steinberg/Celemony) miễn phí nhưng phải đăng ký và được
+    DUYỆT. Đây là thứ cho phép plugin đọc/ghi trực tiếp lên timeline
+    (đúng cái bạn muốn: "hiện toàn bộ layer trên timeline"). Không thể
+    "tải về dùng ngay".
+
+  Kinh nghiệm thật: mức 1 đủ để bán cho producer nhỏ. Mức 2 chỉ làm khi
+  có >100 người trả tiền yêu cầu. Mức 3 là chuyển động chiến lược, không
+  phải tính năng — làm khi có đối tác hoặc doanh thu ổn định.
+
+5.4 Vị trí cạnh tranh của C (nói thẳng)
+
+  Moises: 50M user, free tier, tách stem + chord + tempo + practice.
+  Bạn không thắng Moises ở "tách stem". Bạn thắng ở:
+   - Đầu ra là LAYER CÓ CẤU TRÚC (note events + tab + MIDI), không chỉ
+     là file WAV. Producer nhận được MIDI của từng layer → sửa được,
+     đổi âm thanh được, không phải transcribe lại.
+   - Batch/offline chạy local (không upload nhạc chưa phát hành lên cloud
+     — đây là yêu cầu thật của producer/label).
+   - Tích hợp timeline (mức 3) khi làm được.
+
+  → C không phải "Moises rẻ hơn". C là "stem + MIDI + tab, chạy local,
+    cho người làm nhạc chuyên nghiệp".
+
+=========================================================================
+6. KIẾN TRÚC HỢP NHẤT (MỘT REPO, BA MẶT TIỀN)
+=========================================================================
+
+  +-----------------------------------------------------------------+
+  |  SURFACE 1: Live Take  (A + B)      surface: desktop app        |
+  |    ghi → tab → loop → export                                    |
+  +-----------------------------------------------------------------+
+  |  SURFACE 2: Studio Batch (C)        surface: CLI + GUI đơn giản |
+  |    file/bài → stems + MIDI + tab từng layer                     |
+  +-----------------------------------------------------------------+
+  |  SURFACE 3: Core SDK               surface: C++/Rust library   |
+  |    cho hãng pedal / DAW / hardware                              |
+  +-----------------------------------------------------------------+
+                              |
+                              v
+  +=================================================================+
+  |  MUSIC CORE (không UI, không Python ở bản phát hành)            |
+  |                                                                 |
+  |   ingest ──> grid ──> notes ──> tab        (A, B)               |
+  |      └────> stems ──> notes ──> tab        (C + pass-3 của A)    |
+  |      └────> align(audio, backing track)   (A+B, sync với click)  |
+  |                                                                 |
+  |   fingering solver (DP)   |  quantize  |  export (MIDI/MXL/GP)   |
+  +=================================================================+
+                              |
+                              v
+  +-----------------------------------------------------------------+
+  |  DATA: sessions/ (audio, notes, tab, meta) + db.sqlite + models |
+  +-----------------------------------------------------------------+
+
+6.1 Luật ranh giới (để không thành mớ bòng bong)
+
+  1. Core không biết UI. UI không chứa thuật toán.
+  2. Core không biết "guitar" cứng — instrument/tuning là tham số.
+  3. Mọi thứ đi qua file/queue, không qua biến global.
+  4. Worker chạy process riêng, không thread chung với audio capture.
+  5. Phiên bản model ghi vào mọi output (để so sánh chất lượng theo thời gian).
+  6. Mỗi output phải tái tạo được từ (audio + config + model version).
+
+6.2 Tái sử dụng thực tế (ước lượng)
+
+  Làm A trước, đúng kiến trúc:
+
+    A xong  →  B = +1 tuần (5–8% công thêm)
+    A xong  →  C (mức 1) = +3–4 tuần (vì stems là module mới, nhưng
+               storage/UI/export tái dùng gần hết)
+    A + C   →  Surface 3 (SDK) = +8–12 tuần (port C++/Rust + tài liệu + test)
+
+  Làm gộp từ đầu ("một app làm tất cả"): +6 tháng và UI loạn.
+
+=========================================================================
+7. PHÂN CHIA LẠI PHẦN DÙNG CHUNG
+=========================================================================
+
+  Module                     | Dòng code ước tính | Dùng ở
+  ---------------------------+--------------------+-------------
+  capture + segmenter        | 1.500              | A, B, C
+  queue + worker + storage   | 1.200              | A, B, C
+  transcribe (pass1/pass2)   | 1.800              | A, B
+  beatgrid + quantize        | 900                | A, B, C
+  fingering solver           | 700   ← trái tim   | A, B
+  tab render + export        | 1.400              | A, B
+  stems (wrap model)         | 600                | C, (A pass-3)
+  alignment (audio↔grid)     | 500                | A, B, C
+  UI Live Take               | 2.500              | A, B
+  UI Studio                  | 1.200              | C
+  CLI / SDK wrapper          | 600                | C, surface 3
+  ---------------------------+--------------------+
+  Tổng                       | ~13.000 dòng        |
+
+  Chú ý: solver chỉ 700 dòng nhưng là phần bán được nhiều nhất. Đó là
+  lý do phải test nó kỹ nhất và mô tả nó rõ nhất trong tài liệu SDK.
+
+=========================================================================
+8. THỊ TRƯỜNG & ĐỐI THỦ
+=========================================================================
+
+8.1 Bảng đối thủ (thẳng thắn)
+
+  Sản phẩm       | Làm gì                    | Giá           | Chỗ trống
+  ---------------+---------------------------+---------------+------------------
+  Moises.ai      | stem, chord, tempo, luyện | free/€4–8/th  | không tab dây/phím
+  Chordify       | hợp âm từ YouTube         | €5/tháng      | chỉ hợp âm
+  AnthemScore    | audio → score             | $31 one-time  | chậm, thiên piano
+  RipX DeepAudio | tách layer, sửa nốt       | $99–299       | hậu kỳ, không live
+  Melodyne       | sửa cao độ                | €99–699       | hậu kỳ, không tab
+  NeuralNote     | piano → MIDI plugin       | free          | piano, không dây
+  Guitar Pro     | đọc/ghi tab               | €70           | KHÔNG tạo tab từ audio
+  Rocksmith+     | dạy chơi theo bài         | $15/tháng     | nội dung đóng, không tab của bạn
+  ---------------+---------------------------+---------------+------------------
+  Bạn (A+B)      | tab câu VỪA ĐÁNH, 1–2 phút| €7–9/tháng    | ← ô trống này
+
+  Nhận xét quan trọng: Guitar Pro có 1 triệu+ user nhưng KHÔNG transcribe
+  từ audio. Bạn không cạnh tranh với Guitar Pro — bạn là thứ SẢN XUẤT ra
+  file cho Guitar Pro. Đây là kênh phân phối, không phải đối thủ.
+  → Xuất .gp là tính năng chiến lược, không phải tính năng phụ.
+
+8.2 Ba nhóm khách và cách bán
+
+  Nhóm                  | Đau gì                     | Trả bao nhiêu | Kênh
+  ----------------------+----------------------------+---------------+----------
+  Nhạc công 3+ năm,     | quên câu vừa đánh, phải     | €7–9/tháng    | YouTube,
+  band cover, nhà thờ   | transcribe bằng tai        |               | TikTok, Discord
+  Giáo viên dạy nhạc    | học sinh không nhớ bài,    | €15–25/tháng  | giới thiệu,
+                        | phải viết tab tay          | (multi-seat)  | hội giáo viên
+  Producer / mixer      | phải transcribe lại layer  | €149 one-time | group FB,
+                        | sau khi tách stem          | hoặc €19/th   | Gearspace, KVR
+
+  Giáo viên là nhóm bị bỏ quên và trả tiền tốt nhất: một giáo viên 20
+  học sinh, mỗi buổi phải viết tab tay 15 phút = 5 giờ/tuần. Bán cho họ
+  theo "seat" là mô hình B2B nhẹ, ít support hơn B2C.
+
+8.3 Định giá & con số hoà vốn (thực tế, không lạc quan)
+
+  Chi phí phát triển: ~4 tháng của bạn (không tính lương) + €1.000
+  (hex pickup, interface, chứng chỉ Apple/Windows code signing €200/năm).
+
+  Doanh thu cần để "đáng làm": €1.500/tháng ≈ 200 người trả €7.5/tháng
+  hoặc 10 giáo viên trả €25 + 100 user lẻ.
+  200 người trả tiền cho một app niche là mục tiêu khiêm tốn — nhưng đòi
+  hỏi ~20.000 người biết tới. Nghĩa là kênh phân phối (YouTube demo)
+  quan trọng ngang code. Đừng coi nhẹ.
+
+  Nếu mục tiêu là "bán core tech cho hãng": 1 hợp đồng license €10–30k
+  = 10 năm subscription của 200 user. Nhưng cần sản phẩm chứng minh
+  trước. Không bán license khi chưa có sản phẩm.
+
+=========================================================================
+9. MÔ HÌNH DOANH THU (5 DÒNG)
+=========================================================================
+
+  1. Subscription A+B (chính)      €7–9/tháng, €69/năm
+     → doanh thu định kỳ, ổn định
+
+  2. Studio batch (C)              €149 one-time hoặc €19/tháng
+     → biên cao, ít support (người dùng chuyên nghiệp tự xử)
+
+  3. Giáo viên / trường            €15–25/tháng/seat
+     → ít khách, giá cao, ổn định
+
+  4. Phụ kiện & kit                €29–59
+     - Kit hex pickup DIY (PCB + guide + firmware đọc 6 kênh)
+     - DI box chọn lọc (affiliate)
+     → biên thấp nhưng giảm support và tạo cộng đồng
+
+  5. License core SDK cho hãng     €10–30k/hợp đồng
+     - Cho hãng pedal/modeler muốn "tab engine" trong sản phẩm của họ
+     - Cho hãng làm app dạy nhạc
+     → không cần nhiều khách, mỗi hợp đồng lớn
+
+  Dòng 5 là lý do phải viết core bằng C++/Rust và có API sạch. Nhưng chỉ
+  khả thi sau khi dòng 1–2 chạy (cần reference customer).
+
+=========================================================================
+10. PHÁP LÝ & GIẤY PHÉP — CHECKLIST
+=========================================================================
+
+  10.1 Model (nghiêm trọng nhất, dễ bị nhất)
+    [ ] Mỗi model ghi license vào LICENSES.txt
+    [ ] Chỉ dùng MIT / Apache-2.0 / BSD cho bản bán
+    [ ] CC-BY-NC (rất nhiều model SOTA tách stem) = KHÔNG dùng để bán
+    [ ] Nếu cần model NC → tự train lại trên dataset của mình
+    [ ] ONNX Runtime: MIT ✅ | PyTorch: BSD ✅ | ffmpeg: LGPL (dùng
+        dạng shared lib hoặc bản LGPL, không dùng bản GPL build)
+
+  10.2 SDK / tích hợp
+    [ ] VST3 SDK: GPLv3 hoặc license thương mại Steinberg (bán kín
+        nguồn → phải mua)
+    [ ] ARA2 SDK: đăng ký + được duyệt, không tự động
+    [ ] AudioUnit (macOS): miễn phí, cần Apple Developer €99/năm
+
+  10.3 Chữ ký số & phân phối
+    [ ] Windows code signing (EV cert ~€200–400/năm) — không ký thì
+        Defender/SmartScreen chặn, tải về bị cảnh báo
+    [ ] macOS notarization (Apple Developer €99/năm) — không thì
+        Gatekeeper chặn
+    [ ] Hai cái này là chi phí thật, đừng quên khi tính giá
+
+  10.4 Dữ liệu người dùng
+    [ ] Âm thanh lưu LOCAL mặc định, không upload (đây là điểm bán)
+    [ ] Nếu upload (cloud sync): phải có privacy policy + GDPR
+        (bạn ở Phần Lan → GDPR áp dụng, không phải "nếu muốn")
+    [ ] Xoá tài khoản = xoá dữ liệu thật, có endpoint
+
+  10.5 Nhạc bản quyền
+    [ ] Người dùng ghi âm chính họ chơi → ổn
+    [ ] Nếu họ đưa file nhạc có bản quyền vào để tách stem → đó là
+        trách nhiệm của họ (ghi rõ trong ToS), nhưng đừng xây tính năng
+        "tải từ YouTube" (đó là tiếp tay vi phạm, và Apple/Google sẽ
+        từ chối app)
+
+=========================================================================
+11. "CÔNG NGHỆ LÕI" BÁN ĐƯỢC: LICENSE CHO HÃNG
+=========================================================================
+
+11.1 Cái gì thật sự bán được
+
+  Không bán "AI". Bán ba thứ cụ thể:
+
+  (a) Fingering engine — "audio/MIDI vào, tab có dây+phím ra"
+      Khách: hãng làm app dạy guitar, hãng pedal có màn hình, hãng
+      phần mềm notation.
+  (b) Hexaphonic dataset + eval harness — "bộ dữ liệu có ground truth
+      dây/phím". Khách: đội R&D cần benchmark công bằng.
+  (c) On-device note engine — model + solver chạy trên ARM, không cloud.
+      Khách: hãng hardware không muốn gửi audio lên server.
+
+11.2 Cái gì KHÔNG bán được (đừng mất thời gian)
+  - "Tách stem" — đã commodity, htdemucs MIT miễn phí, ai cũng làm.
+  - "Beat tracking" — thư viện mở có sẵn.
+  - "App tab" như một sản phẩm SDK — không ai mua app của người khác.
+
+11.3 Cách tiếp cận hãng (khi đã có sản phẩm)
+  1. Viết 1 trang: "fingering accuracy 0.9x trên dataset hex X giờ,
+     chạy 3ms trên ARM Cortex-A, license MIT cho eval".
+  2. Đăng demo video 60s trên YouTube + LinkedIn, tag đúng người.
+  3. Vào các hội nghị nhỏ (AES, NAMM nhỏ, Music Hackspace) — nói chuyện
+     với engineer, không phải sales.
+  4. Đừng email "chúng tôi có AI". Email "chúng tôi có ground truth
+     dataset và solver đo được; đây là benchmark".
+
+11.4 Vì sao cần dataset hơn cần model
+  Model 2026 sẽ lỗi thời 2027. Dataset có ground truth thì không. Và
+  dataset là thứ duy nhất một người làm solo có thể có mà hãng không có
+  (vì họ không bỏ 100 giờ chơi guitar có hex pickup để gán nhãn).
+
+=========================================================================
+12. LỘ TRÌNH 18 THÁNG
+=========================================================================
+
+  GĐ | Tuần   | Việc chính                                  | Cột mốc
+  ---+--------+---------------------------------------------+----------------------
+  1  | 1–2    | Dataset: thu 10–20h + hex pickup GT         | có eval set
+  2  | 3–14   | A: capture → pass1 → pass2 → beatgrid →     | bản dùng được
+     |        | solver → UI → export (chi tiết file A)      | 5 nhạc công thử
+     |        | ✋ GATE: F1 0.85 / readability 3.8           |
+  3  | 15–16  | B: loop + slow-down + highlight + practice  | retention hook
+     |        | kit. Đóng gói installer, onboarding.        |
+  4  | 17–22  | Thử thị trường: 30 người dùng thật, đo      | quyết định giá
+     |        | retention (mở lại trong 7 ngày), thu phí     | 50 người trả tiền?
+  5  | 23–30  | C mức 1: stems + MIDI layer + batch CLI.    | Studio €149
+     |        | Thêm pass-3 (stem → transcribe) cho A.      | bán được
+  6  | 31–46  | Core C++/Rust: port solver + API + build    | SDK + benchmark
+     |        | cross-platform. Tài liệu + eval harness.    | trang cho hãng
+  7  | 47–60  | Bán core / tìm đối tác / publish (ISMIR,    | 1 hợp đồng hoặc
+     |        | HardwareX). Quyết định: scale hay dừng.     | 1 paper + grant
+  8  | 61–72  | (Tuỳ) C mức 2 VST3 nếu có >100 khách yêu cầu| plugin
+
+  Ghi chú về thời gian: đây là ước lượng cho một người làm toàn thời
+  gian. Nếu làm song song việc khác: nhân 1.6. Đừng rút ngắn GĐ 1 và 2
+  — hai giai đoạn đó là chỗ quyết định dự án sống hay chết.
+
+12.1 Điểm dừng (khi nào nên bỏ)
+
+  - Tuần 4: note F1 < 0.75 trên dữ liệu DI thật → sai nguồn tín hiệu.
+    Nếu sửa 2 tuần vẫn không lên → ý tưởng sai ở mức tín hiệu, dừng.
+  - Tuần 16: 30 người thử, < 5 người mở lại lần 2 → sản phẩm không có
+    nhu cầu thật (không phải "chưa marketing đủ").
+  - Tuần 30: < 20 người trả tiền → không đủ để nuôi tiếp. Chuyển sang
+    hướng license/dataset (bán tài sản đã có) thay vì đốt thêm 6 tháng.
+
+  Viết ba điểm dừng này ra giấy TRƯỚC khi bắt đầu. Người làm solo hay
+  kéo dài dự án chết vì đã đầu tư quá nhiều — đó là lý do phải có mốc
+  khách quan.
+
+=========================================================================
+13. RỦI RO TỔNG & CÁCH CHẶN
+=========================================================================
+
+  Rủi ro                              | Mức  | Cách chặn
+  ------------------------------------+------+-------------------------------
+  Tín hiệu bẩn (distortion, gain sai) | Cao  | DI trước pedal; onboarding
+                                      |      | nghe thử + so sánh 2 bản
+  Tab sai → mất niềm tin              | Cao  | confidence gate, "?" thay đoán
+  Không có beat grid khi improvise    | Vừa  | click path + tap tempo
+  Cạnh tranh với Moises ở C           | Cao  | C chỉ làm mức 1, bán cho
+                                      |      | producer, không làm consumer
+  Scope creep sang groovebox/hardware | Cao  | phạm vi đóng băng 12 tuần
+  Model SOTA là NC                    | Vừa  | chỉ MIT/Apache, tự train
+  Không có kênh phân phối             | Cao  | YouTube demo là một phần của
+                                      |      | plan, không phải việc phụ
+  Đốt 6 tháng rồi mới thử người dùng  | Cao  | tuần 16 phải có 30 người thử
+  Code Python trộn UI không port được | Vừa  | tách core ngay từ tuần 3
+
+=========================================================================
+14. NĂM QUYẾT ĐỊNH CẦN CHỐT
+=========================================================================
+
+  1. Nhạc cụ đầu tiên?
+     Guitar điện (DI) — vì fingering là hào, guitar điện gần như luôn
+     có DI out, và thị trường lớn hơn bass 5–8 lần.
+     (Bass nếu bạn muốn ít đối thủ + dễ hơn + thị trường nhỏ.)
+
+  2. A+B là sản phẩm chính, C là phụ — đúng chưa?
+     Đúng, nếu mục tiêu là có doanh thu trong 12 tháng.
+     Nếu mục tiêu là bán core tech cho hãng → C quan trọng hơn, vì
+     producer là người trả tiền cho "layer có cấu trúc".
+
+  3. Desktop (Tauri) hay web?
+     Desktop: audio trực tiếp, không latency WASAPI, cài đặt 1 lần.
+     Khuyến nghị: Tauri (Rust) + Python/ONNX worker dạng sidecar.
+     Web chỉ dùng cho landing page + thanh toán.
+
+  4. Có làm hardware ở v1 không?
+     KHÔNG. Laptop + DI box. Hardware (Pi 5 + màn hình) chỉ sau khi
+     có 50 người trả tiền. Lý do: hardware nhân đôi chi phí support
+     và thêm 3 tháng.
+
+  5. Ngôn ngữ bán hàng đầu tiên?
+     Tiếng Anh (EU/US) trước — €7/tháng ở VN là quá cao so với thu nhập,
+     và bạn đang ở Phần Lan (thanh toán, hoá đơn, GDPR đều thuận).
+     UI có tiếng Việt để bạn tự dùng và demo cho cộng đồng VN.
+
+=========================================================================
+15. CHECKLIST TUẦN ĐẦU TIÊN
+=========================================================================
+
+  Ngày 1
+    [ ] Chốt nhạc cụ + tuning mặc định (ghi vào file config, không đổi nữa)
+    [ ] Mua/mượn hex pickup (GK-3 hoặc DIY) + audio interface có DI
+    [ ] Tạo repo, viết README 1 trang (mục tiêu + phạm vi + 3 điểm dừng)
+
+  Ngày 2–3
+    [ ] Viết script make_dataset.py: 6 kênh → (pitch, string, fret) GT
+    [ ] Thu 2 giờ đầu tiên: scale 5 vị trí, 3 chord shape, 5 lick, improv
+    [ ] Kiểm tra GT bằng mắt trên 1 đoạn ngắn (đừng tin script mù)
+
+  Ngày 4–5
+    [ ] Cài pYIN + Basic Pitch, chạy trên 2 giờ đó, đo note F1 tay
+    [ ] Ghi lại bảng lỗi: bao nhiêu % sai vì ồn / clipping / poly / tuning
+
+  Ngày 6–7
+    [ ] Nếu F1 >= 0.75 → bắt đầu capture pipeline (tuần 3 của file A)
+    [ ] Nếu F1 < 0.75 → sửa nguồn tín hiệu (gain, DI, phòng), thu lại
+    [ ] Viết xong README + PLAN (file A) và đọc lại 1 lần trước khi code
+
+  Đừng làm gì khác trong tuần 1. Đừng thiết kế PCB. Đừng làm UI.
+  Đừng nói với ai là "sắp ra mắt".
+
+=========================================================================
+KẾT
+=========================================================================
+
+Một câu: A là sản phẩm, B là lý do người ta mở app mỗi ngày, C là cửa
+sang thị trường trả tiền nhiều hơn, và lõi (solver + dataset) là thứ
+duy nhất bạn có mà người khác không copy được trong một tuần.
+
+Bước tiếp theo cụ thể: chốt nhạc cụ, mua hex pickup, thu 2 giờ dữ liệu,
+đo F1. Mọi thứ khác đợi con số đó.
+
+=========================================================================
+HẾT FILE
+=========================================================================

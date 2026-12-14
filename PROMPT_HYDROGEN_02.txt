@@ -1,0 +1,80 @@
+# PROMPT_HYDROGEN_02 — áp patch v3 vào repo
+
+Dùng sau khi đã có `PLAN_A_01_v3_PATCH.txt` trong repo (cạnh `PLAN_A_01.md`).
+Mục tiêu duy nhất của lượt này: **áp patch, không sáng tác thêm.**
+
+---
+
+## PROMPT 2A — áp patch
+
+```
+Repo có 2 file:
+- PLAN_A_01.md  (bản v2 hiện tại)
+- PLAN_A_01_v3_PATCH.txt  (patch đã review)
+
+Nhiệm vụ: áp patch vào PLAN_A_01.md, đổi tên version thành 3.0.
+
+Luật bắt buộc:
+1. Patch ghi "thay thế mục X" → thay NGUYÊN KHỐI từ heading đó đến heading kế tiếp cùng cấp.
+   Không giữ lại câu cũ nào trong khối bị thay.
+2. KHÔNG tự thêm mục, không tự sửa số, không tự "cải thiện" câu chữ. Nếu bạn thấy patch có
+   chỗ sai về kỹ thuật, ĐỪNG sửa — ghi vào mục "Đề xuất" ở cuối và chờ duyệt.
+3. P14 là mục MỚI (§6.7) → chèn sau §6.6, đổi số mục của §7 thành §7 (giữ nguyên cấp).
+4. Mục nào patch không nhắc tới (§1.1, §1.3, §2, §5.1–5.5, §6.2, §6.4, §6.6, §4.6, §4.8)
+   giữ nguyên 100%.
+5. Giữ toàn bộ khối code, bảng, sơ đồ ASCII. Không "làm gọn" sơ đồ.
+
+Trước khi áp, đọc hết patch. Sau khi áp, xuất:
+A. Bảng "đã áp" gồm đúng 21 dòng: ID | heading đã thay | dòng bắt đầu–kết thúc sau khi áp.
+B. Diff tóm tắt: mỗi khối 1–3 dòng nói đã đổi gì.
+C. Danh sách "anchor không tìm thấy" (nếu có) — dừng ngay, không tự đoán.
+D. Mục "Đề xuất": chỗ bạn cho là patch sai, kèm lý do kỹ thuật. Không áp, chỉ đề xuất.
+
+Điều cấm:
+- Không viết code Rust ở lượt này.
+- Không thêm dependency, không đổi BOM, không đổi gate threshold.
+- Không tóm tắt patch rồi coi là đã áp.
+```
+
+---
+
+## PROMPT 2B — kiểm tra lại sau khi áp (chạy riêng, lượt sau)
+
+```
+Đọc PLAN_A_01.md bản 3.0 và kiểm tra 10 điểm nhất quán sau. Chỉ trả lời ĐẠT / KHÔNG ĐẠT + dòng,
+không sửa gì:
+
+1. Không còn chỗ nào ghi "p95 < 15s" — mọi nơi dùng metric R.
+2. staging và sessions cùng một filesystem, có nhắc EXDEV.
+3. Có power-fail detect (comparator → GPIO) và supercap ≥ 1F.
+4. ADC là I2S master, Pi là slave — không chỗ nào nói ngược.
+5. Có rail 5V_A riêng cho PCM1808 VCC, và bảng strap FMT/MD0/MD1.
+6. Có đường THRU analog lấy tín hiệu trước ADC.
+7. `dur_ms` có trong struct/Cand và trong cost().
+8. DropD = [38,45,50,55,59,64], khác Standard = [40,45,50,55,59,64].
+9. Solver giải ở cấp cluster (không phải Viterbi tuần tự từng nốt), có beam.
+10. Không còn câu "export Guitar Pro 0đ"; nó nằm ở v1.1.
+
+Nếu có mục KHÔNG ĐẠT: chỉ ra dòng, không tự sửa.
+```
+
+---
+
+## Khi nào được cho Hydrogen viết code
+
+Chỉ khi:
+- `G0` có số thật (R, F1, noise floor), **và**
+- Bạn đã chốt xong 7 quyết định ở §14 bản v3.
+
+Được code trước G0 (không phụ thuộc phần cứng): `proto`, `store`, `solver`, `tabrender` (phần vẽ),
+`PIR checker`. Test được trên laptop.
+**Cấm code trước G0:** `audio-capture` (chưa biết ALSA hành xử ra sao), `infer` (chưa biết R),
+`ui` (chưa biết panel ra bao nhiêu fps).
+
+## Dấu hiệu Hydrogen đang lạc (soi mỗi lượt)
+
+- Tự thêm crate không có trong plan (tokio, serde_json vào capture, async runtime trong audio loop).
+- Báo "đã hoàn thành" mà không dán output test / `cargo tree` / số đo.
+- Tự đổi ngưỡng gate cho "hợp lý hơn".
+- Tự thêm tính năng (chord name, export GP, DAC) vào v0.
+- Sửa patch mà không ghi vào mục "Đề xuất".

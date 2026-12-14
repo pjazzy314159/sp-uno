@@ -1,0 +1,28 @@
+Nhom,Linh_kien,SL,Don_gia_VND,Thanh_tien_VND,Ghi_chu
+SBC,Orange Pi Zero 3 2GB,1,650000,650000,Can verify I2S slave + USB-C OTG
+Man hinh,7in HDMI touch 1024x600 bare PCB,1,520000,520000,Mua 2 mau 2 shop
+ADC,PCM1808 module,1,60000,60000,Thegioiic
+Clock,Osc 12.288MHz,1,25000,25000,256 x 48k cho SCKI
+Opamp,TL072CD x2,2,5000,10000,Banlinhkien
+Nguon analog,LDO 5V TPS7A4901,1,30000,30000,Cap rieng cho PCM1808 VCC
+Nguon so,LDO 3.3V TPS7A2033,1,20000,20000,PCM1808 DVDD + osc
+Buck,MP1584 module 9V-5V 3A,1,18000,18000,Khong dung LM2596
+Supercap,1F 5.5V,1,40000,40000,Tinh lai tu 0.1F (0.1F chi ~48ms)
+Diot/MOS,ideal diode + P-MOS + 1N5819,1,15000,15000,Chong dao cuc + khong back-feed
+Power-fail,MCP6541 comparator,1,8000,8000,Hoac dung nua TL072-D con thua
+Passives,R/C film/C0G/ferrite/TVS,1,25000,25000,
+Jack,2x 6.35mm IN+THRU + MIDI TRS,1,20000,20000,THRU la bat buoc
+PCB,2 lop 5 pcs JLCPCB,1,120000,120000,
+Luu tru,microSD 32GB High Endurance,1,160000,160000,The thuong bi stall do GC
+Tan nhiet,Nhom 20x20x10 + pad,1,30000,30000,Do sustained 30 phut
+Co khi,Hop ABS + mat acrylic laser + standoff,1,175000,175000,
+Adapter,9V/2A DC,1,90000,90000,Ban v2 thieu dong nay
+Cap,Mini-HDMI + USB-C + ribbon + header,1,40000,40000,
+Nut,Tactile + nut nguon + cong tac PAD,1,25000,25000,
+TONG,,,,2081000,~2.08M VND (~70 EUR)
+Du phong 10%,,,,208100,Chay/mua sai/ship 2 lan
+TONG CO DU PHONG,,,,2289100,~2.29M VND
+DEVKIT (khong vo khong adapter),,,,1786000,Gia ban de xuat 3.9M
+,,,,,,
+Quy mo 500 bo,,,,1350000-1450000,Da gom khuan ep nhua 2.5M/500 + lap test 80k
+Quy mo 3000 bo,,,,1150000,
