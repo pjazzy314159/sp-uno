@@ -1,5 +1,5 @@
 # PLAN_A_01 — Tab realtime (async) cho nhạc công
-**Version:** 3.1
+**Version:** 3.3
 **Ngày:** 2026-12-14
 **Trạng thái:** Draft để review trước khi code
 **Phạm vi:** Sản phẩm A (tab hiển thị khi/ngay sau khi chơi) + B (recall lại đoạn vừa chơi). C (tách stem) chỉ nằm ở roadmap, không nằm trong v1.
@@ -27,12 +27,20 @@
 | # | v2 | v3 | Vì sao |
 |---|---|---|---|
 | 10 | `staging` trên tmpfs, `rename()` sang /data | **staging nằm trên cùng partition /data** | `rename()` xuyên filesystem = `EXDEV`, mất tính atomic → mất điện lúc copy = hỏng file |
-| 11 | Supercap 0.1F "đủ 1.5s" | **1F + power-fail detect + cắt nguồn màn hình bằng MOSFET, mục tiêu shutdown ≤600ms** | 0.1F chỉ chứa 0.24J → 5W tải thì cạn sau ~47ms. Số cũ sai một bậc |
+| 11 | Supercap 0.1F "đủ 1.5s" | v3.2: BỎ supercap ở v0 → tuỳ chọn v1.1. Nhất quán dữ liệu do phần mềm đảm bảo (§3.3, §8 NFR-11) | 0.1F chỉ chứa 0.24J → 5W tải cạn sau ~47ms. Kể cả 2×5F cũng KHÔNG bắt buộc: fsync + re-index đã đủ |
 | 12 | ADC slave, MCLK từ osc ngoài | **ADC = I2S master (SCKI 12.288MHz), Pi = slave** | BCK/LRCK từ Pi mà SCKI từ osc khác = hai miền clock → trượt mẫu định kỳ, click, timestamp lệch |
 | 13 | Solver Viterbi tuần tự từng nốt | **Cluster onset + beam tuple + DP cấp hợp âm** | Viterbi tuần tự không biểu diễn được "3 nốt cùng lúc", nên mọi ràng buộc vật lý của hợp âm đều vô hiệu |
 | 14 | Thiếu THRU analog | **THRU buffer riêng, 0ms, độc lập hoàn toàn với ADC** | Sân khấu: amp phải nhận tiếng kể cả khi Pi treo. Đây là yêu cầu an toàn, không phải tính năng |
 | 15 | Thiếu rail 5V analog + chế độ chân ADC | **LDO 5V riêng cho VCC, 3.3V riêng cho DVDD, bảng strap MD0/MD1/FMT** | Cấp VCC từ buck chung là nhiễu số đi thẳng vào ADC 24-bit |
 | 16 | "export Guitar Pro 0đ" | **v0/v1: MIDI + JSON. Guitar Pro/MusicXML = v1.1 (+1 tuần), ngoài roadmap 13 tuần** | Bản cũ tự mâu thuẫn với §14 |
+| 17 | G0 gộp 1 gate | Tách G0a (chỉ Pi, đo metric R) và G0b (analog: noise, overrun) | G0a không cần mua linh kiện analog nào |
+| 18 | BOM 1 bảng | 3 bảng: mua ngay / sau G0a / tuỳ chọn v1.1 | Không mua dư trước khi biết R |
+| 19 | THRU buffer TL072-C | Chia passive 4.7k từ node input | Bớt 1 op-amp + 5 part; mất điện vẫn có tiếng ra amp |
+| 20 | Nguồn 9V + buck 4 rail | Devkit 5V USB-C thuần; 9V chỉ ở rev A (chưa chốt) | Bớt 1 module buck + 1 adapter |
+| 21 | TL072CD ×2 | TL072CD ×1 (A input buffer, B level shift) | Đủ kênh sau khi THRU thành passive |
+| 22 | TL072 ±9V, 2 tầng buffer | 1 tầng TLV2372CD RRIO, nguồn 5V, bias 2.5V | TL072 nguồn tối thiểu ±3.5V → dải common-mode ở 5V đơn cực rỗng, không hoạt động |
+| 23 | PAD "jumper 3 chân, bỏ jumper = 0dB", trở 3k3+1k | header 1×4 (0dB/COM/−10/−20), 220Ω+100Ω và 620Ω+68Ω, Rthev ≤ 100Ω | Bỏ jumper = hở mạch chứ không phải 0dB; Rthev 2.5k quá cao cho ADC switched-cap |
+| 24 | Supercap / shutdown 600ms còn rải rác ở R3, §13 #11, G3 | Xoá hết, chỉ còn software guarantee (NFR-11) | v3.2 tự mâu thuẫn: 3 chỗ vẫn đòi supercap ở v0 |
 ## 1. Mục tiêu & phạm vi
 
 ### 1.1 Bài toán
@@ -52,6 +60,8 @@ Nhạc công chơi live, improvise, không nhớ mình vừa đánh gì. Cần:
   - Người dùng chấp nhận 1–2 phút, nhưng R > 1 nghĩa là máy tụt lại vĩnh viễn → hỏng UX, không phải "chậm mà vẫn đúng"
 - Thiết bị **đứng một mình trên sân khấu**: bật là chạy, không màn hình phụ, không chuột, không cần mạng.
 - **Đường THRU analog là bắt buộc và không đi qua CPU.** Pi treo, kernel panic, mất điện → amp vẫn có tiếng.
+- v0 KHÔNG có supercap, KHÔNG power-fail detect. Nhất quán dữ liệu là trách nhiệm của phần mềm (fsync biên segment + rename cùng partition + WAL + re-index lúc boot), không phải của linh kiện.
+- Mọi linh kiện chỉ được thêm vào khi nó là yếu tố bắt buộc để đạt một NFR đã ghi số. "Cho chắc" không phải lý do.
 ### 1.3 Ngoài phạm vi v1
 - Tách stem (C) — chỉ làm sau khi A+B bán được.
 - Đa nhạc cụ cùng lúc (band) — thu DI từng người, không giải polyphony nhiều nguồn.
@@ -79,13 +89,21 @@ Nhạc công chơi live, improvise, không nhớ mình vừa đánh gì. Cần:
 Đường analog (không qua CPU, 0ms):
 
 ```
-JACK IN ──► [ESD] ──► TL072-A ──► PAD switch ──► TL072-B ──► RC ──► PCM1808 AINL
-   │        (1MΩ)      bias 4.5V    0/-10/-20dB   bias 2.5V          │
-   │                                                                 │
-   └──► TL072-C (thru buffer) ──► JACK THRU ──► amp / pedal          │
-                                                                     │
-                        I2S: SCKI 12.288MHz (osc) → ADC là MASTER    │
-                                      BCK/LRCK/DATA → Pi là SLAVE ───┘
+JACK IN (6.35mm mono)
+  │
+├─[TVS ESD + 1MΩ xuống AGND]──► TLV2372-A (buffer gain=1, RRIO, bias 2.5V = VCC_A/2)
+  │                                      │
+  │                                      ├─► PAD jumper 0/−10/−20dB (Rthev ≤ 100Ω)
+  │                                      │        │
+  │                                      │    C 2.2µF film (AC couple)
+  │                                      │        │
+  │                                      │    R 100Ω + 1nF xuống AGND ─► PCM1808 AINL
+  │                                      │                               (AINR: 1µF xuống AGND, pad dự phòng)
+  │
+  └─[4.7k từ node input, TRƯỚC PAD]──► JACK THRU ──► amp / pedal    (passive, 0ms, không qua CPU)
+
+I2S: SCKI 12.288MHz (osc onboard module) → ADC là MASTER
+     BCK/LRCK/DATA → Pi là SLAVE
 ```
 
 Đường số:
@@ -147,6 +165,8 @@ t=17–24s    pass-2 (nếu queue ≤ 2) → cập nhật confidence
 2. File có trong DB nhưng header sai/độ dài 0 → đánh dấu `corrupt`, giữ file, hiện tam giác vàng trong UI.
 3. `staging/*.wav` còn sót → cùng xử lý như (1) nếu header hợp lệ, còn không thì xoá.
 4. Speedy check: mỗi WAV ghi kèm `seg_NNNNN.sha256` sau khi fsync; boot không cần băm lại toàn bộ, chỉ băm file cuối.
+
+Không có supercap là quyết định có chủ đích: quy trình 4 bước ở trên là cơ chế DUY NHẤT đảm bảo nhất quán. Hệ quả chấp nhận: rút điện giữa segment → mất tối đa 1 segment đang ghi (≤ 10s audio). DB không bao giờ corrupt. Cấm thiết kế bất kỳ thành phần nào phụ thuộc vào "tụ còn đủ điện để tắt máy".
 ## 4. Phần cứng
 
 ### 4.1 Chọn SBC
@@ -165,6 +185,8 @@ t=17–24s    pass-2 (nếu queue ≤ 2) → cập nhật confidence
 - I2S chạy được ở chế độ **slave** dưới ALSA (`simple-audio-card` với `bitclock-master`/`frame-master` trỏ về codec). Đây là điều kiện sống còn — xem §4.4.
 - USB-C có OTG thật (cho UAC2 gadget). Nếu không → bỏ tính năng gadget, không bỏ dự án.
 - Nhiệt: đo sustained 30 phút, không đo burst.
+- Đếm đúng số cổng: Orange Pi Zero 3 = 1× USB-A + 1× USB-C (KHÔNG phải 2× USB-A). v0 KHÔNG cần hub. USB-A → touch 7"; USB-C → UAC2 gadget + MIDI out.
+- Nếu G0a cho thấy H618 không chạy được I2S slave → fallback RP2040 UAC2 bridge = PROTOTYPE ONLY, không dùng cho bản bán (thêm độ trễ USB + phụ thuộc scheduler host). Lúc đó mới cần hub.
 ### 4.2 Analog front end
 
 Chuỗi tín hiệu, đúng thứ tự:
@@ -173,25 +195,23 @@ Chuỗi tín hiệu, đúng thứ tự:
 JACK IN (6.35mm, mono)
   │
   ├─ TVS ESD xuống GND/5V  +  P-MOS chống đảo cực (nếu cấp nguồn qua jack)
-  ├─ R 1MΩ xuống AGND                    ← trở kháng vào cho pickup
+  ├─ R 1MΩ xuống AGND                    ← trở kháng vào cho pickup + đường DC về mass
   │
-  ├──────────────────────────────────────────────► nhánh THRU
-  │                                                   │
-  ▼                                                   ▼
-TL072-A: buffer, gain=1                        TL072-C: buffer, gain=1
-nguồn +9V, bias = 4.5V                          bias 4.5V
-(divider 2×10k + 10µF)                                │
-  │                                              AC 10µF + 100k xuống AGND
-  ▼                                                   │
-PAD switch  0dB / -10dB / -20dB                  R 1k series + 100pF
-(R 0Ω / 3k3+1k / 10k+1k, công tắc cơ)                 │
-  │                                                   ▼
-AC coupling 1µF film + 100nF C0G                 JACK THRU ──► amp
+  ├──────────────────────────────────────────► nhánh THRU (passive, xem cuối mục)
+  │
+  ├─ C 100nF film (AC couple đầu vào, chặn bias 2.5V ra jack)
+  ▼
+TLV2372-A: buffer, gain=1, RRIO, nguồn 5V (VCC_A)
+bias +IN = 2.5V (divider 2×10k + 10µF xuống AGND)
   │
   ▼
-TL072-B: buffer, bias = 2.5V  (= VCC_ADC / 2)
+PAD jumper 1×4 chân: 0dB / −10dB / −20dB
+(0dB = nối tắt; −10dB = 220Ω series + 100Ω shunt; −20dB = 620Ω series + 68Ω shunt)
   │
-  ├─ RC chống alias/EMI: 100Ω series + 1nF xuống AGND
+  ▼
+C 2.2µF film (AC couple ra ADC)
+  │
+  ├─ R 100Ω series + 1nF C0G xuống AGND      ← RC chống alias/EMI, đặt sát chân ADC
   ▼
 PCM1808 AINL   (AINR: nối 1µF xuống AGND = kênh dự phòng, có pad hàn ra ngoài)
 ```
@@ -202,9 +222,8 @@ PCM1808 AINL   (AINR: nối 1µF xuống AGND = kênh dự phòng, có pad hàn 
 
 | Tầng | Nguồn opamp | Bias | Vì sao |
 |---|---|---|---|
-| TL072-A (trước PAD) | +9V | **4.5V** | đối xứng quanh 9V → swing ±4.5V, đủ cho humbucker active và boost pedal |
-| TL072-B (lái ADC) | +9V | **2.5V = VCC_ADC/2** | ADC chạy 5V thì điểm giữa là 2.5V. Lệch điểm này = mất nửa dải động |
-| TL072-C (THRU) | +9V | 4.5V | chỉ cần đối xứng, không đi vào ADC |
+| TLV2372-A (buffer duy nhất) | +5V (VCC_A) | 2.5V = VCC_A/2 | RRIO nên swing ±2.3V quanh 2.5V; humbucker 1.2V đỉnh vẫn dư headroom, boost pedal thì dùng PAD −10/−20dB |
+| *Ghi chú IC* |  |  | 1× TLV2372CD, chỉ dùng kênh A. Kênh B để trống (dự phòng cho THRU buffer ở v1.1 nếu cần THRU không suy giảm — v0 dùng chia passive vì nó vẫn chạy khi mất điện). KHÔNG dùng TL072: nguồn tối thiểu ±3.5V → dải common-mode ở 5V đơn cực rỗng, không hoạt động. |
 
 Giữa A và B **bắt buộc có tụ AC** — đó là thứ cho phép hai tầng chạy hai bias khác nhau. Không có tụ thì 4.5V và 2.5V đánh nhau.
 
@@ -217,63 +236,37 @@ Giữa A và B **bắt buộc có tụ AC** — đó là thứ cho phép hai t�
 | Humbucker active (EMG) | 1.5–3V | -10 / -20dB |
 | Có boost pedal trước | tới 5V | -20dB |
 
-Không có PAD = clip khi khách cắm cây đàn active. Công tắc cơ 5k cứu cả sản phẩm. PAD đặt **sau** tầng A để không làm thay đổi trở kháng vào.
+PAD −10/−20dB: header 1×4 chân, thứ tự chân tap 0dB / COM / tap −10dB / tap −20dB; jumper nối cặp kề nhau: 1-2 = 0dB, 2-3 = −10dB, 3-4 = −20dB. Trở chia: −10dB = 220Ω series + 100Ω shunt; −20dB = 620Ω series + 68Ω shunt → trở kháng nguồn (Thevenin) ≤ 100Ω. KHÔNG dùng công tắc xoay.
+Lý do con số: PCM1808 là ADC switched-cap, cần trở kháng nguồn thấp (≈100Ω) để tụ lấy mẫu settle kịp; bản v3.2 ghi 3k3+1k → Rthev ≈ 2.5k → sai gain + méo ở tần số cao (NFR-6 không đạt). Và "bỏ jumper = 0dB" là SAI — bỏ jumper là tap hở, mất tín hiệu; 0dB phải là cặp 1-2.
 
-**THRU — bắt buộc, không phải tuỳ chọn:** nếu Pi treo giữa buổi diễn mà tiếng đàn đi qua Pi thì đó là thảm hoạ sân khấu. THRU lấy tín hiệu **trước** PAD và **trước** ADC, buffer riêng, AC couple ở ngõ ra để không mang DC 4.5V sang pedal của khách.
+THRU (đường tiếng ra amp, 0ms, không qua CPU): chia passive 1 trở 4.7k nối từ node input (trước PAD) ra jack THRU, song song với trở 1M xuống mass. KHÔNG dùng op-amp buffer. Lý do: (a) bớt 1 op-amp + 4R + 2C; (b) an toàn hơn mất điện đột ngột vẫn có tiếng ra amp, buffer thì mất; (c) trở 4.7k đủ thấp để không suy giảm tín hiệu guitar (trở kháng vào amp ~1M).
 ### 4.3 Nguồn
 
-```
-9V/2A DC jack ──► P-MOS đảo cực ──►┬──► MP1584 buck (9V→5.1V, 3A, 1.5MHz) ──► LC ──► 5V_SYS
-                                   │                                                    │
-                                   │                    ┌───────────────────────────────┼──────────────┐
-                                   │                    ▼                               ▼              ▼
-                                   │            5V_DISP (qua MOSFET              supercap 1F 5.5V   Pi qua USB-C
-                                   │             + ferrite + 100n/10µ)            + ideal diode
-                                   │
-                                   ├──► LDO 5V analog (TPS7A4901, 150mA) ──► 5V_A ──► PCM1808 VCC
-                                   │                                              │
-                                   │                                              └──► LDO 3.3V (TPS7A2033) ──► PCM1808 DVDD, osc
-                                   │
-                                   ├──► RC (100Ω + 100µF) ──► 9V_A ──► opamp V+
-                                   │
-                                   └──► divider ──► comparator ──► GPIO "POWER_FAIL"
-```
+v0 (devkit) một rail duy nhất: 5V USB-C.
 
-**Bốn rail, bốn mục đích:**
+- 5V USB-C (5V/3A) → Pi Zero 3 → thẻ microSD → màn 7" + touch (khi có).
+- KHÔNG buck 9V · KHÔNG adapter 9V · KHÔNG supercap · KHÔNG MOSFET cắt màn · KHÔNG comparator power-fail.
+- Lý do: mỗi linh kiện thêm vào là một điểm hỏng + một dòng BOM. G0a chưa cần analog nên chưa cần rail analog.
 
-| Rail | Cấp cho | Nguồn | Vì sao tách |
+Rail analog chỉ từ G0b (khi đã có PCM1808):
+
+| Rail | Cấp cho | Linh kiện | Lý do |
 |---|---|---|---|
-| 5V_SYS | Pi, thẻ nhớ, supercap | buck | tải lớn, nhiễu số |
-| 5V_DISP | màn 7" (backlight boost 100–500kHz) | buck + ferrite + MOSFET | **nguồn nhiễu số 1**. Cắt được bằng MOSFET khi mất điện |
-| 5V_A | PCM1808 VCC | LDO tuyến tính từ 9V | 24-bit ADC mà ăn buck chung là mất 15–20dB noise floor |
-| 3.3V_A | PCM1808 DVDD, osc 12.288MHz | LDO từ 5V_A | clock sạch = jitter thấp |
+| 5V_A | VCC PCM1808 | TPS7A4901 (từ 5V) | PSRR cao, tách nhiễu màn/buck |
+| 3.3V_A | VDD + VREF PCM1808 | TPS7A2033 (từ 5V_A) | Cách ly nhiễu số |
 
-- **Bỏ LM2596.** 150kHz, hài rơi thẳng vào băng audio. MP1584 1.5MHz thì hài nằm trên băng, lọc LC là sạch.
-- **Chân ADC phải strap đúng, không để nổi** (đọc datasheet trước khi layout, ghi bảng strap vào schematic):
+Bản bán (rev A) CHƯA CHỐT: 5V USB-C thuần hay 9V pedalboard center-negative.
+- 5V USB-C: ít part nhất, nhưng không gắn được pedalboard.
+- 9V center-negative: +1 buck (MP1584/TPS5430) + LC + adapter ≈ +90–150k, gắn được pedalboard.
+- Chỉ ảnh hưởng rev A và giá bán, KHÔNG ảnh hưởng devkit. Ghi vào §14.
 
-| Chân | Giá trị v0 | Ý nghĩa |
-|---|---|---|
-| FMT | theo datasheet, chọn **I2S 24-bit** | định dạng bus |
-| MD1/MD0 | theo datasheet, chọn **master, 256fs** | ADC phát BCK/LRCK |
-| SCKI | 12.288MHz từ osc | 256 × 48k |
-| BYPAS / OSR | mặc định (không bypass) | giữ filter nội |
+Độ bền khi mất điện không dùng tụ:
+1. Capture ghi segment ra /data/staging/ (CÙNG partition với /data/sessions/) → fsync → rename() (atomic, không EXDEV).
+2. SQLite WAL + fsync mỗi transaction.
+3. Boot lên quét staging/, đối chiếu DB, xử lý phần dở (quy trình §3.3).
+→ Rút điện bất kỳ lúc nào: mất tối đa 1 segment đang ghi (≤10s). DB không bao giờ corrupt. KHÔNG cần tụ.
+→ Supercap (nếu có ở v1.1) chỉ đổi "mất 10s cuối" thành "mất 0s" là TÍNH NĂNG, không phải YÊU CẦU.
 
-  *(Điền số cụ thể từ datasheet TI PCM1808 vào schematic — **không đoán từ memory**.)*
-
-**Power-fail detect (bản v2 thiếu hoàn toàn, đây là lỗi nghiêm trọng):**
-Có supercap mà không có tín hiệu báo mất điện thì tụ chỉ kéo dài thêm 50ms trước khi chết — vô nghĩa. Cần:
-1. Divider từ **9V trước buck** → comparator (nửa TL072-D còn thừa, hoặc MCP6541 8k) so với 3.3V ref → GPIO.
-2. Cạnh xuống của GPIO đó (IRQ, không polling) → supervisor: **cắt MOSFET 5V_DISP ngay bằng phần cứng** (chân comparator cũng lái gate MOSFET), rồi `sync` + `poweroff`.
-3. Đo lại: từ lúc rút jack đến lúc kernel dừng, bằng scope.
-
-**Supercap — tính lại cho đúng (số của bản v2 sai một bậc):**
-
-Năng lượng thực lấy ra: `E = ½·C·(V1² − V2²)`.
-- 0.1F xả 5.0→4.5V: `E = 0.5 × 0.1 × (25 − 20.25) = 0.238 J` → tải 5W thì cạn sau **~48ms**. Không đủ để `sync`.
-- Cần shutdown ≤600ms với tải Pi không màn hình (~2.5–3W): `E ≈ 3 × 0.6 = 1.8J` → với Δ(25−20.25)=4.75: `C ≥ 1.8/ (0.5×4.75) ≈ 0.76F`.
-- **Chốt: 2× 5F 2.7V mắc nối tiếp (= 2.5F / 5.4V, ESR ≈ 60–100mΩ) + 2× 100kΩ cân bằng + trở hạn dòng 1Ω.** LÝ DO ĐỔI: 1F 5.5V dạng đồng xu có ESR 20–30Ω → ở 0.8A sụt 16–24V, KHÔNG cấp nổi 1A, chỉ dùng được cho backup RTC. Tụ 2.7V dạng trụ có ESR mΩ. Tính lại: xả 5.0→4.7V (Pi PMIC cảnh báo dưới 4.6V) → E = ½×2.5×(25−22.09) = 3.6J → tải 3W ≈ 1.2s (gấp đôi mục tiêu 600ms).
-- Cắt màn hình là điều kiện của con số trên: màn 7" chiếm 50–65% tải. Không cắt thì 1F cũng không đủ.
-- Cộng thêm: rootfs read-only + `/data` mount `commit=1` + fsync ở biên segment → lúc mất điện chỉ cần sync phần dở, không cần ghi lại gì lớn.
 ### 4.4 ADC & clock domain
 
 | | 2 kênh (PCM1808) | 6 kênh (hex) |
@@ -293,8 +286,11 @@ Lý do không phải tiền, mà là: hex trên sản phẩm đòi hỏi pickup 
 ADC cần SCKI (256/384/512 × fs). Nếu **Pi phát BCK/LRCK** mà **SCKI lấy từ osc riêng** thì tồn tại **hai miền clock không đồng bộ** → tích luỹ trượt pha → định kỳ mất/trùng mẫu, nghe như click lẻ tẻ, timestamp onset lệch dần. Rất khó truy vì nó không sai ngay, sai sau 20–40 giây.
 
 **Chốt:**
-- **ADC = I2S master.** Osc 12.288MHz → SCKI; PCM1808 tự chia ra BCK/LRCK.
-- **Pi = I2S slave.** Một miền clock duy nhất, không trượt.
+PCM1808 module (loại bán sẵn) phần lớn ĐÃ có osc 12.288MHz onboard → module là I2S MASTER, Pi là SLAVE.
+Việc cần làm ở G0b: xác nhận module có osc onboard hay không.
+- Có → không mua osc rời, không hàn gì thêm.
+- Không có → mới mua osc 12.288MHz rời và cấp SCKI cho ADC.
+Không bao giờ để Pi phát BCK/LRCK trong khi SCKI lấy từ osc rời hai miền clock = trượt mẫu định kỳ (R15).
 - Verify ở Gate 0: ALSA `simple-audio-card` với `bitclock-master = <&codec>`, `frame-master = <&codec>`. Nếu H618 không chạy nổi slave → **fallback ngay sang RP2040 UAC2 bridge cho cả v0** (+150k, +1 tuần firmware), và lúc đó vấn đề clock biến mất vì USB async dùng feedback endpoint.
 
 **PCB rev A phải có cả hai đường**: header I2S 2×5 (đường trực tiếp) **và** header cho RP2040 Zero. Chi phí ~2k, cứu bạn khỏi làm lại board lần 2.
@@ -321,39 +317,50 @@ ADC cần SCKI (256/384/512 × fs). Nếu **Pi phát BCK/LRCK** mà **SCKI lấy
 - **Tản nhiệt nhôm 20×20×10mm + pad nhiệt (25k).** H618 trong hộp kín: 1.5GHz → 1.0GHz sau 8–15 phút. Xem §9.4.
 - Quạt 5V 30mm (tuỳ chọn, +25k) nếu đo sustained vẫn throttle.
 
-### 4.7 BOM (giá tham khảo VN, 1 bộ mẫu — **verify lại từng dòng trước khi đặt**)
+### 4.7 BOM (chia 3 bảng theo gate)
 
-| Nhóm | Linh kiện | Giá (VND) | Nguồn |
+**Bảng A — MUA NGAY (đủ cho G0a, không có analog)**
+
+| Món | Spec | Giá VN | Ghi chú |
 |---|---|---|---|
-| SBC | Orange Pi Zero 3 2GB | 650k | Shopee/Lazada |
-| Màn hình | 7" HDMI + touch USB, bare PCB, 1024×600 | 520k | Shopee |
-| ADC | PCM1808 module | 60k | Thegioiic |
-| Clock | Osc 12.288MHz | 25k | Shopee/Mouser |
-| Opamp | TL072CD ×2 | 10k | Banlinhkien |
-| Nguồn analog | LDO 5V (TPS7A4901) | 30k | Mouser |
-| Nguồn số | LDO 3.3V (TPS7A2033) | 20k | Mouser |
-| Buck | MP1584 module | 18k | Hshop |
-| Supercap | 1F 5.5V | 40k | Shopee |
-| Diode/MOS | ideal diode + P-MOS + 1N5819 | 15k | Hshop |
-| Power-fail | MCP6541 (hoặc dùng TL072-D) | 8k | Mouser |
-| Passives | R/C film/C0G/ferrite/TVS | 25k | nhiều shop |
-| Jack | 2× 6.35mm (IN + THRU) + MIDI TRS | 20k | Nshop |
-| PCB | 2 lớp 5 pcs (JLCPCB) | 120k | JLCPCB |
-| Lưu trữ | microSD 32GB **High Endurance** | 160k | Shopee Mall |
-| Tản nhiệt | nhôm 20×20×10 + pad nhiệt | 30k | Shopee |
-| Cơ khí | hộp ABS + mặt acrylic laser + standoff | 175k | Nshop + xưởng laser |
-| Adapter | 9V/2A (bản v2 thiếu dòng này) | 90k | Shopee |
-| Cáp | mini-HDMI, USB-C, ribbon, header | 40k | Shopee |
-| Nút | tactile + nút nguồn + công tắc PAD | 25k | Nshop |
-| **TỔNG (1 bộ mẫu)** | | **~2.08M** | ≈ €70 |
-| **+ dự phòng 10%** (cháy, mua sai, ship 2 lần) | | **~2.29M** | |
+| Orange Pi Zero 3 | 2GB | ~700k | Không có thì không đo được gì |
+| microSD | 32GB High Endurance | ~120–150k | Có sẵn thì thôi |
+| Nguồn USB-C | 5V/3A | ~90k | Thường đi kèm |
+| **Tổng** | | **~900k** | Đây là toàn bộ chi phí trước khi biết R |
 
-**Cho 500 bộ:** SBC ~520k, màn ~420k, PCB ~25k, linh kiện ~250k, cơ khí ép nhựa ~50k (khuôn 2.5M/500), adapter ~60k, thẻ ~95k, lắp+test ~80k → **~1.35–1.45M/bộ**.
-Cho 3.000 bộ: ~1.15M/bộ.
+**Bảng B — CHỈ MUA SAU KHI G0a ĐẠT (R ≤ 1.0)**
 
-> ⚠️ **Đừng cố xuống dưới 2.0M ở bản mẫu.** Cắt vào tản nhiệt / supercap / mặt laser-cut / LDO analog là tự bắn vào chân: máy throttle, mất bản thu, hoặc noise floor không bao giờ đạt.
-> Đừng so BOM mẫu với BOM 500 bộ — mẫu luôn đắt hơn 35–45% vì mua lẻ 1 con.
-### 4.8 Thiết bị đo cần mua (không tính vào BOM)
+| Món | Spec | Giá VN |
+|---|---|---|
+| Module PCM1808 | có/không osc onboard (verify) | ~120k |
+| TLV2372CD (dual RRIO 2.7–16V) | ×1 — chỉ dùng kênh A | ~40k |
+| Jack 6.35 mono | ×2 (IN + THRU) | ~40k |
+| Trở/tụ analog + jumper PAD | 1%, 1/4W | ~60k |
+| **Tổng G0b** | | **~235k** |
+
+**Bảng C — TUỲ CHỌN / GIAI ĐOẠN SAU**
+
+| Món | Khi nào | Giá VN |
+|---|---|---|
+| Màn 7" + touch | Tuần 4 (trước đó dùng màn/micro-HDMI có sẵn) | ~450–600k |
+| PCB rev A + đóng hộp | Tuần 9, chỉ sau G2b | ~300–500k |
+| Supercap 2× 5F 2.7V + trở + ideal diode | v1.1, KHÔNG bắt buộc | ~120k |
+| Osc 12.288MHz rời | Chỉ nếu module không có osc | ~30k |
+
+> Không mua món nào ở Bảng B trước khi G0a in ra metric R. Đây là quy tắc chống đốt tiền, không phải gợi ý.
+
+### 4.8 Bảng giảm part khi tự thiết kế board
+
+| Chỗ | Bản cũ | Bản gọn | Tiết kiệm |
+|---|---|---|---|
+| THRU ra amp | Buffer TL072-C + 4R + 2C | Chia passive 1× 4.7k từ node input | 1 op-amp + 5 part, an toàn hơn khi mất điện |
+| Cắt màn khi mất điện | MOSFET + comparator | Bỏ (không còn supercap) | 3 part |
+| Nguồn | 9V + buck + 4 rail | Devkit 5V USB-C thuần | 1 module buck + 1 adapter |
+| PAD −10/−20dB | Công tắc xoay | Jumper 3 chân + 2 trở | 1 switch cơ khí |
+| Osc 12.288MHz | Mua rời | Dùng osc onboard của module PCM1808 | 1 part + 2 pad hàn |
+| Op-amp | 2 tầng TL072 ±9V (A buffer + B level shift) | 1 tầng TLV2372 RRIO 5V | Bỏ tầng B + divider bias 4.5V (2 trở + 1 tụ). Linh kiện +25k (TLV đắt hơn TL072) — đổi lấy việc chạy được 5V |
+
+### 4.9 Thiết bị đo cần mua (không tính vào BOM)
 
 | Món | Giá | Dùng để |
 |---|---|---|
@@ -734,7 +741,7 @@ UI phải hiện rõ chỗ bị bỏ (khoảng trống có gạch chéo + nhãn 
 ```
 6× piezo disc (27mm) gắn dưới 6 saddle (hoặc kẹp vào 6 dây sau nut)
    │
-   ├─► 6× high-Z buffer (3× TL072, bias 2.5V)
+   ├─► 6× high-Z buffer (3× TLV2372, RRIO, nguồn 5V, bias 2.5V)
    │
    ├─► 3× PCM1808 (mỗi con 2 kênh), I2S slave
    │
@@ -787,56 +794,63 @@ Chi phí: piezo 6×8k = 48k, TL072 ×3 = 18k, PCM1808 ×3 = 165k, RP2040 Zero = 
 | NFR-8 | Độ trễ cảm nhận | segment đóng → tab hiện ≤ 12s, queue ≤ 2 | log |
 | NFR-9 | UI fps | ≥ 30 @1024×600, ≥ 24 @800×480 | frame time log |
 | NFR-10 | Nhiệt sustained | SoC ≥ 1.0GHz sau 30 phút, vỏ < 45°C | stress + sysfs |
-| NFR-11a | Tính nhất quán khi cắt điện | 0 file corrupt, 0 DB inconsistent tại MỌI thời điểm, không phụ thuộc năng lượng tụ | 30 lần rút ĐANG KHI GHI, sau đó boot và verify DB + đọc lại 10 session |
-| NFR-11b | Vai trò thực của supercap | Chỉ đóng segment cuối + fsync ≤ 150ms (KHÔNG yêu cầu poweroff hoàn chỉnh) | scope đo thời gian từ POWER_FAIL tới khi tiến trình capture exit |
-| NFR-11c | Worst case mất dữ liệu | ≤ 1 segment chưa đóng (≤ 10s audio) | kiểm bằng cách rút giữa segment |
+| NFR-11a | Tính nhất quán khi cắt điện | 0 file corrupt, 0 DB inconsistent tại MỌI thời điểm KHÔNG phụ thuộc năng lượng tụ | 30 lần rút ĐANG KHI GHI, boot lại, verify DB + đọc lại 10 session |
+| NFR-11b | Worst case mất dữ liệu | ≤ 1 segment chưa đóng (≤ 10s audio) | Rút giữa segment |
+| NFR-11c | Cơ chế đảm bảo | fsync biên segment + rename() cùng partition + WAL fsync + re-index lúc boot | review code + test rút điện |
 | NFR-12 | Dung lượng | 1 giờ ≈ 1.0GB; giữ 10 session gần nhất, cảnh báo < 2GB trống | df + retention job |
 | NFR-13 | PIR | < 0.5% | dataset hex |
 | NFR-14 | String / fret accuracy | ≥ 0.85 / ≥ 0.85 | dataset hex |
+| NFR-15 | Phụ thuộc linh kiện | 0 linh kiện ngoài (tụ, UPS, mạch ngoài) được là điều kiện để đạt NFR-11 | review BOM |
 
 > **Ghi chú:** Kiến trúc đảm bảo nhất quán bằng fsync biên segment + DB transaction fsync + re-index lúc boot (§3.3). Supercap là bảo hiểm, KHÔNG phải cơ chế chính. Không được thiết kế phụ thuộc vào thời gian tụ.
 ## 9. Rủi ro & cách chặn
 
 | # | Rủi ro | Mức | Hậu quả | Cách chặn |
 |---|---|---|---|---|
-| R1 | Ground loop từ màn 7" + USB touch | Cao | Ù, noise floor không đạt | LDO riêng cho analog, star ground 1 điểm, ferrite + 100n/10µ trên 5V_DISP, ADC đặt xa connector màn |
-| R2 | Input headroom | Cao | Clip, F1 sụp | PAD cơ 0/-10/-20dB + công tắc mặt máy |
+| R1 | Ground loop từ màn 7" + USB touch | Cao | Ù, noise floor không đạt | LDO riêng cho analog, star ground 1 điểm, ferrite + 100n/10µ trên rail 5V cấp màn hình, ADC đặt xa connector màn |
+| R2 | Input headroom | Cao | Clip, F1 sụp | PAD header 1×4 chân 0/−10/−20dB, Rthev ≤ 100Ω (§4.2). KHÔNG dùng công tắc xoay |
 | R3 | SD corruption khi mất điện | Cao | Mất bản thu → mất khách | rootfs ro, /data `commit=1`, fsync biên segment, **supercap 1F + power-fail detect** |
 | R4 | Thermal throttling | Cao | 1.5→1.0GHz sau 8–15 phút | Tản nhiệt + pad, **đo 30 phút sustained**, log clock 10s |
 | R5 | Beat grid ảo | Cao | Tab sai be bét | Free-time là mặc định |
 | R6 | Polyphony + méo | TB | Note rác | Chỉ nhận DI trước pedal, single-note mặc định |
 | R7 | License model | TB | Không bán được | `models/LICENSE.md`, review trước khi nhúng |
-| R8 | H618 không chạy I2S slave | TB | Không có đường ADC | Verify Gate 0. Fallback: RP2040 UAC2 ngay từ v0 |
+| R8 | H618 không chạy I2S slave | TB | Không có đường ADC | Verify ở G0a. Fallback: RP2040 UAC2 = PROTOTYPE ONLY, không dùng cho bản bán |
 | R9 | Màn 7" 450k kém | TB | UX tệ | Mua 2 mẫu 2 shop, chọn |
 | R10 | CE-RED nếu có WiFi | Chắc chắn | €1.5–3k | Bán devkit, không hàn anten |
 | **R11** | **`rename()` xuyên filesystem → EXDEV** | **Cao** | Mất điện lúc copy = WAV cụt, DB tin là xong | staging nằm trên cùng partition /data (§3.3) + re-index lúc boot |
-| **R12** | **Supercap không đủ năng lượng** | **Cao** | Không kịp sync = hỏng DB | 1F + cắt màn hình bằng MOSFET + comparator §4.3 |
+| R12 | Mất segment cuối khi rút điện | TB | Mất tối đa 10s bản thu | Chấp nhận ở v0 (NFR-11b). Giảm bằng thẻ High Endurance + ring buffer ≥3s. Supercap chỉ là v1.1 |
 | **R13** | **SD stall do GC (thẻ rẻ)** | TB | Drop mẫu, mất tiếng | Thẻ High Endurance, ring buffer ≥ 5s (1.5MB), giới hạn ghi |
 | **R14** | **Touch không khớp trục trên DRM** | TB | Không bấm được gì | Test `libinput debug-events` ở G0; `LIBINPUT_CALIBRATION_MATRIX` qua udev rule (không cần X11) |
 | **R15** | **Hai miền clock (SCKI vs BCK)** | **Cao** | Click lẻ, timestamp trượt dần | ADC master, Pi slave (§4.4.1) |
-| **R16** | **Thiếu adapter / inrush supercap** | TB | Sập nguồn lúc cắm | Adapter 9V/2A trong BOM, trở hạn dòng 10Ω |
+| R16 | Inrush khi cắm adapter | Thấp | Sập nguồn lúc cắm | Ở v0 không còn supercap → không còn inrush. Nếu lên v1.1 (2×5F) thì thêm trở hạn dòng 2.2Ω |
 | **R17** | **Tuple nổ tổ hợp ở hợp âm dày** | TB | Solver treo | Beam 24 + loại sớm theo span/số ngón (§6.3.3) |
 | **R18** | **Panel 7" trả EDID sai/không có** | TB | Không có mode, màn đen | Force mode qua kernel cmdline `video=HDMI-A-1:1024x600@60`, fallback 800×480 |
 | **R19** | **Thẻ đầy giữa buổi diễn** | TB | Dừng thu, mất đoạn sau | Retention 10 session + cảnh báo < 2GB + log kích thước mỗi phút |
 | **R20** | **Model load lại mỗi segment** | TB | Cộng 1–3s vô ích mỗi lần | worker load 1 lần lúc start, ở lại resident |
+| R21 | Module PCM1808 không có osc onboard | TB | Phải mua osc rời + hàn pad | Verify ở G0b trước khi đặt PCB |
+| R22 | Devkit 5V không đủ cho màn 7" + touch | TB | Sụt áp, màn nháy | Đo droop 5V bằng scope khi gắn màn (tuần 4) |
+| R23 | Op-amp không RRIO / không đủ slew ở 5V | Cao | Clip sớm, mất nửa dải động, méo | Dùng TLV2372 (RRIO, 2.7–16V, 2.4V/µs); verify swing ±2.2V + THD ở cả 3 nấc PAD tại G0b |
 ## 10. Roadmap 13 tuần (có gate)
 
 | Tuần | Việc | Deliverable | Gate |
 |---|---|---|---|
-| **1–2** | **GATE 0**: breadboard PCM1808 + TL072, ALSA thu trên chính SBC, đo noise/sustained/chậm | 60 phút thu 0 overrun; noise floor; R của Basic Pitch trên 30s | **G0** |
+| 1 | GATE G0a: cài Armbian, chạy Basic Pitch ONNX trên 30s WAV, đo metric R + nhiệt sustained 30 phút + verify I2S slave | R, nhiệt độ | G0a |
+| 2 | GATE G0b (chỉ khi G0a ĐẠT): breadboard PCM1808 + TLV2372, ALSA thu 48k/24bit, đo noise floor + overrun | 60 phút 0 overrun; noise < −90dBFS | G0b |
 | 2 | Hex bench rig (6 piezo + RP2040), thu take đầu | 6 wav đồng bộ | — |
-| 2–7 | Thu DI + hex đều mỗi tuần: 4h/tuần (scale, lick, chord, improv, cả sạch và méo nhẹ) | ≥ 25h có ground truth từng dây trước G2a | — |
+| 2–7 | Thu DI + hex đều mỗi tuần: 4h/tuần (scale, lick, chord, improv, cả sạch và méo nhẹ) | ≥ 24h (6 tuần × 4h) có ground truth từng dây trước G2a mức TỐI THIỂU, không phải mục tiêu | — |
 | 3 | `proto` + `store` (sqlite schema, WAL, re-index lúc boot) + `audio-capture` (alsa mmap, segment writer) | Ghi 60 phút, 0 drop, kill -9 không mất segment | **G1a** |
 | 4 | UI: DRM/KMS dumb buffer + page flip kép + đo fps + libinput | Scroll 500 dòng @60/30fps, touch đúng trục | **G1b** |
 | 5–6 | `tabrender`: tiny-skia + swash, khuông tab, số thế tay, free-time scroll | Vẽ 1 tab từ JSON | — |
 | 7 | `solver`: cluster + beam + DP, tuning/capo, PIR | PIR < 0.5%, string acc ≥ 0.85 trên dataset hex | **G2a** |
 | 8 | `infer`: ort load-dynamic + Basic Pitch + YIN + int8 nếu cần; pipeline đầy đủ | Đánh đàn → tab hiện, R ≤ 0.7 | **G2b** |
-| 9–10 | PCB rev A (analog + nguồn 4 rail + power-fail + supercap + header hex/RP2040/PCM5102), đóng hộp, đo nhiệt | 1 bộ, 30 phút không throttle, noise < -90dBFS | **G3** |
+| 9–10 | PCB rev A (analog + nguồn + header hex/RP2040/PCM5102), đóng hộp, đo nhiệt | 1 bộ, 30 phút không throttle, noise < -90dBFS | **G3** |
 | 11 | Field test 3–5 nghệ sĩ, thu correction pairs | Log sửa tay + video | **G4** |
 | 12 | Build 5 bộ, fix theo G3/G4 | 5 unit | — |
 | 13 | Viết bài publish + hồ sơ grant | Draft HardwareX / Hackaday | — |
 
 > **Ghi chú:** G2a ở tuần 7 cần ≥25h dataset hex. Nếu chỉ thu ở tuần 2 thì G2a không thể đạt và phải dời gate không được hạ ngưỡng PIR để cho kịp.
+
+> **Ghi chú G0a:** G0a KHÔNG ĐẠT (R > 1.0) → dừng dự án, không mua Bảng B, không đặt PCB.
 
 ### Gate criteria
 
@@ -856,11 +870,11 @@ Chi phí: piezo 6×8k = 48k, TL072 ×3 = 18k, PCM1808 ×3 = 165k, RP2040 Zero = 
 
 | Hạng mục | Số tiền |
 |---|---|
-| BOM 1 bộ mẫu | ~2.08M |
-| Dự phòng 10% | ~0.21M |
-| Thiết bị đo (logic analyzer, scope cũ, đồng hồ) | ~800k |
-| Hex bench rig | ~420k |
-| **Vốn tối thiểu tới Gate 2** | **~3.5M (~€120)** |
+| Vốn tối thiểu tới G0a | ~900k (Pi + thẻ + nguồn). Chưa mua gì analog |
+| Tới G0b | +~260k |
+| Tới G2b | +màn 7" ~450–600k |
+| Tới G3 (PCB rev A) | +~300–500k |
+| **Tổng tới bản mẫu hoàn chỉnh** | **~1.9–2.2M** (đã giảm ~150–200k so với v3.1 nhờ bỏ supercap + TL072 ×2 + buck 9V) |
 | BOM 500 bộ | ~1.35–1.45M |
 | BOM 3.000 bộ | ~1.15M |
 
@@ -880,31 +894,17 @@ Chi phí: piezo 6×8k = 48k, TL072 ×3 = 18k, PCM1808 ×3 = 165k, RP2040 Zero = 
 **Về license core tech:** đừng bán license khi chưa có sản phẩm chứng minh. Nhưng publish paper + đăng ký bảo hộ kiểu dáng sớm để có dấu thời gian.
 ## 12. Việc phải làm ngay (tuần này)
 
-**Mua**
-1. [ ] Orange Pi Zero 3 2GB + 2 màn 7" từ 2 shop khác nhau + PCM1808 module
-2. [ ] USB logic analyzer 8ch (nếu chưa có) + adapter 9V/2A
-3. [ ] Osc 12.288MHz, TL072 ×2, LDO 5V/3.3V, MCP6541, supercap 1F
+1. [ ] Đặt Bảng A: Orange Pi Zero 3 2GB + microSD 32GB High Endurance + nguồn USB-C 5V/3A
+2. [ ] Cài Armbian, SSH vào được, cập nhật, đo nhiệt idle
+3. [ ] Chuẩn bị 1 file WAV 30s bất kỳ (không cần guitar, không cần ADC)
+4. [ ] Chạy Basic Pitch ONNX trên file đó, đo thời gian xử lý → tính R = t_xử_lý / 30
+5. [ ] Stress CPU 30 phút, ghi lại xung nhịp sustained + nhiệt vỏ
+6. [ ] Đọc tài liệu H618: xác nhận I2S slave có hỗ trợ hay không
+7. [ ] Chưa mua: PCM1808, TLV2372, jack, màn, osc, PCB (supercap đã bị bỏ khỏi thiết kế)
 
-**Đo (đây là phần quyết định sống còn)**
-4. [ ] Breadboard: jack → TL072-A → PAD → TL072-B → PCM1808 → I2S vào Pi
-5. [ ] `arecord -D hw:X -f S24_3LE -r 48000 -c 2` 60 phút → 0 overrun?
-6. [ ] I2S **slave** có chạy không (`bitclock-master` trỏ về codec)?
-7. [ ] Noise floor khi màn bật vs tắt (FFT, pad -20dB)
-8. [ ] Ground loop: thu im lặng, so phổ khi cắm/rút HDMI
-9. [ ] Thermal: stress 30 phút, log clock mỗi 10s
-10. [ ] Touch: `libinput debug-events`, calibration matrix
-11. [ ] USB-C có OTG thật? (`dmesg` khi cắm vào laptop)
-12. [ ] HDMI: force `1024x600@60`, thử fallback 800×480
+> **GHI CHÚ:** 7 việc trên là toàn bộ G0a. Xong mới được mua Bảng B.
 
-**Đo phần mềm**
-13. [ ] Basic Pitch ONNX trên chính con Pi, 30s audio, 5 lần → R
-14. [ ] Nếu R > 0.8: quantize int8, đo lại
-15. [ ] Thu 20 take DI thật (sạch / méo nhẹ / có pedal), gán ground truth tay
-16. [ ] Tính F1 onset/note → **quyết định go/no-go**
 
-**Chuẩn bị cho solver**
-17. [ ] Dựng hex rig, thu 1 giờ đầu, kiểm tra 6 kênh tách được nốt
-18. [ ] Viết `PIR` checker trước khi viết solver (đo trước, tối ưu sau)
 ## 13. Những điểm CHƯA chắc — phải verify, KHÔNG được tin
 
 | # | Điểm | Cách verify | Ảnh hưởng nếu sai |
@@ -922,6 +922,10 @@ Chi phí: piezo 6×8k = 48k, TL072 ×3 = 18k, PCM1808 ×3 = 165k, RP2040 Zero = 
 | 11 | Năng lượng supercap đủ 600ms | **Đo bằng scope**, không tính giấy | Hỏng DB khi mất điện |
 | 12 | Piezo dưới saddle tách được nốt | Test trước khi làm hex rig | Không có ground truth |
 | 13 | `rename()` cùng filesystem | `df` hai đường dẫn trước khi code | EXDEV, mất atomic |
+| 14 | Module PCM1808 có osc 12.288MHz onboard? | Nhìn module thật ở G0b | Mua thừa osc hoặc thiếu clock |
+| 15 | Zero 3 có đúng 1× USB-A + 1× USB-C? | Nhìn board thật | Thiết kế thừa hub |
+| 16 | Rút điện giữa segment có mất DB không? | Test 30 lần ở G1a | Mất bản thu của khách |
+| 17 | Op-amp 5V swing ±2.2V và THD ổn ở cả 3 nấc PAD? | Scope + loopback ở G0b | Clip sớm / méo, phải đổi op-amp |
 
 ---
 
@@ -937,7 +941,8 @@ Chi phí: piezo 6×8k = 48k, TL072 ×3 = 18k, PCM1808 ×3 = 165k, RP2040 Zero = 
 | Màn cảm ứng sửa nốt? | **v0 read-only** (§0 Q2) |
 | Phát lại audio trên máy? | **v0 không DAC**, footprint để sẵn (§0 Q3) |
 | Nếu Basic Pitch chậm? | int8 → YIN mono → mới đổi SBC (§0 Q4) |
+| Nguồn bản bán rev A | 5V USB-C thuần (ít part) hay 9V pedalboard center-negative (+1 buck, gắn được pedalboard)? **CHƯA CHỐT** — chỉ ảnh hưởng rev A và giá bán |
 
 ---
 
-*Hết PLAN_A_01 v3.0. Mọi số trong file này là mục tiêu cần đo, không phải kết quả đã đạt.*
+*Hết PLAN_A_01 v3.3. Mọi số trong file này là mục tiêu cần đo, không phải kết quả đã đạt.*
