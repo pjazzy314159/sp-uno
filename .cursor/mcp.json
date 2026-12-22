@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "C:\\Users\\tandu\\Desktop\\SP-Uno"
+      ]
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "envFile": ".cursor/mcp.env"
+    },
+    "linear": {
+      "url": "https://mcp.linear.app/sse",
+      "headers": {}
+    },
+    "sqlite": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-sqlite",
+        "C:\\Users\\tandu\\Desktop\\SP-Uno\\data\\dev.sqlite3"
+      ]
+    },
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres"],
+      "envFile": ".cursor/mcp.env"
+    }
+  }
+}

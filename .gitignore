@@ -1,0 +1,26 @@
+# Historical drafts and reviews. Not part of the UNO Q MVP.
+PLAN_A_01.vi.bak.md
+PLAN_A_01_v2.txt
+PLAN_A_01_v3_PATCH.txt
+PROMPT_HYDROGEN.txt
+PROMPT_HYDROGEN_02.txt
+BOM_VN_v2.csv
+BOM_VN_v3.csv
+A_tab_realtime_README_PLAN.txt
+ABC_tong_hop.txt
+A_README_PLAN.md
+ABC_MUSIC_CORE_STRATEGY.md
+deep-research-report.md
+
+# Tooling & secrets
+.cursor/mcp.env
+.venv/
+uv.lock
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+build/
+compile_commands.json
+
+# Local data (SQLite MCP dev DB)
+data/*.sqlite3
