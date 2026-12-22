@@ -12,8 +12,13 @@ A_README_PLAN.md
 ABC_MUSIC_CORE_STRATEGY.md
 deep-research-report.md
 
-# Tooling & secrets
+# Internal conversation and local editor state
+docs/internal/
+.cursor/
+.vscode/
 .cursor/mcp.env
+
+# Tooling
 .venv/
 uv.lock
 __pycache__/
@@ -21,6 +26,8 @@ __pycache__/
 .ruff_cache/
 build/
 compile_commands.json
+target/
 
-# Local data (SQLite MCP dev DB)
+# Local data
 data/*.sqlite3
+data/datasets/

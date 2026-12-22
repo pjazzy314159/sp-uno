@@ -1,0 +1,55 @@
+# Architecture
+
+**Date:** 2026-12-22
+**Engine:** native Rust workspace
+**Sample rate:** 48 kHz
+**Dtype:** f32
+**Hop:** 480 samples (10 ms at 48 kHz)
+**FFT:** 2048-point real FFT
+
+## Runtime
+
+```mermaid
+flowchart TB
+  src[WavSourceOrLaterAlsa] --> ring[SpscRing]
+  ring --> worker[WorkerChain]
+  worker --> notes[NoteEvents]
+  notes --> finger[ViterbiFingering]
+  finger --> tab[AsciiTab]
+  notes --> score[F1_R_RSS]
+```
+
+File path: one process. The MVP loads the WAV, copies hops through the ring, then the worker transcribes the drained samples. Live capture is later.
+
+Live path, only at U4: a capture thread copies ALSA periods into the ring and never runs onset or pitch.
+
+Worker `prepare()` allocates FFT plans, windows, and YIN buffers. `process_hop()` does not allocate.
+
+## Fixed chain
+
+1. Decode to mono f32. Resample to 48 kHz only if needed.
+2. High-pass near 40 Hz.
+3. SuperFlux onset.
+4. Settle delay, then pYIN. YIN is the fallback.
+5. Note event: start, duration, MIDI, confidence.
+6. Viterbi fingering, standard tuning, no capo.
+7. ASCII tab, high E on top.
+
+## Crates
+
+| Crate | Role |
+|---|---|
+| `sp-uno-proto` | `NoteEvent`, `TabPos`, tuning, signal constants |
+| `sp-uno-audio` | WAV source, SPSC ring, synthetic fixtures |
+| `sp-uno-dsp` | High-pass, SuperFlux, pYIN/YIN, note tracker |
+| `sp-uno-solver` | Viterbi fingering |
+| `sp-uno-score` | F1, R |
+| `sp-uno-cli` | `sp-uno transcribe` and `sp-uno score` |
+
+## Out of the MVP binary
+
+`ort`, Basic Pitch, sqlite, DRM UI, stem separation, FretNet, hex capture, Python transcription.
+
+## Memory
+
+Hop buffers are fixed. A 10 s mono f32 segment is 48000 * 10 * 4 = 1.92 MB if held whole. The streaming path keeps hop windows, not the whole clip, except for short unit-test buffers.

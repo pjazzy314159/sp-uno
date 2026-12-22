@@ -1,17 +1,17 @@
-# Spec: [tên tính năng / module]
+# Spec: [feature or module name]
 
-**Trạng thái:** Draft | Review | Approved  
-**Liên quan:** `PLAN_UNO.md`, issue/Linear ID (nếu có)  
-**Cập nhật:** YYYY-MM-DD
+**Status:** Draft | Review | Approved
+**Related:** `docs/plans/PLAN_UNO.md`, task id
+**Updated:** YYYY-MM-DD
 
 ---
 
-## 1. Mục tiêu
+## 1. Goal
 
-- Vấn đề cần giải quyết (một câu).
-- Tiêu chí thành công đo được (accuracy, latency offline, độ dài clip, v.v.).
+- Problem in one sentence.
+- Measurable success (accuracy, offline latency, clip length).
 
-## 2. Kiến trúc & luồng dữ liệu
+## 2. Architecture and data flow
 
 ```mermaid
 flowchart LR
@@ -19,34 +19,34 @@ flowchart LR
   B --> C[Output]
 ```
 
-- Thành phần (host Python, UNO Q Linux, STM32 nếu có).
-- Định dạng trung gian (WAV, note events, tab text).
+- Components (host binary, UNO Q Linux, later ALSA).
+- Intermediate formats (WAV, note events, tab text).
 
-## 3. Tham số tín hiệu & phần cứng
+## 3. Signal and hardware parameters
 
-| Tham số | Giá trị / ràng buộc |
-|--------|----------------------|
-| Sample rate | Hz |
-| Frame size / hop | samples |
-| Bit depth / dtype | int16 / float32 |
-| Protocol (UART/USB) | baud, framing |
-| Memory budget | RAM trên board, buffer max |
+| Parameter | Value / constraint |
+|---|---|
+| Sample rate | 48000 Hz |
+| Frame / hop | samples |
+| Dtype | f32 |
+| Protocol | WAV file, later ALSA |
+| Memory budget | board RAM, max buffer |
 
-## 4. Edge cases & lỗi phần cứng
+## 4. Edge cases
 
-- Clip quá ngắn, clipping, nhiễu, polyphony / bend.
-- USB audio hub thiếu, eMMC đầy, SSH mất kết nối.
-- Hành vi fail-closed vs degrade gracefully.
+- Clip too short, clipping, noise, polyphony, bend.
+- Missing USB hub, full eMMC, lost SSH.
+- Fail closed versus degrade.
 
-## 5. Kế hoạch kiểm thử
+## 5. Test plan
 
-- [ ] Unit: thuật toán DSP trên vector đã biết.
-- [ ] Integration: file WAV mẫu → tab kỳ vọng.
-- [ ] Trên thiết bị (nếu áp dụng): đo latency / RAM peak.
-- [ ] `ruff check`, `pyright`, `pytest` (hoặc lệnh build embedded).
+- [ ] Unit: DSP on a known vector.
+- [ ] Integration: WAV fixture to expected tab.
+- [ ] Device, if applicable: latency and peak RSS.
+- [ ] `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
 
-## 6. Task checklist (trước khi code)
+## 6. Checklist before code
 
-- [ ] Spec được review.
-- [ ] Phụ thuộc / BOM / toolchain ghi rõ.
-- [ ] Task nhỏ ≤ 1 commit logic (nếu theo policy repo).
+- [ ] Spec reviewed.
+- [ ] Dependencies and toolchain named.
+- [ ] One logical commit.

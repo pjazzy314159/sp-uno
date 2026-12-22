@@ -1,0 +1,60 @@
+# SP-Uno
+
+Guitar audio to tablature. The current work is a native Rust MVP: WAV in, note events, ASCII tab out.
+
+Product target: Orange Pi Zero 3, described in [docs/plans/PLAN_A_01.md](docs/plans/PLAN_A_01.md).
+Experiment board: Arduino UNO Q, described in [docs/plans/PLAN_UNO.md](docs/plans/PLAN_UNO.md).
+
+A pass on the UNO Q is not a pass of the product gates.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `docs/plans/` | Product and MVP plans |
+| `docs/research/` | Literature and architecture notes |
+| `docs/ARCHITECTURE.md` | Crate map and runtime rules |
+| `docs/TASK_OVERALL.md` | Numbered task index |
+| `docs/specs/` | Implementation contracts |
+| `crates/` | Rust workspace |
+
+## Host build
+
+Install a stable Rust toolchain, then from the repo root:
+
+```text
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --release -p sp-uno-cli
+```
+
+On Windows without the MSVC linker, use the `stable-x86_64-pc-windows-gnullvm` toolchain, add `rust-mingw`, put `rust-lld` on `PATH`, and set:
+
+```text
+RUSTFLAGS=-C linker=rust-lld -C link-self-contained=yes
+```
+
+Transcribe a WAV:
+
+```text
+cargo run --release -p sp-uno-cli -- transcribe path/to/clip.wav
+```
+
+Score a labeled clip:
+
+```text
+cargo run --release -p sp-uno-cli -- score path/to/clip.wav path/to/clip.labels.csv
+```
+
+## Board
+
+Build and test on the Windows host first. Then copy the same release binary to the UNO Q over SSH and record F1, R, and peak RSS on the board. Do not copy host timings onto the Orange Pi.
+
+## Fixtures
+
+Unit tests use synthetic plucks generated in process. Real guitar WAVs stay local unless the license allows redistribution. Dataset audio under `data/datasets/` is gitignored.
+
+## Process
+
+Each numbered task has a spec. Quality gates are `cargo fmt`, `cargo clippy`, and `cargo test`. Scratch work lives on a `test/...` branch.

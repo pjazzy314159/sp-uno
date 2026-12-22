@@ -1,0 +1,8 @@
+[package]
+name = "sp-uno-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sp-uno-proto = { path = "../proto" }

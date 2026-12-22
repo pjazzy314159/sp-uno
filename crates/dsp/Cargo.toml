@@ -1,0 +1,13 @@
+[package]
+name = "sp-uno-dsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+realfft = "3.4"
+rustfft = "6.2"
+sp-uno-proto = { path = "../proto" }
+
+[dev-dependencies]
+sp-uno-audio = { path = "../audio" }

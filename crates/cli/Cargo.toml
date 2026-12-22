@@ -1,0 +1,16 @@
+[package]
+name = "sp-uno-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sp-uno"
+path = "src/main.rs"
+
+[dependencies]
+sp-uno-audio = { path = "../audio" }
+sp-uno-dsp = { path = "../dsp" }
+sp-uno-proto = { path = "../proto" }
+sp-uno-score = { path = "../score" }
+sp-uno-solver = { path = "../solver" }
