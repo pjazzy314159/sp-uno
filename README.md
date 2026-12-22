@@ -1,6 +1,6 @@
 # SP-Uno
 
-Guitar audio to tablature. The current work is a native Rust MVP: WAV in, note events, ASCII tab out.
+Guitar audio to tablature. The current work is a native Rust MVP: WAV in, note events, ASCII tab out. Bass tab and piano note names use the same mono engine.
 
 Product target: Orange Pi Zero 3, described in [docs/plans/PLAN_A_01.md](docs/plans/PLAN_A_01.md).
 Experiment board: Arduino UNO Q, described in [docs/plans/PLAN_UNO.md](docs/plans/PLAN_UNO.md).
@@ -16,6 +16,7 @@ A pass on the UNO Q is not a pass of the product gates.
 | `docs/ARCHITECTURE.md` | Crate map and runtime rules |
 | `docs/TASK_OVERALL.md` | Numbered task index |
 | `docs/specs/` | Implementation contracts |
+| `docs/USAGE.md` | Display examples and host commands |
 | `crates/` | Rust workspace |
 
 ## Host build

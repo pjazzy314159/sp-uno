@@ -3,7 +3,7 @@
 pub const SAMPLE_RATE: u32 = 48_000;
 pub const HOP: usize = 480;
 pub const FFT_SIZE: usize = 2048;
-pub const PITCH_WINDOW: usize = 2048;
+pub const PITCH_WINDOW: usize = 4096;
 pub const HIGHPASS_HZ: f32 = 40.0;
 pub const SETTLE_MS: f32 = 30.0;
 pub const MIN_NOTE_MS: f32 = 40.0;
@@ -12,6 +12,38 @@ pub const GUITAR_FMIN_HZ: f32 = 82.0;
 pub const GUITAR_FMAX_HZ: f32 = 1319.0;
 pub const MAX_FRET: u8 = 19;
 pub const STANDARD_TUNING: [u8; 6] = [40, 45, 50, 55, 59, 64];
+pub const BASS_TUNING: [u8; 4] = [28, 33, 38, 43];
+pub const BASS_MAX_FRET: u8 = 20;
+pub const BASS_FMIN_HZ: f32 = 41.0;
+pub const BASS_FMAX_HZ: f32 = 392.0;
+pub const PIANO_FMIN_HZ: f32 = 27.5;
+pub const PIANO_FMAX_HZ: f32 = 4186.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Instrument {
+    Guitar,
+    Bass,
+    Piano,
+}
+
+impl Instrument {
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "guitar" => Some(Self::Guitar),
+            "bass" => Some(Self::Bass),
+            "piano" => Some(Self::Piano),
+            _ => None,
+        }
+    }
+
+    pub fn pitch_range(self) -> (f32, f32) {
+        match self {
+            Self::Guitar => (GUITAR_FMIN_HZ, GUITAR_FMAX_HZ),
+            Self::Bass => (BASS_FMIN_HZ, BASS_FMAX_HZ),
+            Self::Piano => (PIANO_FMIN_HZ, PIANO_FMAX_HZ),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NoteEvent {

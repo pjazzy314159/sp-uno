@@ -19,7 +19,7 @@ flowchart TB
   notes --> score[F1_R_RSS]
 ```
 
-File path: one process. The MVP loads the WAV, copies hops through the ring, then the worker transcribes the drained samples. Live capture is later.
+File path: one process. The MVP loads the WAV, copies hops through the ring, then `Transcriber::process_hop()` consumes those hops. Live capture is later.
 
 Live path, only at U4: a capture thread copies ALSA periods into the ring and never runs onset or pitch.
 
@@ -32,8 +32,8 @@ Worker `prepare()` allocates FFT plans, windows, and YIN buffers. `process_hop()
 3. SuperFlux onset.
 4. Settle delay, then pYIN. YIN is the fallback.
 5. Note event: start, duration, MIDI, confidence.
-6. Viterbi fingering, standard tuning, no capo.
-7. ASCII tab, high E on top.
+6. Viterbi fingering for guitar or bass. Piano skips fingering.
+7. Guitar tab, bass tab, or piano note names.
 
 ## Crates
 

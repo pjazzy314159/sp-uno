@@ -1,6 +1,7 @@
 # Research summary
 
 **Date:** 2026-12-22
+**Also see:** notes 21-25 and `PRODUCT_DIRECTION.md`
 **Status:** Literature and architecture survey. No board measurement in this file.
 
 ## Decision

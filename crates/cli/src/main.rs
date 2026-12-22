@@ -5,10 +5,10 @@ use std::process;
 use std::time::Instant;
 
 use sp_uno_audio::{read_wav_mono_48k, write_u1_fixtures, SpscRing};
-use sp_uno_dsp::{transcribe, PitchMethod};
-use sp_uno_proto::HOP;
+use sp_uno_dsp::{transcribe_instrument, PitchMethod};
+use sp_uno_proto::{Instrument, HOP};
 use sp_uno_score::{parse_labels, score};
-use sp_uno_solver::{finger, render_tab};
+use sp_uno_solver::{finger, finger_bass, render_bass_tab, render_piano, render_tab};
 
 fn main() {
     let mut args = env::args().skip(1);
@@ -16,7 +16,18 @@ fn main() {
     match cmd.as_str() {
         "transcribe" => {
             let wav = args.next().unwrap_or_else(|| usage_and_exit());
-            transcribe_cmd(Path::new(&wav), PitchMethod::Pyin);
+            let mut instrument = Instrument::Guitar;
+            let mut method = PitchMethod::Pyin;
+            for arg in args.by_ref() {
+                if arg == "yin" {
+                    method = PitchMethod::Yin;
+                } else if arg == "pyin" {
+                    method = PitchMethod::Pyin;
+                } else if let Some(parsed) = Instrument::parse(&arg) {
+                    instrument = parsed;
+                }
+            }
+            transcribe_cmd(Path::new(&wav), method, instrument);
         }
         "score" => {
             let wav = args.next().unwrap_or_else(|| usage_and_exit());
@@ -55,14 +66,18 @@ fn load_through_ring(wav: &Path) -> Vec<f32> {
     out
 }
 
-fn transcribe_cmd(wav: &Path, method: PitchMethod) {
+fn transcribe_cmd(wav: &Path, method: PitchMethod, instrument: Instrument) {
     let samples = load_through_ring(wav);
     let t0 = Instant::now();
-    let notes = transcribe(&samples, method);
-    let tabbed = finger(&notes);
+    let notes = transcribe_instrument(&samples, method, instrument);
+    let rendered = match instrument {
+        Instrument::Guitar => render_tab(&finger(&notes)),
+        Instrument::Bass => render_bass_tab(&finger_bass(&notes)),
+        Instrument::Piano => render_piano(&notes),
+    };
     let elapsed = t0.elapsed().as_secs_f32();
     let dur = samples.len() as f32 / sp_uno_proto::SAMPLE_RATE as f32;
-    println!("{}", render_tab(&tabbed));
+    println!("{rendered}");
     println!("notes: {}", notes.len());
     println!("R: {:.3}", if dur > 0.0 { elapsed / dur } else { 0.0 });
 }
@@ -72,10 +87,16 @@ fn score_cmd(wav: &Path, labels_path: &Path) {
     let csv = fs::read_to_string(labels_path).unwrap_or_else(|e| fail(&e.to_string()));
     let labels = parse_labels(&csv).unwrap_or_else(|e| fail(&e));
     let t0 = Instant::now();
-    let notes = transcribe(&samples, PitchMethod::Pyin);
+    let notes = transcribe_instrument(&samples, PitchMethod::Pyin, Instrument::Guitar);
     let elapsed = t0.elapsed().as_secs_f32();
     let dur = samples.len() as f32 / sp_uno_proto::SAMPLE_RATE as f32;
     let scores = score(&notes, &labels);
+    for note in &notes {
+        println!(
+            "note: t={:.3} midi={} conf={:.3}",
+            note.t_on_s, note.midi, note.conf
+        );
+    }
     println!("detected: {}", notes.len());
     println!("labels: {}", labels.len());
     println!("F1_onset: {:.3}", scores.f1_onset);
@@ -85,7 +106,7 @@ fn score_cmd(wav: &Path, labels_path: &Path) {
 
 fn usage_and_exit() -> ! {
     eprintln!("usage:");
-    eprintln!("  sp-uno transcribe <clip.wav>");
+    eprintln!("  sp-uno transcribe <clip.wav> [guitar|bass|piano] [pyin|yin]");
     eprintln!("  sp-uno score <clip.wav> <clip.labels.csv>");
     eprintln!("  sp-uno write-u1-fixtures <dir>");
     process::exit(2);

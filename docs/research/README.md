@@ -26,3 +26,9 @@ Read [SUMMARY.md](SUMMARY.md) first. The numbered notes hold the citations.
 | [18-hexaphonic.md](18-hexaphonic.md) | Per-string reuse |
 | [19-neural-tab.md](19-neural-tab.md) | Later neural tab paths |
 | [20-fft-libraries.md](20-fft-libraries.md) | FFT license and ARM cost |
+| [21-agt-tabs.md](21-agt-tabs.md) | Open-source mono guitar-to-tab |
+| [22-cn-patent-tab.md](22-cn-patent-tab.md) | Chinese guitar-tab patent |
+| [23-direct-tab-models.md](23-direct-tab-models.md) | TabCNN, FretNet, HeavyCNN |
+| [24-bass-transcription.md](24-bass-transcription.md) | Mono bass path |
+| [25-piano-transcription.md](25-piano-transcription.md) | Mono piano path |
+| [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md) | Product direction after this pass |

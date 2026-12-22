@@ -4,26 +4,48 @@ mod onset;
 mod pitch;
 mod tracker;
 
-pub use tracker::{transcribe, PitchMethod};
+pub use tracker::{transcribe, transcribe_instrument, PitchMethod, Transcriber};
 
 use sp_uno_proto::{HIGHPASS_HZ, SAMPLE_RATE};
 
+pub struct Highpass {
+    alpha: f32,
+    prev_x: f32,
+    prev_y: f32,
+    primed: bool,
+}
+
+impl Highpass {
+    pub fn new(cutoff_hz: f32) -> Self {
+        let rc = 1.0 / (2.0 * std::f32::consts::PI * cutoff_hz);
+        let dt = 1.0 / SAMPLE_RATE as f32;
+        Self {
+            alpha: rc / (rc + dt),
+            prev_x: 0.0,
+            prev_y: 0.0,
+            primed: false,
+        }
+    }
+
+    pub fn process_in_place(&mut self, samples: &mut [f32]) {
+        for x in samples.iter_mut() {
+            if !self.primed {
+                self.prev_x = *x;
+                self.prev_y = 0.0;
+                self.primed = true;
+                *x = 0.0;
+                continue;
+            }
+            let y = self.alpha * (self.prev_y + *x - self.prev_x);
+            self.prev_x = *x;
+            self.prev_y = y;
+            *x = y;
+        }
+    }
+}
+
 pub fn highpass_in_place(samples: &mut [f32], cutoff_hz: f32) {
-    if samples.is_empty() {
-        return;
-    }
-    let rc = 1.0 / (2.0 * std::f32::consts::PI * cutoff_hz);
-    let dt = 1.0 / SAMPLE_RATE as f32;
-    let alpha = rc / (rc + dt);
-    let mut prev_x = samples[0];
-    let mut prev_y = 0.0f32;
-    samples[0] = 0.0;
-    for x in samples.iter_mut().skip(1) {
-        let y = alpha * (prev_y + *x - prev_x);
-        prev_x = *x;
-        prev_y = y;
-        *x = y;
-    }
+    Highpass::new(cutoff_hz).process_in_place(samples);
 }
 
 pub fn apply_default_highpass(samples: &mut [f32]) {

@@ -1,9 +1,9 @@
 # PLAN_UNO — Guitar audio to tab, MVP on Arduino UNO Q
 
-**Version:** 0.2
+**Version:** 0.4
 **Date:** 2026-12-22
 **Language:** English
-**Status:** Implementation plan. Research summary: `docs/research/SUMMARY.md`.
+**Status:** Host MVP runs. Usage: `docs/USAGE.md`. Research summary: `docs/research/SUMMARY.md`.
 **Board on hand:** Arduino UNO Q. This is the experiment board, not the product board.
 **Parent product plan:** `docs/plans/PLAN_A_01.md` (Orange Pi Zero 3, analog front end, product gates). That plan stays the product target. This file is the path that tests signal processing on hardware already owned.
 
@@ -39,6 +39,8 @@ Checked against the Arduino UNO Q datasheet and user manual (QRB2210 + STM32U585
 
 Unknown until measured on the board in hand: exact RAM size, free eMMC, Debian image version, SSH reachability, and whether a USB-C hub and a monitor are already available.
 
+On 2026-12-22 this host did not see an Arduino USB device. U0 stayed unmeasured. See `docs/measurements/2026-12-22-u0-usb-check.md`.
+
 SSH, after first setup, is typically `ssh arduino@<board>.local` on the same Wi-Fi network.
 
 ---
@@ -66,6 +68,8 @@ SSH, after first setup, is typically `ssh arduino@<board>.local` on the same Wi-
 - YouTube downloaders and Songsterr crawlers.
 
 Single-note phrases are the MVP. Chords are recorded as a later flag, not as a promise of this plan.
+
+Bass and piano may use the same mono engine. Bass prints four-line tab. Piano prints timed note names. Piano chords stay later.
 
 ---
 
@@ -152,6 +156,10 @@ Requirements:
 - If no monitor is attached, the same tab is printed on the SSH terminal.
 
 The LED matrix is not an output for this plan.
+
+Current host display examples and commands are in `docs/USAGE.md`.
+
+Host remeasure after the onset-threshold change: `docs/measurements/2026-12-22-u1-host-remeasure.md`. Board U1 is still open.
 
 ---
 

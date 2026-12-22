@@ -1,6 +1,8 @@
 //! Monophonic Viterbi fingering and ASCII tab.
 
-use sp_uno_proto::{midi_name, NoteEvent, TabNote, TabPos, MAX_FRET, STANDARD_TUNING};
+use sp_uno_proto::{
+    midi_name, NoteEvent, TabNote, TabPos, BASS_MAX_FRET, BASS_TUNING, MAX_FRET, STANDARD_TUNING,
+};
 
 #[derive(Clone, Copy)]
 struct Cand {
@@ -9,7 +11,18 @@ struct Cand {
 }
 
 pub fn finger(notes: &[NoteEvent]) -> Vec<TabNote> {
-    let cands: Vec<Vec<Cand>> = notes.iter().map(|n| candidates(n.midi)).collect();
+    finger_tuning(notes, &STANDARD_TUNING, MAX_FRET)
+}
+
+pub fn finger_bass(notes: &[NoteEvent]) -> Vec<TabNote> {
+    finger_tuning(notes, &BASS_TUNING, BASS_MAX_FRET)
+}
+
+fn finger_tuning(notes: &[NoteEvent], tuning: &[u8], max_fret: u8) -> Vec<TabNote> {
+    let cands: Vec<Vec<Cand>> = notes
+        .iter()
+        .map(|n| candidates(n.midi, tuning, max_fret))
+        .collect();
     let chosen = viterbi(&cands);
     notes
         .iter()
@@ -25,12 +38,12 @@ pub fn finger(notes: &[NoteEvent]) -> Vec<TabNote> {
         .collect()
 }
 
-fn candidates(midi: u8) -> Vec<Cand> {
+fn candidates(midi: u8, tuning: &[u8], max_fret: u8) -> Vec<Cand> {
     let mut out = Vec::new();
-    for (string, open) in STANDARD_TUNING.iter().enumerate() {
+    for (string, open) in tuning.iter().enumerate() {
         if midi >= *open {
             let fret = midi - *open;
-            if fret <= MAX_FRET {
+            if fret <= max_fret {
                 out.push(Cand {
                     string: string as u8,
                     fret,
@@ -163,6 +176,62 @@ pub fn render_tab(notes: &[TabNote]) -> String {
     out
 }
 
+pub fn render_bass_tab(notes: &[TabNote]) -> String {
+    let mut out = String::new();
+    out.push_str("tuning: standard bass EADG, no capo\n");
+    out.push_str("string choice is inferred, not observed\n");
+    let labels = ["G", "D", "A", "E"];
+    let mut lines = vec![String::new(); 4];
+    let mut names = String::new();
+    for note in notes {
+        for line in &mut lines {
+            line.push_str("--");
+        }
+        names.push_str("  ");
+        match note.pos {
+            Some(pos) if note.event.conf >= 0.5 => {
+                let row = 3usize.saturating_sub(pos.string as usize);
+                let fret = pos.fret.to_string();
+                let cell = if fret.len() == 1 {
+                    format!("{fret}-")
+                } else {
+                    fret
+                };
+                let start = lines[row].len() - 2;
+                lines[row]
+                    .replace_range(start..start + cell.len().min(2), &cell[..cell.len().min(2)]);
+                names.push_str(&midi_name(note.event.midi));
+            }
+            Some(_) | None => {
+                lines[0].push('?');
+                names.push('?');
+            }
+        }
+    }
+    for (i, line) in lines.iter().enumerate() {
+        out.push_str(labels[i]);
+        out.push('|');
+        out.push_str(line);
+        out.push_str("--|\n");
+    }
+    out.push_str("  ");
+    out.push_str(names.trim_end());
+    out.push('\n');
+    out
+}
+
+pub fn render_piano(notes: &[NoteEvent]) -> String {
+    let mut out = String::from("instrument: piano, monophonic\n");
+    for note in notes {
+        if note.conf < 0.5 {
+            out.push_str(&format!("{:.3} ?\n", note.t_on_s));
+        } else {
+            out.push_str(&format!("{:.3} {}\n", note.t_on_s, midi_name(note.midi)));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,5 +274,31 @@ mod tests {
         let staff: Vec<_> = text.lines().filter(|l| l.contains('|')).collect();
         assert_eq!(staff.len(), 6);
         assert!(text.contains("inferred"));
+    }
+
+    #[test]
+    fn open_bass_e() {
+        let notes = finger_bass(&[NoteEvent {
+            t_on_s: 0.0,
+            dur_s: 0.4,
+            midi: 28,
+            conf: 1.0,
+        }]);
+        let pos = notes[0].pos.expect("placed");
+        assert_eq!(pos.string, 0);
+        assert_eq!(pos.fret, 0);
+        let text = render_bass_tab(&notes);
+        assert_eq!(text.lines().filter(|l| l.contains('|')).count(), 4);
+    }
+
+    #[test]
+    fn piano_prints_a4() {
+        let text = render_piano(&[NoteEvent {
+            t_on_s: 0.1,
+            dur_s: 0.3,
+            midi: 69,
+            conf: 1.0,
+        }]);
+        assert!(text.contains("A4"));
     }
 }

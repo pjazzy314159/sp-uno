@@ -1,5 +1,5 @@
 # PLAN_A_01 — Realtime tab (async) for musicians
-**Version:** 3.6
+**Version:** 3.7
 Language: English (translated from the Vietnamese v3.3 text)
 **Date:** 2026-12-22
 **Status:** Product plan. Current algorithm experiment is the host / UNO Q Rust slice in `docs/plans/PLAN_UNO.md`.
@@ -52,6 +52,13 @@ Language: English (translated from the Vietnamese v3.3 text)
 | 27 | Current experiment path was only G0c on a laptop | Host Windows first, then the same native Rust binary on Arduino UNO Q (`PLAN_UNO.md`) | The Linux board already owned can run the algorithm before the Orange Pi is bought |
 | 28 | Onset wording was plain spectral flux; pitch wording was YIN | MVP onset is SuperFlux; MVP pitch is pYIN with YIN fallback | Research summary in `docs/research/SUMMARY.md` |
 | 29 | Leftover two-stage bias sentence, merged G0 row, duplicated cost phrase | Those sentences now match the single-stage TLV2372 path and the split G0a / G0b / G0c gates | The v3.5 text still carried three stale lines |
+
+### 0.4 v3.6 → v3.7
+
+| # | v3.6 | v3.7 | Why |
+|---|---|---|---|
+| 30 | Product path was guitar tab only | The same mono engine may also print bass tab and piano note names | User asked for bass and piano after the guitar MVP |
+| 31 | Product direction lived only in the plans | `docs/research/PRODUCT_DIRECTION.md` records the stop rule and the later purchases | Upgrade pass needed a closing direction note |
 
 ## 1. Goal and scope
 

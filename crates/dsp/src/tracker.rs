@@ -1,8 +1,8 @@
-use sp_uno_proto::{NoteEvent, HOP, MIN_NOTE_MS, PITCH_WINDOW, SAMPLE_RATE, SETTLE_MS};
+use sp_uno_proto::{Instrument, NoteEvent, HOP, MIN_NOTE_MS, PITCH_WINDOW, SAMPLE_RATE, SETTLE_MS};
 
-use crate::apply_default_highpass;
 use crate::onset::{pick_onsets, SuperFlux};
-use crate::pitch::{pyin_midi, yin_midi, Yin};
+use crate::pitch::{pyin_midi, viterbi_midi, yin_midi, Yin};
+use crate::Highpass;
 
 #[derive(Clone, Copy, Debug)]
 pub enum PitchMethod {
@@ -10,33 +10,92 @@ pub enum PitchMethod {
     Yin,
 }
 
+pub struct Transcriber {
+    method: PitchMethod,
+    highpass: Highpass,
+    flux_engine: SuperFlux,
+    history: Vec<f32>,
+    flux: Vec<f32>,
+    work: Vec<f32>,
+    hop_buf: Vec<f32>,
+    yin: Yin,
+}
+
+impl Transcriber {
+    pub fn prepare(method: PitchMethod, max_samples: usize) -> Self {
+        Self::prepare_for(method, Instrument::Guitar, max_samples)
+    }
+
+    pub fn prepare_for(method: PitchMethod, instrument: Instrument, max_samples: usize) -> Self {
+        let max_hops = max_samples.div_ceil(HOP).max(1);
+        let (fmin, fmax) = instrument.pitch_range();
+        Self {
+            method,
+            highpass: Highpass::new(sp_uno_proto::HIGHPASS_HZ),
+            flux_engine: SuperFlux::new(),
+            history: vec![0.0; sp_uno_proto::FFT_SIZE],
+            flux: Vec::with_capacity(max_hops),
+            work: Vec::with_capacity(max_samples),
+            hop_buf: vec![0.0; HOP],
+            yin: Yin::new(fmin, fmax),
+        }
+    }
+
+    pub fn process_hop(&mut self, hop: &[f32]) -> bool {
+        let n = hop.len().min(HOP);
+        self.hop_buf[..n].copy_from_slice(&hop[..n]);
+        self.highpass.process_in_place(&mut self.hop_buf[..n]);
+        if self.work.len() + n > self.work.capacity() || self.flux.len() >= self.flux.capacity() {
+            return false;
+        }
+        self.work.extend_from_slice(&self.hop_buf[..n]);
+        self.history.drain(0..n.min(self.history.len()));
+        self.history.extend_from_slice(&self.hop_buf[..n]);
+        self.flux
+            .push(self.flux_engine.flux_for_history(&self.history));
+        true
+    }
+
+    pub fn finish(mut self) -> Vec<NoteEvent> {
+        notes_from_work(&self.work, &self.flux, self.method, &mut self.yin)
+    }
+}
+
 pub fn transcribe(samples: &[f32], method: PitchMethod) -> Vec<NoteEvent> {
     if samples.len() < PITCH_WINDOW {
         return Vec::new();
     }
-    let mut work = samples.to_vec();
-    apply_default_highpass(&mut work);
+    transcribe_instrument(samples, method, Instrument::Guitar)
+}
 
-    let hop_s = HOP as f32 / SAMPLE_RATE as f32;
-    let mut flux_engine = SuperFlux::new();
-    let mut flux = Vec::new();
-    let mut history = vec![0.0f32; sp_uno_proto::FFT_SIZE];
-    let mut offset = 0usize;
-    while offset < work.len() {
-        let end = (offset + HOP).min(work.len());
-        let hop = &work[offset..end];
-        history.drain(0..hop.len().min(history.len()));
-        history.extend_from_slice(hop);
-        if history.len() > sp_uno_proto::FFT_SIZE {
-            let extra = history.len() - sp_uno_proto::FFT_SIZE;
-            history.drain(0..extra);
-        }
-        flux.push(flux_engine.flux_for_history(&history));
-        offset += HOP;
+pub fn transcribe_instrument(
+    samples: &[f32],
+    method: PitchMethod,
+    instrument: Instrument,
+) -> Vec<NoteEvent> {
+    if samples.len() < PITCH_WINDOW {
+        return Vec::new();
     }
-    let onsets = pick_onsets(&flux, hop_s);
+    let mut engine = Transcriber::prepare_for(method, instrument, samples.len());
+    let mut offset = 0usize;
+    while offset < samples.len() {
+        let end = (offset + HOP).min(samples.len());
+        if !engine.process_hop(&samples[offset..end]) {
+            break;
+        }
+        offset = end;
+    }
+    engine.finish()
+}
 
-    let mut yin = Yin::new();
+fn notes_from_work(
+    work: &[f32],
+    flux: &[f32],
+    method: PitchMethod,
+    yin: &mut Yin,
+) -> Vec<NoteEvent> {
+    let hop_s = HOP as f32 / SAMPLE_RATE as f32;
+    let onsets = pick_onsets(flux, hop_s);
     let mut notes = Vec::new();
     for (i, &onset) in onsets.iter().enumerate() {
         let settle = onset + SETTLE_MS / 1000.0;
@@ -44,11 +103,25 @@ pub fn transcribe(samples: &[f32], method: PitchMethod) -> Vec<NoteEvent> {
         if start + 64 >= work.len() {
             continue;
         }
-        let end = (start + PITCH_WINDOW).min(work.len());
-        let frame = &work[start..end];
+        let mut guesses = Vec::new();
+        for k in 0..3 {
+            let frame_start = start + k * HOP;
+            if frame_start + 64 >= work.len() {
+                break;
+            }
+            let frame_end = (frame_start + PITCH_WINDOW).min(work.len());
+            let frame = &work[frame_start..frame_end];
+            let pitched = match method {
+                PitchMethod::Pyin => pyin_midi(yin, frame),
+                PitchMethod::Yin => yin_midi(yin, frame),
+            };
+            if let Some(guess) = pitched {
+                guesses.push(guess);
+            }
+        }
         let pitched = match method {
-            PitchMethod::Pyin => pyin_midi(&mut yin, frame),
-            PitchMethod::Yin => yin_midi(&mut yin, frame),
+            PitchMethod::Pyin => viterbi_midi(&guesses),
+            PitchMethod::Yin => guesses.first().copied(),
         };
         let Some((midi, conf)) = pitched else {
             continue;
@@ -131,6 +204,22 @@ mod tests {
             assert!(!notes.is_empty(), "expected a note for {midi}");
             assert!(notes[0].midi.abs_diff(label.midi) <= 1);
         }
+    }
+
+    #[test]
+    fn bass_e1_pluck() {
+        let (buf, label) = synth_pluck(28, 0.6, 0.05, 0.9);
+        let notes = transcribe_instrument(&buf, PitchMethod::Pyin, Instrument::Bass);
+        assert!(!notes.is_empty(), "expected a bass note");
+        assert!(notes[0].midi.abs_diff(label.midi) <= 1);
+    }
+
+    #[test]
+    fn piano_a4_pluck() {
+        let (buf, label) = synth_pluck(69, 0.5, 0.05, 0.7);
+        let notes = transcribe_instrument(&buf, PitchMethod::Pyin, Instrument::Piano);
+        assert!(!notes.is_empty(), "expected a piano note");
+        assert!(notes[0].midi.abs_diff(label.midi) <= 1);
     }
 
     #[test]

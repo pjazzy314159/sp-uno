@@ -79,9 +79,9 @@ pub fn pick_onsets(flux: &[f32], hop_s: f32) -> Vec<f32> {
     }
     let mean = flux.iter().copied().sum::<f32>() / flux.len() as f32;
     let var = flux.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / flux.len() as f32;
-    let thresh = mean + 1.8 * var.sqrt() + 0.08;
+    let thresh = mean + 1.3 * var.sqrt() + 0.05;
     let mut peaks = Vec::new();
-    let min_gap = (0.180 / hop_s).round() as usize;
+    let min_gap = (0.120 / hop_s).round() as usize;
     let mut last = 0usize;
     for i in 1..flux.len() - 1 {
         if flux[i] > thresh

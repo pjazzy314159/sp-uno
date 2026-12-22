@@ -1,0 +1,78 @@
+# Usage and display
+
+**Date:** 2026-12-22
+**Engine:** `sp-uno` release binary
+**Display:** terminal ASCII. There is no product screen in this MVP.
+
+## What the display shows
+
+- Six tab lines, high E at the top, low E at the bottom.
+- Fret numbers on the string chosen by the solver.
+- MIDI names under the columns.
+- A header that states standard tuning and that the string choice is inferred.
+- `?` when a note cannot be placed or confidence is below 0.5.
+
+A synthetic open-string run on this host printed:
+
+```text
+tuning: standard EADGBE, no capo
+string choice is inferred, not observed
+e|----------0---|
+B|--------0-----|
+G|------0-------|
+D|----0---------|
+A|--0-----------|
+E|0-------------|
+    E2  A2  D3  G3  B3  E4
+
+notes: 6
+R: 0.041
+```
+
+A synthetic phrase run printed:
+
+```text
+e|0-1-3---------|
+B|--------------|
+G|------4-5-7---|
+D|--------------|
+A|--------------|
+E|--------------|
+    E4  F4  G4  B3  C4  D4
+```
+
+After the onset-threshold change, the same real phrase run printed all six notes, including D4. See `docs/measurements/2026-12-22-u1-host-remeasure.md`. Board U1 is still unmeasured.
+
+## Host commands
+
+From the repo root:
+
+```text
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --release -p sp-uno-cli
+.\target\release\sp-uno.exe transcribe tests\fixtures\u1\clip1_open_strings.wav
+.\target\release\sp-uno.exe transcribe clip.wav bass
+.\target\release\sp-uno.exe transcribe clip.wav piano
+.\target\release\sp-uno.exe transcribe clip.wav guitar yin
+.\target\release\sp-uno.exe score tests\fixtures\u1\clip1_open_strings.wav tests\fixtures\u1\clip1_open_strings.labels.csv
+```
+
+Bass prints four tab lines. Piano prints timed note names. Guitar remains the default.
+
+On Windows without the MSVC linker, use the `stable-x86_64-pc-windows-gnullvm` toolchain, add `rust-mingw`, put `rust-lld` on `PATH`, and set:
+
+```text
+RUSTFLAGS=-C linker=rust-lld -C link-self-contained=yes
+```
+
+## What is not a pass
+
+- A synthetic F1 of 1.000 does not close U1.
+- A UNO Q measurement does not pass product gates G0a, G0b, or G0c.
+- A number that was not measured is not a result.
+
+## Board
+
+UNO Q is temporary lab hardware. After first setup, copy the same binary to the board and print the same tab over SSH. Setup notes live in `docs/measurements/` and `docs/plans/PLAN_UNO.md`.
