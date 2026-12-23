@@ -8,16 +8,20 @@ export function getAudioContext(): AudioContext {
 }
 
 export function playTone(hz: number, durationS = 1.1, gainValue = 0.08) {
-  const context = getAudioContext()
-  const oscillator = context.createOscillator()
-  const gain = context.createGain()
-  oscillator.frequency.value = hz
-  gain.gain.value = gainValue
-  oscillator.connect(gain)
-  gain.connect(context.destination)
-  oscillator.start()
-  gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + durationS)
-  oscillator.stop(context.currentTime + durationS + 0.05)
+  try {
+    const context = getAudioContext()
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.frequency.value = hz
+    gain.gain.value = gainValue
+    oscillator.connect(gain)
+    gain.connect(context.destination)
+    oscillator.start()
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + durationS)
+    oscillator.stop(context.currentTime + durationS + 0.05)
+  } catch {
+    // Headless or blocked audio should not break the practice clock.
+  }
 }
 
 export function playClick(accent: boolean) {

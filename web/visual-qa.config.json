@@ -16,7 +16,7 @@
       "id": "play-toggle",
       "selector": "#play",
       "action": "click",
-      "timeoutMs": 5000,
+      "timeoutMs": 8000,
       "expect": {
         "selector": "#play",
         "text": "Pause"

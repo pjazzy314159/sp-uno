@@ -1,24 +1,26 @@
 import { useMemo, useState } from "react"
-import { Pause, Play } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
 import { NowReadout } from "./components/NowReadout.tsx"
 import { PracticeHeader } from "./components/PracticeHeader.tsx"
 import { PracticeLayout } from "./components/PracticeLayout.tsx"
-import { loadMockSession } from "./engine-boundary.ts"
-import { displayPosition, guitarPositions, TUNING_LABELS } from "./guitar.ts"
-import { buildTabLines } from "./tab-model.ts"
-import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
 import { ScalePanel } from "./components/ScalePanel.tsx"
 import { TabViewer } from "./components/TabViewer.tsx"
+import { TransportBar } from "./components/TransportBar.tsx"
+import { loadMockSession } from "./engine-boundary.ts"
+import { displayPosition, guitarPositions, TUNING_LABELS } from "./guitar.ts"
+import { noteIndexAt } from "./playback-clock.ts"
 import { handBox, nextBoxLo, scaleAt } from "./scale.ts"
+import { buildTabLines } from "./tab-model.ts"
+import { usePlayback } from "./use-playback.ts"
 
 export function StagePage() {
   const session = useMemo(() => loadMockSession(), [])
-  const [playing, setPlaying] = useState(false)
+  const playback = usePlayback(session)
   const [devOpen, setDevOpen] = useState(false)
   const [tuneOpen, setTuneOpen] = useState(false)
   const [mirror, setMirror] = useState(false)
-  const currentIndex = session.notes.findIndex((note) => note.ok)
+  const [live, setLive] = useState(false)
+  const currentIndex = noteIndexAt(session.notes, playback.timeS)
   const current = currentIndex >= 0 ? session.notes[currentIndex] : null
   const position = current
     ? displayPosition(current, session.tuningId, session.capo)
@@ -32,7 +34,7 @@ export function StagePage() {
     practice: false,
     mutedIndexes: new Set(),
   })
-  const scale = scaleAt(session.notes, current?.t_on_s ?? 0)
+  const scale = scaleAt(session.notes, playback.timeS)
   const box = handBox(position, 0)
   const alts = current?.ok
     ? guitarPositions(current.midi, session.tuningId, session.capo)
@@ -63,7 +65,7 @@ export function StagePage() {
         <NowReadout
           note={current}
           position={position}
-          bpm={session.bpm}
+          bpm={playback.bpm}
           meter={session.meter}
           tuningLabel={TUNING_LABELS[session.tuningId]}
         />
@@ -98,18 +100,31 @@ export function StagePage() {
         ) : null
       }
       transport={
-        <div className="flex items-center gap-3">
-          <Button
-            id="play"
-            type="button"
-            size="lg"
-            onClick={() => setPlaying((value) => !value)}
-          >
-            {playing ? <Pause /> : <Play />}
-            {playing ? "Pause" : "Play"}
-          </Button>
-          <span className="text-sm text-muted-foreground">{session.meter}</span>
-        </div>
+        <TransportBar
+          playLabel={playback.playLabel}
+          playing={playback.playing || playback.playLabel === "Pause"}
+          timeS={playback.timeS}
+          durationS={playback.durationS}
+          loop={playback.loop}
+          loopBar={playback.loopBar}
+          loopStart={playback.loopStart}
+          loopEnd={playback.loopEnd}
+          speed={playback.speed}
+          bpm={playback.bpm}
+          meter={session.meter}
+          metro={playback.metro}
+          live={live}
+          onPlayToggle={playback.togglePlay}
+          onSeek={playback.seekRatio}
+          onLoopToggle={() => playback.setLoop((value) => !value)}
+          onLoopBarToggle={() => playback.setLoopBar((value) => !value)}
+          onLoopStart={playback.setLoopStart}
+          onLoopEnd={playback.setLoopEnd}
+          onSpeed={playback.setSpeed}
+          onBpm={playback.setBpm}
+          onMetroToggle={() => playback.setMetro((value) => !value)}
+          onLiveToggle={() => setLive((value) => !value)}
+        />
       }
     />
   )
