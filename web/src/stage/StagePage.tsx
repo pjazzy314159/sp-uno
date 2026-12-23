@@ -6,6 +6,11 @@ import { PracticeHeader } from "./components/PracticeHeader.tsx"
 import { PracticeLayout } from "./components/PracticeLayout.tsx"
 import { loadMockSession } from "./engine-boundary.ts"
 import { displayPosition, TUNING_LABELS } from "./guitar.ts"
+import { buildTabLines } from "./tab-model.ts"
+import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
+import { TabViewer } from "./components/TabViewer.tsx"
+import { guitarPositions } from "./guitar.ts"
+import { handBox, scaleAt } from "./scale.ts"
 
 export function StagePage() {
   const session = useMemo(() => loadMockSession(), [])
@@ -13,10 +18,20 @@ export function StagePage() {
   const [devOpen, setDevOpen] = useState(false)
   const [tuneOpen, setTuneOpen] = useState(false)
   const [mirror, setMirror] = useState(false)
-  const current = session.notes.find((note) => note.ok) ?? null
+  const currentIndex = session.notes.findIndex((note) => note.ok)
+  const current = currentIndex >= 0 ? session.notes[currentIndex] : null
   const position = current
     ? displayPosition(current, session.tuningId, session.capo)
     : null
+  const tabLines = buildTabLines({
+    notes: session.notes,
+    currentIndex,
+    mirror,
+    tuningId: session.tuningId,
+    capo: session.capo,
+    practice: false,
+    mutedIndexes: new Set(),
+  })
 
   return (
     <PracticeLayout
@@ -61,14 +76,7 @@ export function StagePage() {
           <h2 className="text-base font-semibold">Fretboard</h2>
         </section>
       }
-      tab={
-        <section className="mt-4" aria-label="Tab">
-          <h2 className="mb-2 text-base font-semibold">Tab</h2>
-          <div className="rounded-lg border border-border p-3 font-mono text-base">
-            Tab viewer loads in the next task.
-          </div>
-        </section>
-      }
+      tab={<TabViewer lines={tabLines} currentIndex={currentIndex} />}
       developer={
         devOpen ? (
           <section id="dev-panel" className="mt-4 rounded-lg border border-border p-3">
