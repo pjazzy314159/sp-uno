@@ -5,11 +5,12 @@ use std::process;
 use std::time::Instant;
 
 use sp_uno_audio::{read_wav_mono_48k, write_u1_fixtures, SpscRing};
-use sp_uno_dsp::{transcribe_instrument, PitchMethod};
+use sp_uno_dsp::{estimate_tempo, parse_meter, PitchMethod, Transcriber};
 use sp_uno_proto::{Instrument, HOP};
 use sp_uno_score::{parse_labels, score};
 use sp_uno_solver::{
-    finger, finger_bass, render_bass_tab, render_piano, render_screen_html, render_tab,
+    advise_scale, finger, finger_bass, render_bass_tab, render_piano, render_screen_html,
+    render_stage_html, render_tab,
 };
 
 fn main() {
@@ -42,6 +43,30 @@ fn main() {
             }
             display_cmd(Path::new(&wav), Path::new(&out), instrument);
         }
+        "stage" => {
+            let wav = args.next().unwrap_or_else(|| usage_and_exit());
+            let out = args.next().unwrap_or_else(|| usage_and_exit());
+            let mut bpm = None;
+            let mut meter = (4u8, 4u8);
+            let rest: Vec<String> = args.collect();
+            let mut i = 0usize;
+            while i < rest.len() {
+                if rest[i] == "--bpm" {
+                    bpm = rest.get(i + 1).and_then(|v| v.parse().ok());
+                    i += 2;
+                } else if rest[i] == "--meter" {
+                    if let Some(text) = rest.get(i + 1) {
+                        if let Some(parsed) = parse_meter(text) {
+                            meter = parsed;
+                        }
+                    }
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+            stage_cmd(Path::new(&wav), Path::new(&out), bpm, meter);
+        }
         "score" => {
             let wav = args.next().unwrap_or_else(|| usage_and_exit());
             let labels = args.next().unwrap_or_else(|| usage_and_exit());
@@ -56,10 +81,17 @@ fn main() {
 }
 
 fn load_through_ring(wav: &Path) -> Vec<f32> {
-    let samples = read_wav_mono_48k(wav).unwrap_or_else(|e| fail(&e));
+    read_wav_mono_48k(wav).unwrap_or_else(|e| fail(&e))
+}
+
+fn transcribe_hops(
+    samples: &[f32],
+    method: PitchMethod,
+    instrument: Instrument,
+) -> Vec<sp_uno_proto::NoteEvent> {
     let mut ring = SpscRing::with_capacity(16384);
-    let mut out = Vec::with_capacity(samples.len());
     let mut hop = [0.0f32; HOP];
+    let mut engine = Transcriber::prepare_for(method, instrument, samples.len());
     let mut offset = 0usize;
     while offset < samples.len() {
         let end = (offset + HOP).min(samples.len());
@@ -68,25 +100,45 @@ fn load_through_ring(wav: &Path) -> Vec<f32> {
         while written < chunk.len() {
             written += ring.push_slice(&chunk[written..]);
             let n = ring.pop_slice(&mut hop);
-            out.extend_from_slice(&hop[..n]);
+            if n > 0 && !engine.process_hop(&hop[..n]) {
+                return engine.finish();
+            }
         }
         offset = end;
     }
     while ring.available() > 0 {
         let n = ring.pop_slice(&mut hop);
-        out.extend_from_slice(&hop[..n]);
+        if n > 0 && !engine.process_hop(&hop[..n]) {
+            break;
+        }
     }
-    out
+    engine.finish()
 }
 
 fn transcribe_cmd(wav: &Path, method: PitchMethod, instrument: Instrument) {
     let samples = load_through_ring(wav);
     let t0 = Instant::now();
-    let notes = transcribe_instrument(&samples, method, instrument);
+    let notes = transcribe_hops(&samples, method, instrument);
     let rendered = render_for(&notes, instrument);
+    let tempo = estimate_tempo(&notes, None, (4, 4));
     let elapsed = t0.elapsed().as_secs_f32();
     let dur = samples.len() as f32 / sp_uno_proto::SAMPLE_RATE as f32;
     println!("{rendered}");
+    if tempo.conf >= 0.9 {
+        println!(
+            "tempo: {:.1} BPM {}/{} conf={:.2}",
+            tempo.bpm, tempo.beats_per_bar, tempo.beat_unit, tempo.conf
+        );
+    } else {
+        println!("tempo: free-time conf={:.2}", tempo.conf);
+    }
+    if instrument == Instrument::Guitar {
+        let advice = advise_scale(&notes, &finger(&notes));
+        println!(
+            "scale: {} score={:.2} span={} complete={}",
+            advice.name, advice.score, advice.hand_span, advice.complete
+        );
+    }
     println!("notes: {}", notes.len());
     println!("R: {:.3}", if dur > 0.0 { elapsed / dur } else { 0.0 });
 }
@@ -101,11 +153,40 @@ fn render_for(notes: &[sp_uno_proto::NoteEvent], instrument: Instrument) -> Stri
 
 fn display_cmd(wav: &Path, out: &Path, instrument: Instrument) {
     let samples = load_through_ring(wav);
-    let notes = transcribe_instrument(&samples, PitchMethod::Pyin, instrument);
+    let notes = transcribe_hops(&samples, PitchMethod::Pyin, instrument);
     let rendered = render_for(&notes, instrument);
     let html = render_screen_html("SP-Uno tab", &rendered);
     fs::write(out, html).unwrap_or_else(|e| fail(&e.to_string()));
     println!("{rendered}");
+    println!("wrote: {}", out.display());
+}
+
+fn stage_cmd(wav: &Path, out: &Path, bpm: Option<f32>, meter: (u8, u8)) {
+    let samples = load_through_ring(wav);
+    let notes = transcribe_hops(&samples, PitchMethod::Pyin, Instrument::Guitar);
+    let tab = render_tab(&finger(&notes));
+    let tempo = estimate_tempo(&notes, bpm, meter);
+    let advice = advise_scale(&notes, &finger(&notes));
+    let tempo_line = if tempo.user_locked || tempo.conf >= 0.9 {
+        format!(
+            "tempo: {:.1} BPM {}/{} conf={:.2}",
+            tempo.bpm, tempo.beats_per_bar, tempo.beat_unit, tempo.conf
+        )
+    } else {
+        format!("tempo: free-time conf={:.2}", tempo.conf)
+    };
+    let scale_line = format!(
+        "scale: {} score={:.2} span={} leftover={}",
+        advice.name,
+        advice.score,
+        advice.hand_span,
+        advice.leftover.join(",")
+    );
+    let html = render_stage_html(&tab, &tempo_line, &scale_line);
+    fs::write(out, html).unwrap_or_else(|e| fail(&e.to_string()));
+    println!("{tab}");
+    println!("{tempo_line}");
+    println!("{scale_line}");
     println!("wrote: {}", out.display());
 }
 
@@ -114,7 +195,7 @@ fn score_cmd(wav: &Path, labels_path: &Path) {
     let csv = fs::read_to_string(labels_path).unwrap_or_else(|e| fail(&e.to_string()));
     let labels = parse_labels(&csv).unwrap_or_else(|e| fail(&e));
     let t0 = Instant::now();
-    let notes = transcribe_instrument(&samples, PitchMethod::Pyin, Instrument::Guitar);
+    let notes = transcribe_hops(&samples, PitchMethod::Pyin, Instrument::Guitar);
     let elapsed = t0.elapsed().as_secs_f32();
     let dur = samples.len() as f32 / sp_uno_proto::SAMPLE_RATE as f32;
     let scores = score(&notes, &labels);
@@ -135,6 +216,7 @@ fn usage_and_exit() -> ! {
     eprintln!("usage:");
     eprintln!("  sp-uno transcribe <clip.wav> [guitar|bass|piano] [pyin|yin]");
     eprintln!("  sp-uno display <clip.wav> <out.html> [guitar|bass|piano]");
+    eprintln!("  sp-uno stage <clip.wav> <out.html> [--bpm N] [--meter 4/4]");
     eprintln!("  sp-uno score <clip.wav> <clip.labels.csv>");
     eprintln!("  sp-uno write-u1-fixtures <dir>");
     process::exit(2);

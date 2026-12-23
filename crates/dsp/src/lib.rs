@@ -4,7 +4,12 @@ mod onset;
 mod pitch;
 mod tracker;
 
-pub use tracker::{transcribe, transcribe_instrument, PitchMethod, Transcriber};
+mod tempo;
+
+pub use tempo::{estimate_tempo, parse_meter, TempoGuess};
+pub use tracker::{
+    transcribe, transcribe_instrument, transcribe_streaming, PitchMethod, Transcriber,
+};
 
 use sp_uno_proto::{HIGHPASS_HZ, SAMPLE_RATE};
 

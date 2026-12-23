@@ -7,6 +7,17 @@
 **Board on hand:** Arduino UNO Q. This is the experiment board, not the product board.
 **Parent product plan:** `docs/plans/PLAN_A_01.md` (Orange Pi Zero 3, analog front end, product gates). That plan stays the product target. This file is the path that tests signal processing on hardware already owned.
 
+## Priority requirements
+
+These stay in force for every task.
+
+- Guitar audio to tab. Host first, then UNO Q. Native Rust.
+- Spec before code. `cargo fmt`, `clippy`, and `test` must pass.
+- 48 kHz, hop 480, f32.
+- A wrong note is worse than a missing note. String choice is inferred.
+- Stage use: immediate tab, full chromatic fretboard notes, tempo and meter, scale and finger advice, professional host screen.
+- No YouTube download. Measure F1, R, RSS, and time-to-first-tab.
+
 ---
 
 ## 1. Goal

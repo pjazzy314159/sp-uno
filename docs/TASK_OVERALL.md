@@ -2,6 +2,10 @@
 
 Each task is one spec-backed change. Scratch work lives on a `test/...` branch.
 
+## Priority requirements
+
+Guitar audio to tab. Host first, then UNO Q. Spec before code. Quality gates are `cargo fmt`, `cargo clippy`, and `cargo test`. 48 kHz, hop 480, f32. A wrong note is worse than a missing note. String choice is inferred. Stage path: immediate tab, full fretboard notes, tempo and meter, scale and finger advice, professional host screen. No YouTube download.
+
 | ID | File | Status |
 |---|---|---|
 | 00 | [tasks/00-research.md](tasks/00-research.md) | done |
@@ -25,3 +29,9 @@ Each task is one spec-backed change. Scratch work lives on a `test/...` branch.
 | 18 | [tasks/18-bass-piano.md](tasks/18-bass-piano.md) | done |
 | 19 | [tasks/19-product-direction.md](tasks/19-product-direction.md) | done |
 | 20 | [tasks/20-screen.md](tasks/20-screen.md) | done |
+| 21 | [tasks/21-stream-scale.md](tasks/21-stream-scale.md) | done |
+| 22 | [tasks/22-fretboard.md](tasks/22-fretboard.md) | done |
+| 23 | [tasks/23-tempo.md](tasks/23-tempo.md) | done |
+| 24 | [tasks/24-scale.md](tasks/24-scale.md) | done |
+| 25 | [tasks/25-stage.md](tasks/25-stage.md) | done |
+| 26 | [tasks/26-song-samples.md](tasks/26-song-samples.md) | blocked, WAVs not supplied |

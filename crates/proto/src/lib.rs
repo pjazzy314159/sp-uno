@@ -91,3 +91,16 @@ pub fn midi_name(midi: u8) -> String {
     let octave = i32::from(midi) / 12 - 1;
     format!("{name}{octave}")
 }
+
+pub fn guitar_positions(midi: u8) -> Vec<(u8, u8)> {
+    let mut out = Vec::new();
+    for (string, open) in STANDARD_TUNING.iter().enumerate() {
+        if midi >= *open {
+            let fret = midi - *open;
+            if fret <= MAX_FRET {
+                out.push((string as u8, fret));
+            }
+        }
+    }
+    out
+}

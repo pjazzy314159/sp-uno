@@ -12,8 +12,9 @@ A_README_PLAN.md
 ABC_MUSIC_CORE_STRATEGY.md
 deep-research-report.md
 
-# Internal conversation and local editor state
+# Internal conversation, research, and local editor state
 docs/internal/
+docs/research/
 .cursor/
 .vscode/
 .cursor/mcp.env

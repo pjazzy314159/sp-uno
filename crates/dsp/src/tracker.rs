@@ -10,6 +10,9 @@ pub enum PitchMethod {
     Yin,
 }
 
+const SEGMENT_S: f32 = 10.0;
+const OVERLAP_S: f32 = 0.25;
+
 pub struct Transcriber {
     method: PitchMethod,
     highpass: Highpass,
@@ -19,6 +22,9 @@ pub struct Transcriber {
     work: Vec<f32>,
     hop_buf: Vec<f32>,
     yin: Yin,
+    notes: Vec<NoteEvent>,
+    samples_seen: usize,
+    segment_start: usize,
 }
 
 impl Transcriber {
@@ -26,8 +32,10 @@ impl Transcriber {
         Self::prepare_for(method, Instrument::Guitar, max_samples)
     }
 
-    pub fn prepare_for(method: PitchMethod, instrument: Instrument, max_samples: usize) -> Self {
-        let max_hops = max_samples.div_ceil(HOP).max(1);
+    pub fn prepare_for(method: PitchMethod, instrument: Instrument, _max_samples: usize) -> Self {
+        let segment_samples =
+            ((SEGMENT_S + OVERLAP_S) * SAMPLE_RATE as f32) as usize + PITCH_WINDOW;
+        let max_hops = segment_samples.div_ceil(HOP).max(1);
         let (fmin, fmax) = instrument.pitch_range();
         Self {
             method,
@@ -35,17 +43,27 @@ impl Transcriber {
             flux_engine: SuperFlux::new(),
             history: vec![0.0; sp_uno_proto::FFT_SIZE],
             flux: Vec::with_capacity(max_hops),
-            work: Vec::with_capacity(max_samples),
+            work: Vec::with_capacity(segment_samples),
             hop_buf: vec![0.0; HOP],
             yin: Yin::new(fmin, fmax),
+            notes: Vec::new(),
+            samples_seen: 0,
+            segment_start: 0,
         }
+    }
+
+    pub fn work_samples(&self) -> usize {
+        self.work.len()
     }
 
     pub fn process_hop(&mut self, hop: &[f32]) -> bool {
         let n = hop.len().min(HOP);
         self.hop_buf[..n].copy_from_slice(&hop[..n]);
         self.highpass.process_in_place(&mut self.hop_buf[..n]);
-        if self.work.len() + n > self.work.capacity() || self.flux.len() >= self.flux.capacity() {
+        if self.work.len() + n > self.work.capacity() {
+            self.flush_segment(false);
+        }
+        if self.work.len() + n > self.work.capacity() {
             return false;
         }
         self.work.extend_from_slice(&self.hop_buf[..n]);
@@ -53,11 +71,55 @@ impl Transcriber {
         self.history.extend_from_slice(&self.hop_buf[..n]);
         self.flux
             .push(self.flux_engine.flux_for_history(&self.history));
+        self.samples_seen += n;
+        let segment_s = self.work.len() as f32 / SAMPLE_RATE as f32;
+        if segment_s >= SEGMENT_S + OVERLAP_S {
+            self.flush_segment(false);
+        }
         true
     }
 
     pub fn finish(mut self) -> Vec<NoteEvent> {
-        notes_from_work(&self.work, &self.flux, self.method, &mut self.yin)
+        self.flush_segment(true);
+        self.notes
+    }
+
+    fn flush_segment(&mut self, last: bool) {
+        if self.work.is_empty() {
+            return;
+        }
+        let mut found = notes_from_work(&self.work, &self.flux, self.method, &mut self.yin);
+        let t0 = self.segment_start as f32 / SAMPLE_RATE as f32;
+        for note in &mut found {
+            note.t_on_s += t0;
+        }
+        for note in found {
+            if self
+                .notes
+                .last()
+                .is_some_and(|prev| (note.t_on_s - prev.t_on_s).abs() < 0.050)
+            {
+                continue;
+            }
+            self.notes.push(note);
+        }
+        if last {
+            self.work.clear();
+            self.flux.clear();
+            return;
+        }
+        let overlap = (OVERLAP_S * SAMPLE_RATE as f32) as usize;
+        if self.work.len() > overlap {
+            let drop = self.work.len() - overlap;
+            self.work.drain(0..drop);
+            let drop_hops = drop / HOP;
+            if drop_hops < self.flux.len() {
+                self.flux.drain(0..drop_hops);
+            } else {
+                self.flux.clear();
+            }
+            self.segment_start += drop;
+        }
     }
 }
 
@@ -86,6 +148,14 @@ pub fn transcribe_instrument(
         offset = end;
     }
     engine.finish()
+}
+
+pub fn transcribe_streaming(
+    samples: &[f32],
+    method: PitchMethod,
+    instrument: Instrument,
+) -> Vec<NoteEvent> {
+    transcribe_instrument(samples, method, instrument)
 }
 
 fn notes_from_work(
@@ -232,5 +302,23 @@ mod tests {
         }
         let notes = transcribe(&buf, PitchMethod::Pyin);
         assert!(notes.len() >= 2, "got {} notes", notes.len());
+    }
+
+    #[test]
+    fn long_clip_keeps_bounded_work() {
+        let buf = vec![0.0f32; SAMPLE_RATE as usize * 12];
+        let mut engine = Transcriber::prepare(PitchMethod::Pyin, buf.len());
+        let mut offset = 0usize;
+        let mut peak = 0usize;
+        while offset < buf.len() {
+            let end = (offset + HOP).min(buf.len());
+            assert!(engine.process_hop(&buf[offset..end]));
+            peak = peak.max(engine.work_samples());
+            offset = end;
+        }
+        let notes = engine.finish();
+        assert!(notes.is_empty());
+        let bound = ((SEGMENT_S + OVERLAP_S) * SAMPLE_RATE as f32) as usize + PITCH_WINDOW + HOP;
+        assert!(peak <= bound, "peak work {peak} exceeded {bound}");
     }
 }

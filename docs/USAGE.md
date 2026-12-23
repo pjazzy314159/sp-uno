@@ -4,6 +4,10 @@
 **Engine:** `sp-uno` release binary
 **Display:** terminal ASCII, plus an HTML page for this PC screen.
 
+## Priority requirements
+
+Guitar audio to tab. Host first, then UNO Q. Spec before code. 48 kHz, hop 480, f32. A wrong note is worse than a missing note. String choice is inferred. No YouTube download.
+
 ## What the display shows
 
 - Six tab lines, high E at the top, low E at the bottom.
@@ -60,6 +64,7 @@ cargo build --release -p sp-uno-cli
 .\target\release\sp-uno.exe transcribe clip.wav guitar yin
 .\target\release\sp-uno.exe score tests\fixtures\u1\clip1_open_strings.wav tests\fixtures\u1\clip1_open_strings.labels.csv
 .\target\release\sp-uno.exe display data\datasets\u1-real\clip2_phrase.wav sp-uno-tab.html
+.\target\release\sp-uno.exe stage data\datasets\u1-real\clip2_phrase.wav sp-uno-tab.html --bpm 120 --meter 4/4
 ```
 
 Open `sp-uno-tab.html` in the browser to show the tab on this PC screen.

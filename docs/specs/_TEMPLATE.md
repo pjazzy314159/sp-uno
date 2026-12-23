@@ -4,6 +4,14 @@
 **Related:** `docs/plans/PLAN_UNO.md`, task id
 **Updated:** YYYY-MM-DD
 
+## Priority requirements
+
+- Guitar audio to tab. Host first, then UNO Q. Native Rust.
+- Spec before code. `cargo fmt`, `clippy`, and `test` must pass.
+- 48 kHz, hop 480, f32.
+- A wrong note is worse than a missing note. String choice is inferred.
+- No YouTube download. Measure F1, R, RSS, and time-to-first-tab.
+
 ---
 
 ## 1. Goal

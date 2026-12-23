@@ -65,3 +65,9 @@ Unit tests use synthetic plucks generated in process. Real guitar WAVs stay loca
 ## Process
 
 Each numbered task has a spec. Quality gates are `cargo fmt`, `cargo clippy`, and `cargo test`. Scratch work lives on a `test/...` branch.
+
+Stage screen:
+
+```text
+.\target\release\sp-uno.exe stage path\to\clip.wav sp-uno-tab.html --bpm 120 --meter 4/4
+```

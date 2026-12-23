@@ -1,7 +1,12 @@
 //! Monophonic Viterbi fingering and ASCII tab.
 
+mod scale;
+
+pub use scale::{advise_scale, ScaleAdvice};
+
 use sp_uno_proto::{
-    midi_name, NoteEvent, TabNote, TabPos, BASS_MAX_FRET, BASS_TUNING, MAX_FRET, STANDARD_TUNING,
+    guitar_positions, midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET,
+    BASS_TUNING, MAX_FRET, STANDARD_TUNING,
 };
 
 #[derive(Clone, Copy)]
@@ -173,6 +178,20 @@ pub fn render_tab(notes: &[TabNote]) -> String {
     out.push_str("  ");
     out.push_str(names.trim_end());
     out.push('\n');
+    for note in notes {
+        let hz = midi_to_hz(note.event.midi);
+        let positions = guitar_positions(note.event.midi)
+            .iter()
+            .map(|(string, fret)| format!("s{}f{}", string + 1, fret))
+            .collect::<Vec<_>>()
+            .join(",");
+        out.push_str(&format!(
+            "{} {:.2}Hz pos {}\n",
+            midi_name(note.event.midi),
+            hz,
+            positions
+        ));
+    }
     out
 }
 
@@ -218,6 +237,11 @@ pub fn render_bass_tab(notes: &[TabNote]) -> String {
     out.push_str(names.trim_end());
     out.push('\n');
     out
+}
+
+pub fn render_stage_html(tab: &str, tempo_line: &str, scale_line: &str) -> String {
+    let body = format!("{tab}\n{tempo_line}\n{scale_line}");
+    render_screen_html("SP-Uno stage", &body)
 }
 
 pub fn render_screen_html(title: &str, body: &str) -> String {
@@ -324,5 +348,27 @@ mod tests {
         assert!(html.contains("inferred"));
         assert!(html.contains("e|"));
         assert!(html.contains("<pre>"));
+    }
+
+    #[test]
+    fn e2_maps_to_open_low_e() {
+        let pos = guitar_positions(40);
+        assert!(pos.contains(&(0, 0)));
+        assert!((midi_to_hz(40) - 82.41).abs() < 0.02);
+    }
+
+    #[test]
+    fn a4_has_two_guitar_positions() {
+        let pos = guitar_positions(69);
+        assert!(pos.len() >= 2);
+        assert!((midi_to_hz(69) - 440.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn stage_html_has_tempo_and_scale() {
+        let html = render_stage_html("e|--0--|", "tempo: 96 BPM 4/4", "scale: E minor pentatonic");
+        assert!(html.contains("tempo:"));
+        assert!(html.contains("scale:"));
+        assert!(html.contains("e|--0--|"));
     }
 }
