@@ -13,7 +13,7 @@ SP-Uno/
     solver/      fingering, scale, tab
     score/       F1
     cli/         transcribe, separate, tab-live, stage
-  web/           React + Vite host UI shell
+  web/           React Stage Practice UI, mock data until engine wiring
   style.md       web UI visual lock
   docs/
     ARCHITECTURE.md

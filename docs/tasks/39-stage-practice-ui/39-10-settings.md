@@ -1,6 +1,6 @@
 # Task 39-10 — Practice settings
 
-**Status:** ready
+**Status:** done
 **Depends on:** 39-07
 **Spec:** `docs/specs/39-stage-practice-ui.md`
 

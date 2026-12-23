@@ -1,7 +1,7 @@
 # Stage Practice prototype
 
 **Date:** 2026-12-24
-**Status:** Visual direction approved. Production UI replaces the prototype in `App.tsx`.
+**Status:** Visual direction approved. Production UI replaced the prototype in `App.tsx`. Prototype files remain as design evidence.
 **Language:** English
 
 ## Design rationale

@@ -1,6 +1,6 @@
 # Task 39-05 — Stage layout foundation
 
-**Status:** ready
+**Status:** done
 **Depends on:** 39-04
 **Spec:** `docs/specs/39-stage-practice-ui.md`
 

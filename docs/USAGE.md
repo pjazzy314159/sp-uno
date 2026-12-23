@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Engine:** `sp-uno` release binary
-**Display:** terminal ASCII, plus an HTML page for this PC screen. The React shell in `web/` is scaffolded and does not replace that page yet.
+**Display:** terminal ASCII, plus an HTML page for this PC screen. The React Stage Practice UI in `web/` is a labeled mock page and does not replace that HTML output.
 
 ## Priority requirements
 

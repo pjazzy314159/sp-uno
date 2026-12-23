@@ -1,6 +1,6 @@
 # Task 39-11 — Developer Mode
 
-**Status:** ready
+**Status:** done
 **Depends on:** 39-05
 **Spec:** `docs/specs/39-stage-practice-ui.md`
 

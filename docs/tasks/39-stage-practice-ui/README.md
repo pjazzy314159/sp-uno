@@ -7,13 +7,13 @@ Visual direction approved on 2026-12-24. Transport follows the tablature in norm
 | 39-01 | [39-01-discovery.md](39-01-discovery.md) | done | 3ac5a51 | inventory in master spec |
 | 39-02 | [39-02-master-spec.md](39-02-master-spec.md) | done | 3ac5a51 | spec and task files |
 | 39-03 | [39-03-prototype.md](39-03-prototype.md) | done | aa16594 | prototype visual QA |
-| 39-04 | [39-04-architecture.md](39-04-architecture.md) | ready | | |
-| 39-05 | [39-05-layout.md](39-05-layout.md) | ready | | |
-| 39-06 | [39-06-tab.md](39-06-tab.md) | ready | | |
-| 39-07 | [39-07-fretboard.md](39-07-fretboard.md) | ready | | |
-| 39-08 | [39-08-scale.md](39-08-scale.md) | ready | | |
-| 39-09 | [39-09-transport.md](39-09-transport.md) | ready | | |
-| 39-10 | [39-10-settings.md](39-10-settings.md) | ready | | |
-| 39-11 | [39-11-developer.md](39-11-developer.md) | ready | | |
-| 39-12 | [39-12-responsive-a11y.md](39-12-responsive-a11y.md) | ready | | |
-| 39-13 | [39-13-regression.md](39-13-regression.md) | ready | | |
+| 39-04 | [39-04-architecture.md](39-04-architecture.md) | done | b69b844 | lint, typecheck, 15 unit tests, build |
+| 39-05 | [39-05-layout.md](39-05-layout.md) | done | 50bcc02 | visual QA stage-layout, 0 findings |
+| 39-06 | [39-06-tab.md](39-06-tab.md) | done | 5e0a2d7 | visual QA stage-tab, 0 findings |
+| 39-07 | [39-07-fretboard.md](39-07-fretboard.md) | done | 62fc42c | visual QA stage-fretboard, 0 findings |
+| 39-08 | [39-08-scale.md](39-08-scale.md) | done | 6cccd39 | visual QA stage-scale, 0 findings |
+| 39-09 | [39-09-transport.md](39-09-transport.md) | done | b0d693a | visual QA stage-transport, Play to Pause |
+| 39-10 | [39-10-settings.md](39-10-settings.md) | done | 5270603 | visual QA stage-settings, 0 findings |
+| 39-11 | [39-11-developer.md](39-11-developer.md) | done | d2bda8e | visual QA stage-developer, Developer pressed |
+| 39-12 | [39-12-responsive-a11y.md](39-12-responsive-a11y.md) | done | 01e0cb1 | visual QA stage-a11y, 0 findings |
+| 39-13 | [39-13-regression.md](39-13-regression.md) | done | b4d1b75 | cargo gates, stage HTML fallback, React QA |

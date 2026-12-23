@@ -1,6 +1,6 @@
 # Task 39-08 — Scale and fingering panel
 
-**Status:** ready
+**Status:** done
 **Depends on:** 39-05
 **Spec:** `docs/specs/39-stage-practice-ui.md`
 
