@@ -220,6 +220,16 @@ pub fn render_bass_tab(notes: &[TabNote]) -> String {
     out
 }
 
+pub fn render_screen_html(title: &str, body: &str) -> String {
+    let escaped = body
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    format!(
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>{title}</title>\n<style>\nbody {{ background:#111; color:#f2f2f2; font-family:Consolas,monospace; padding:24px; }}\nh1 {{ font-size:20px; }}\npre {{ font-size:22px; line-height:1.35; }}\n</style>\n</head>\n<body>\n<h1>{title}</h1>\n<pre>{escaped}</pre>\n</body>\n</html>\n"
+    )
+}
+
 pub fn render_piano(notes: &[NoteEvent]) -> String {
     let mut out = String::from("instrument: piano, monophonic\n");
     for note in notes {
@@ -300,5 +310,19 @@ mod tests {
             conf: 1.0,
         }]);
         assert!(text.contains("A4"));
+    }
+
+    #[test]
+    fn screen_html_keeps_tab() {
+        let notes = finger(&[NoteEvent {
+            t_on_s: 0.0,
+            dur_s: 0.4,
+            midi: 64,
+            conf: 1.0,
+        }]);
+        let html = render_screen_html("SP-Uno", &render_tab(&notes));
+        assert!(html.contains("inferred"));
+        assert!(html.contains("e|"));
+        assert!(html.contains("<pre>"));
     }
 }

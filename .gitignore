@@ -31,3 +31,4 @@ target/
 # Local data
 data/*.sqlite3
 data/datasets/
+sp-uno-tab.html

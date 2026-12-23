@@ -1,9 +1,9 @@
 # PLAN_UNO — Guitar audio to tab, MVP on Arduino UNO Q
 
-**Version:** 0.5
+**Version:** 0.6
 **Date:** 2026-12-23
 **Language:** English
-**Status:** Host and UNO Q file path measured. Usage: `docs/USAGE.md`. Research summary: `docs/research/SUMMARY.md`.
+**Status:** Host and UNO Q file path measured over SSH. Usage: `docs/USAGE.md`. Research summary: `docs/research/SUMMARY.md`.
 **Board on hand:** Arduino UNO Q. This is the experiment board, not the product board.
 **Parent product plan:** `docs/plans/PLAN_A_01.md` (Orange Pi Zero 3, analog front end, product gates). That plan stays the product target. This file is the path that tests signal processing on hardware already owned.
 
@@ -39,7 +39,7 @@ Checked against the Arduino UNO Q datasheet and user manual (QRB2210 + STM32U585
 
 On 2026-12-23 the board in hand measured as the 4 GB / 32 GB SKU, Debian 13, aarch64. See `docs/measurements/2026-12-23-u0-board.md`.
 
-SSH is typically `ssh arduino@<board>.local` after Wi-Fi or USB networking is up. On 2026-12-23 SSH was still closed. The file-path run used ADB.
+SSH is `ssh arduino@uno-q.local` or `ssh arduino@192.168.0.104`. On 2026-12-23 Wi-Fi SSH succeeded. See `docs/measurements/2026-12-23-u0-setup.md`.
 
 ---
 
@@ -159,7 +159,7 @@ Current host display examples and commands are in `docs/USAGE.md`.
 
 Host remeasure after the onset-threshold change: `docs/measurements/2026-12-22-u1-host-remeasure.md`.
 
-Board U1 on 2026-12-23: `docs/measurements/2026-12-23-u1-board.md`. The tab printed on the ADB terminal.
+Board U1 on 2026-12-23: `docs/measurements/2026-12-23-u1-board.md` and `docs/measurements/2026-12-23-u1-board-ssh.md`. The tab printed on the ADB and SSH terminals. The host screen page is `sp-uno display`.
 
 ---
 
@@ -247,12 +247,12 @@ Allowed sources: synthetic plucks for unit tests; GuitarSet or IDMT used locally
 
 ## 12. Open checks
 
-- SSH is still closed. Wi-Fi is disconnected. USB networking is not up.
-- Whether a monitor and a USB-C dongle are already available.
-- Whether a class-compliant USB audio device is already available.
+- USB Ethernet is still unused. Wi-Fi SSH is the current network path.
+- No board monitor is attached. The host HTML page is the screen path.
+- No class-compliant USB audio device is attached.
 
 Measured board identity is in `docs/measurements/2026-12-23-u0-board.md`.
 
 ---
 
-*End of PLAN_UNO v0.5. Datasheet ratings stay labeled as ratings. Board numbers live in the dated measurement notes.*
+*End of PLAN_UNO v0.6. Datasheet ratings stay labeled as ratings. Board numbers live in the dated measurement notes.*

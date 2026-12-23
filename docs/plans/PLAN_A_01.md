@@ -1,5 +1,5 @@
 # PLAN_A_01 — Realtime tab (async) for musicians
-**Version:** 3.8
+**Version:** 3.9
 Language: English (translated from the Vietnamese v3.3 text)
 **Date:** 2026-12-23
 **Status:** Product plan. Current algorithm experiment is the host / UNO Q Rust slice in `docs/plans/PLAN_UNO.md`.
@@ -66,6 +66,13 @@ Language: English (translated from the Vietnamese v3.3 text)
 |---|---|---|---|
 | 32 | UNO Q file path was not measured | U0 identity and board U1 file-path scores are recorded | The board became visible over ADB on 2026-12-23 |
 | 33 | Board copy path assumed SSH | ADB is the working copy path while SSH stays closed | `wlan0` is down and `sshd` is disabled |
+
+### 0.6 v3.8 → v3.9
+
+| # | v3.8 | v3.9 | Why |
+|---|---|---|---|
+| 34 | UNO Q SSH was closed | Wi-Fi SSH works at `192.168.0.104` | The board owner finished password and Wi-Fi setup |
+| 35 | Tab output was terminal only | `sp-uno display` writes an HTML page for the host screen | The UNO Q has no monitor attached |
 
 ## 1. Goal and scope
 

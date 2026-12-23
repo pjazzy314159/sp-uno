@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Engine:** `sp-uno` release binary
-**Display:** terminal ASCII. There is no product screen in this MVP.
+**Display:** terminal ASCII, plus an HTML page for this PC screen.
 
 ## What the display shows
 
@@ -59,7 +59,10 @@ cargo build --release -p sp-uno-cli
 .\target\release\sp-uno.exe transcribe clip.wav piano
 .\target\release\sp-uno.exe transcribe clip.wav guitar yin
 .\target\release\sp-uno.exe score tests\fixtures\u1\clip1_open_strings.wav tests\fixtures\u1\clip1_open_strings.labels.csv
+.\target\release\sp-uno.exe display data\datasets\u1-real\clip2_phrase.wav sp-uno-tab.html
 ```
+
+Open `sp-uno-tab.html` in the browser to show the tab on this PC screen.
 
 Bass prints four tab lines. Piano prints timed note names. Guitar remains the default.
 
@@ -85,4 +88,6 @@ adb shell "chmod 755 /home/arduino/sp-uno/sp-uno"
 adb shell "/home/arduino/sp-uno/sp-uno transcribe /home/arduino/sp-uno/u1-real/clip2_phrase.wav"
 ```
 
-SSH stays closed until Wi-Fi or USB networking is enabled and `sshd` is started. Setup notes live in `docs/measurements/` and `docs/plans/PLAN_UNO.md`.
+SSH works as `ssh arduino@192.168.0.104` or `ssh arduino@uno-q.local` after the board password is set. Setup notes live in `docs/measurements/` and `docs/plans/PLAN_UNO.md`.
+
+YouTube download is out of scope. Use a WAV you have the right to use.

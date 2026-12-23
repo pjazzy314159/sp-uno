@@ -44,7 +44,7 @@ Worker `prepare()` allocates FFT plans, windows, and YIN buffers. `process_hop()
 | `sp-uno-dsp` | High-pass, SuperFlux, pYIN/YIN, note tracker |
 | `sp-uno-solver` | Viterbi fingering |
 | `sp-uno-score` | F1, R |
-| `sp-uno-cli` | `sp-uno transcribe` and `sp-uno score` |
+| `sp-uno-cli` | `sp-uno transcribe`, `sp-uno score`, and `sp-uno display` |
 
 ## Out of the MVP binary
 

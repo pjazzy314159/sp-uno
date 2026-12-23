@@ -16,11 +16,12 @@ Each task is one spec-backed change. Scratch work lives on a `test/...` branch.
 | 09 | [tasks/09-host-u1.md](tasks/09-host-u1.md) | host remeasure F1 1.000 on local real set |
 | 10 | [tasks/10-u0-board.md](tasks/10-u0-board.md) | done |
 | 11 | [tasks/11-board-u1.md](tasks/11-board-u1.md) | measured on ADB, F1 1.000 on local real set |
-| 12 | [tasks/12-u2-u3.md](tasks/12-u2-u3.md) | board tab printed on ADB terminal |
+| 12 | [tasks/12-u2-u3.md](tasks/12-u2-u3.md) | board tab printed on ADB and SSH terminals |
 | 13 | [tasks/13-u4.md](tasks/13-u4.md) | skipped, live hardware not confirmed |
 | 14 | [tasks/14-usage.md](tasks/14-usage.md) | done |
-| 15 | [tasks/15-u0-setup.md](tasks/15-u0-setup.md) | ADB works; SSH still closed |
+| 15 | [tasks/15-u0-setup.md](tasks/15-u0-setup.md) | done |
 | 16 | [tasks/16-u1-fix.md](tasks/16-u1-fix.md) | done |
 | 17 | [tasks/17-stream-pyin.md](tasks/17-stream-pyin.md) | done |
 | 18 | [tasks/18-bass-piano.md](tasks/18-bass-piano.md) | done |
 | 19 | [tasks/19-product-direction.md](tasks/19-product-direction.md) | done |
+| 20 | [tasks/20-screen.md](tasks/20-screen.md) | done |
