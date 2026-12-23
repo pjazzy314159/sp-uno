@@ -1,8 +1,10 @@
 //! Monophonic Viterbi fingering and ASCII tab.
 
 mod scale;
+mod stage;
 
 pub use scale::{advise_scale, ScaleAdvice};
+pub use stage::render_stage_page;
 
 use sp_uno_proto::{
     guitar_positions, midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET,
@@ -245,8 +247,7 @@ pub fn render_bass_tab(notes: &[TabNote]) -> String {
 }
 
 pub fn render_stage_html(tab: &str, tempo_line: &str, scale_line: &str) -> String {
-    let body = format!("{tab}\n{tempo_line}\n{scale_line}");
-    render_screen_html("SP-Uno stage", &body)
+    render_stage_page(tab, &[], tempo_line, scale_line)
 }
 
 pub fn render_screen_html(title: &str, body: &str) -> String {
@@ -380,8 +381,26 @@ mod tests {
     #[test]
     fn stage_html_has_tempo_and_scale() {
         let html = render_stage_html("e|--0--|", "tempo: 96 BPM 4/4", "scale: E minor pentatonic");
-        assert!(html.contains("tempo:"));
-        assert!(html.contains("scale:"));
+        assert!(html.contains("tempo: 96 BPM 4/4"));
+        assert!(html.contains("scale: E minor pentatonic"));
         assert!(html.contains("e|--0--|"));
+        assert!(html.contains("inferred"));
+        assert!(html.contains("SP-Uno stage"));
+        assert!(html.contains("Live input: waiting for Q Uno"));
+        assert!(html.contains("Illustrated guitar fretboard"));
+    }
+
+    #[test]
+    fn stage_page_marks_open_e_on_the_neck() {
+        let notes = finger(&[sp_uno_proto::NoteEvent {
+            t_on_s: 0.0,
+            dur_s: 0.4,
+            midi: 64,
+            conf: 1.0,
+        }]);
+        let html = render_stage_page("e|--0--|", &notes, "120 BPM  4/4", "C major");
+        assert!(html.contains("E4"));
+        assert!(html.contains("s1 f0") || html.contains("s1f0"));
+        assert!(html.contains("id=\"marks\""));
     }
 }

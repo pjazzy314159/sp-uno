@@ -11,7 +11,7 @@ use sp_uno_score::{parse_labels, score};
 use sp_uno_separate::{bleed, separate};
 use sp_uno_solver::{
     advise_scale, finger, finger_bass, render_bass_tab, render_piano, render_screen_html,
-    render_stage_html, render_tab,
+    render_stage_page, render_tab,
 };
 
 fn main() {
@@ -179,20 +179,22 @@ fn stage_cmd(wav: &Path, out: &Path, bpm: Option<f32>, meter: (u8, u8)) {
     let advice = advise_scale(&notes, &finger(&notes));
     let tempo_line = if tempo.user_locked || tempo.conf >= 0.9 {
         format!(
-            "tempo: {:.1} BPM {}/{} conf={:.2}",
-            tempo.bpm, tempo.beats_per_bar, tempo.beat_unit, tempo.conf
+            "{:.0} BPM  {}/{}",
+            tempo.bpm, tempo.beats_per_bar, tempo.beat_unit
         )
     } else {
-        format!("tempo: free-time conf={:.2}", tempo.conf)
+        format!("free-time  conf {:.2}", tempo.conf)
+    };
+    let leftover = if advice.leftover.is_empty() {
+        "none".to_string()
+    } else {
+        advice.leftover.join(", ")
     };
     let scale_line = format!(
-        "scale: {} score={:.2} span={} leftover={}",
-        advice.name,
-        advice.score,
-        advice.hand_span,
-        advice.leftover.join(",")
+        "{}  span {}  leftover {}",
+        advice.name, advice.hand_span, leftover
     );
-    let html = render_stage_html(&tab, &tempo_line, &scale_line);
+    let html = render_stage_page(&tab, &finger(&notes), &tempo_line, &scale_line);
     fs::write(out, html).unwrap_or_else(|e| fail(&e.to_string()));
     println!("{tab}");
     println!("{tempo_line}");

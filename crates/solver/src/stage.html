@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SP-Uno stage</title>
+<style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/poppins-400-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("assets/fonts/poppins-700-latin.woff2") format("woff2");
+}
+:root {
+  --bg: #0f0f23;
+  --surface: #1b1b30;
+  --text: #f8fafc;
+  --muted: #c4c9d4;
+  --line: #3b3a6b;
+  --accent: #22c55e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: Poppins, sans-serif;
+  min-height: 100vh;
+  padding: 24px 28px 36px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.meta, .status, .now, .empty, .when, .conf { color: var(--muted); }
+.status {
+  margin: 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.neck-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 16px 16px 8px;
+  margin-bottom: 18px;
+}
+.neck-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.now {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+.neck { width: 100%; height: auto; display: block; }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr);
+  gap: 18px;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 18px 20px;
+  min-width: 0;
+}
+.panel h2 { margin-bottom: 12px; }
+pre.tab {
+  margin: 0;
+  max-width: 100%;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 26px;
+  line-height: 1.35;
+  overflow-x: auto;
+  white-space: pre;
+}
+.stat {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+.notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.note {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 4.5rem 3.5rem 6rem 4.5rem 3.5rem;
+  gap: 10px;
+  align-items: baseline;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 8px 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.note:hover, .note[aria-current="true"] {
+  border-color: var(--accent);
+}
+.note:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+::selection { background: #22c55e; color: #0f0f23; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  header { flex-direction: column; align-items: start; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SP-Uno stage</h1>
+    <p class="meta">Standard tuning EADGBE. String choice is inferred, not observed. Low confidence stays marked ?.</p>
+  </div>
+  <p class="status">Live input: waiting for Q Uno</p>
+</header>
+<section class="neck-wrap">
+  <div class="neck-head">
+    <h2>Fretboard</h2>
+    <p class="now" id="now">{{NOW}}</p>
+  </div>
+  {{FRETBOARD}}
+</section>
+<main class="layout">
+  <section class="panel">
+    <h2>Tab</h2>
+    <pre class="tab">{{TAB}}</pre>
+  </section>
+  <aside class="panel">
+    <h2>Tempo</h2>
+    <p class="stat">{{TEMPO}}</p>
+    <h2>Scale</h2>
+    <p class="stat">{{SCALE}}</p>
+  </aside>
+  <section class="panel" style="grid-column: 1 / -1;">
+    <h2>Notes</h2>
+    {{NOTES}}
+  </section>
+</main>
+<script type="application/json" id="note-data">{{NOTE_DATA}}</script>
+<script>
+(function () {
+  var notes = [];
+  try { notes = JSON.parse(document.getElementById("note-data").textContent); } catch (e) { notes = []; }
+  var marks = document.getElementById("marks");
+  var now = document.getElementById("now");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll("button.note"));
+  function stringY(s) { return 68 + (s - 1) * 31.2; }
+  function wireX(fret) {
+    var nut = 80, end = 1036, span = 1 - Math.pow(2, -19 / 12);
+    return nut + (end - nut) * (1 - Math.pow(2, -fret / 12)) / span;
+  }
+  function dot(s, f) {
+    var y = stringY(s);
+    if (f === 0) return [70, y];
+    return [(wireX(f - 1) + wireX(f)) / 2, y];
+  }
+  function show(index) {
+    var note = notes[index];
+    if (!note || !marks) return;
+    buttons.forEach(function (btn, i) {
+      btn.setAttribute("aria-current", i === index ? "true" : "false");
+    });
+    if (!note.ok) {
+      marks.innerHTML = "";
+      if (now) now.textContent = "?";
+      return;
+    }
+    var html = "";
+    (note.alts || []).forEach(function (alt) {
+      if (alt[0] === note.string && alt[1] === note.fret) return;
+      var p = dot(alt[0], alt[1]);
+      html += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="7" fill="#22c55e" opacity="0.28"/>';
+    });
+    var c = dot(note.string, note.fret);
+    html += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="15" fill="#22c55e"/>';
+    html += '<text x="' + c[0].toFixed(1) + '" y="' + (c[1] + 4).toFixed(1) + '" text-anchor="middle" fill="#0f0f23" font-size="11" font-weight="700" font-family="Poppins, sans-serif">' + note.name + "</text>";
+    marks.innerHTML = html;
+    if (now) now.textContent = note.name + "  s" + note.string + " f" + note.fret;
+  }
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      show(Number(btn.getAttribute("data-index")));
+    });
+  });
+  var start = notes.findIndex(function (n) { return n.ok; });
+  if (start >= 0) show(start);
+})();
+</script>
+</body>
+</html>

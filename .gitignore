@@ -16,6 +16,9 @@ deep-research-report.md
 docs/internal/
 docs/research/
 .cursor/
+.agents/
+.impeccable/
+.taste-skill/
 .vscode/
 .cursor/mcp.env
 
