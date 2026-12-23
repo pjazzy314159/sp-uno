@@ -36,3 +36,6 @@ target/
 data/*.sqlite3
 data/datasets/
 sp-uno-tab.html
+sp-uno-tab.wav
+sp-uno-mono.html
+sp-uno-mono.wav

@@ -9,22 +9,24 @@ pub fn render_stage_page(
     notes: &[TabNote],
     tempo_line: &str,
     scale_line: &str,
+    audio_src: &str,
 ) -> String {
     let staff = tab
         .lines()
         .filter(|line| line.contains('|') || line.starts_with("    "))
         .collect::<Vec<_>>()
         .join("\n");
-    let (tempo, meter) = split_tempo(tempo_line);
+    let (_tempo, meter) = split_tempo(tempo_line);
     let (scale, scale_sub) = split_scale(scale_line);
     TEMPLATE
         .replace("{{TAB}}", &escape_html(&staff))
-        .replace("{{TEMPO}}", &escape_html(&tempo))
+        .replace("{{BPM}}", &format!("{:.0}", parse_bpm(tempo_line)))
         .replace("{{METER}}", &escape_html(&meter))
         .replace("{{SCALE}}", &escape_html(&scale))
         .replace("{{SCALE_SUB}}", &escape_html(&scale_sub))
         .replace("{{TEMPO_RAW}}", &escape_html(tempo_line))
         .replace("{{SCALE_RAW}}", &escape_html(scale_line))
+        .replace("{{AUDIO_SRC}}", &escape_html(audio_src))
         .replace("{{STAFF}}", &staff_html(notes, &staff))
         .replace("{{NOTES}}", &note_buttons(notes))
         .replace("{{NOTE_DATA}}", &note_json(notes))
@@ -32,6 +34,13 @@ pub fn render_stage_page(
         .replace("{{NOW}}", &now_label(notes))
         .replace("{{NOW_NAME}}", &now_name(notes))
         .replace("{{NOW_SUB}}", &now_sub(notes))
+}
+
+fn parse_bpm(line: &str) -> f32 {
+    line.split_whitespace()
+        .find_map(|tok| tok.parse::<f32>().ok())
+        .filter(|bpm| *bpm >= 40.0 && *bpm <= 240.0)
+        .unwrap_or(120.0)
 }
 
 fn split_tempo(line: &str) -> (String, String) {
@@ -185,7 +194,7 @@ fn note_json(notes: &[TabNote]) -> String {
             .collect::<Vec<_>>()
             .join(",");
         out.push_str(&format!(
-            "{{\"name\":\"{}\",\"string\":{},\"fret\":{},\"ok\":{},\"hz\":\"{:.2}\",\"when\":\"{:.2}s\",\"conf\":\"{:.2}\",\"alts\":[{}]}}",
+            "{{\"name\":\"{}\",\"string\":{},\"fret\":{},\"ok\":{},\"hz\":\"{:.2}\",\"when\":\"{:.2}s\",\"conf\":\"{:.2}\",\"t_on_s\":{:.3},\"dur_s\":{:.3},\"alts\":[{}]}}",
             name,
             string,
             fret,
@@ -193,6 +202,8 @@ fn note_json(notes: &[TabNote]) -> String {
             midi_to_hz(note.event.midi),
             note.event.t_on_s,
             note.event.conf,
+            note.event.t_on_s,
+            note.event.dur_s.max(0.05),
             alts
         ));
     }
@@ -202,10 +213,10 @@ fn note_json(notes: &[TabNote]) -> String {
 
 fn fretboard_svg(notes: &[TabNote]) -> String {
     let mut svg = String::from(
-        r##"<svg class="neck" viewBox="0 0 1240 292" role="img" aria-label="Graphic guitar fretboard, high E at the top">
-<rect x="0" y="0" width="1240" height="292" fill="#101214"/>
-<rect x="86" y="40" width="1110" height="216" fill="#0c0d0f"/>
-<rect x="80" y="40" width="6" height="216" fill="#efe8d8"/>
+        r##"<svg class="neck" viewBox="0 0 1240 196" role="img" aria-label="Graphic guitar fretboard, high E at the top">
+<rect x="0" y="0" width="1240" height="196" fill="#101214"/>
+<rect x="86" y="28" width="1110" height="144" fill="#0c0d0f"/>
+<rect x="80" y="28" width="6" height="144" fill="#efe8d8"/>
 "##,
     );
     for fret in 1..=MAX_FRET {
@@ -213,7 +224,7 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
         let stroke = if fret == 12 { "#b7b1a6" } else { "#5c6166" };
         let width = if fret == 12 { 1.6 } else { 1.0 };
         svg.push_str(&format!(
-            "<line x1=\"{x:.1}\" y1=\"40\" x2=\"{x:.1}\" y2=\"256\" stroke=\"{stroke}\" stroke-width=\"{width}\"/>"
+            "<line x1=\"{x:.1}\" y1=\"28\" x2=\"{x:.1}\" y2=\"172\" stroke=\"{stroke}\" stroke-width=\"{width}\"/>"
         ));
         if matches!(fret, 1 | 3 | 5 | 7 | 9 | 12 | 15 | 17 | 19) {
             let label_x = (fret_wire_x(fret - 1) + x) * 0.5;
@@ -223,20 +234,20 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
                 "#8a847a"
             };
             svg.push_str(&format!(
-                "<text x=\"{label_x:.1}\" y=\"276\" text-anchor=\"middle\" fill=\"{fill}\" font-size=\"11\" font-family=\"Barlow, sans-serif\">{fret}</text>"
+                "<text x=\"{label_x:.1}\" y=\"188\" text-anchor=\"middle\" fill=\"{fill}\" font-size=\"11\" font-family=\"Barlow, sans-serif\">{fret}</text>"
             ));
         }
     }
     svg.push_str(
-        "<text x=\"58\" y=\"276\" text-anchor=\"middle\" fill=\"#cfc6b6\" font-size=\"11\" font-family=\"Barlow, sans-serif\">0</text>",
+        "<text x=\"58\" y=\"188\" text-anchor=\"middle\" fill=\"#cfc6b6\" font-size=\"11\" font-family=\"Barlow, sans-serif\">0</text>",
     );
     for fret in [3_u8, 5, 7, 9, 15, 17, 19] {
         let (x, _) = dot_xy(1, fret);
-        svg.push_str(&diamond(x, 148.0));
+        svg.push_str(&diamond(x, 102.0));
     }
     let (x12, _) = dot_xy(1, 12);
-    svg.push_str(&diamond(x12, 112.0));
-    svg.push_str(&diamond(x12, 184.0));
+    svg.push_str(&diamond(x12, 78.0));
+    svg.push_str(&diamond(x12, 126.0));
     let labels = ["E", "B", "G", "D", "A", "E"];
     for (i, label) in labels.iter().enumerate() {
         let y = string_y(i as u8 + 1);
@@ -307,7 +318,7 @@ fn square(x: f32, y: f32, size: f32, filled: bool) -> String {
 }
 
 fn string_y(display_string: u8) -> f32 {
-    58.0 + f32::from(display_string.saturating_sub(1)) * 36.0
+    42.0 + f32::from(display_string.saturating_sub(1)) * 24.0
 }
 
 fn fret_wire_x(fret: u8) -> f32 {

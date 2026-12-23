@@ -1,7 +1,7 @@
 # Spec: professional stage UI
 
 **Status:** Approved
-**Related:** `docs/plans/PLAN_STAGE_UI.md`, task 30
+**Related:** `docs/plans/PLAN_STAGE_UI.md`, task 30. Demo playback is task 31.
 **Updated:** 2026-12-23
 
 ## Priority requirements

@@ -194,7 +194,12 @@ fn stage_cmd(wav: &Path, out: &Path, bpm: Option<f32>, meter: (u8, u8)) {
         "{}  span {}  leftover {}",
         advice.name, advice.hand_span, leftover
     );
-    let html = render_stage_page(&tab, &finger(&notes), &tempo_line, &scale_line);
+    let audio_name = sibling_wav_name(out);
+    let audio_path = out.with_file_name(&audio_name);
+    if wav != audio_path.as_path() {
+        fs::copy(wav, &audio_path).unwrap_or_else(|e| fail(&e.to_string()));
+    }
+    let html = render_stage_page(&tab, &finger(&notes), &tempo_line, &scale_line, &audio_name);
     fs::write(out, html).unwrap_or_else(|e| fail(&e.to_string()));
     println!("{tab}");
     println!("{tempo_line}");
@@ -316,6 +321,15 @@ fn usage_and_exit() -> ! {
     eprintln!("  sp-uno score <clip.wav> <clip.labels.csv>");
     eprintln!("  sp-uno write-u1-fixtures <dir>");
     process::exit(2);
+}
+
+fn sibling_wav_name(out: &Path) -> String {
+    let stem = out
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("stage");
+    format!("{stem}.wav")
 }
 
 fn fail(msg: &str) -> ! {

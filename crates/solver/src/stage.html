@@ -69,123 +69,102 @@ body {
   color-scheme: dark;
 }
 .monitor {
-  width: min(1280px, 100%);
+  width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 20px 24px 36px;
+  padding: 12px 16px 20px;
 }
 .rail {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 16px 24px;
-  align-items: baseline;
-  padding-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 .brand {
   margin: 0;
   font-family: "Barlow Condensed", Barlow, sans-serif;
   font-weight: 700;
-  font-size: 22px;
+  font-size: 18px;
   letter-spacing: 0.04em;
-  line-height: 1;
 }
-.sample, .status, .legend dt, .meta, .when, .hz, .conf, .empty { color: var(--mute); }
-.sample, .status { margin: 0; font-size: 14px; font-weight: 500; }
-.status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-self: end;
-  white-space: nowrap;
-}
+.status, .time, .scale-line, .hint, .empty, .when, .hz, .conf { color: var(--mute); }
+.status { margin: 0 0 0 auto; font-size: 12px; display: flex; align-items: center; gap: 6px; }
 .led {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border: 1.5px solid var(--amber);
-  background: transparent;
   flex: none;
+}
+button.ctrl, .tune button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--bone);
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  cursor: pointer;
+}
+button.ctrl[aria-pressed="true"], .tune button[aria-pressed="true"] {
+  background: var(--amber);
+  color: var(--amber-ink);
+  border-color: var(--amber);
+}
+button.ctrl:focus-visible, .tune button:focus-visible, .note:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.time { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
+.tempo-box { display: flex; align-items: center; gap: 4px; }
+.tempo-box strong {
+  font-family: "Barlow Condensed", Barlow, sans-serif;
+  font-size: 18px;
+  min-width: 4.6em;
+  text-align: center;
 }
 .readout {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.7fr);
-  gap: 24px 40px;
+  grid-template-columns: auto 1fr;
+  gap: 8px 18px;
   align-items: end;
-  padding: 18px 0 16px;
+  padding: 10px 0 8px;
 }
 .now-name {
   margin: 0;
   font-family: "Barlow Condensed", Barlow, sans-serif;
   font-weight: 700;
-  font-size: clamp(88px, 14vw, 148px);
-  line-height: 0.82;
-  letter-spacing: -0.03em;
+  font-size: 44px;
+  line-height: 0.9;
   color: var(--amber-hot);
-  font-variant-numeric: tabular-nums;
 }
-.now-pos {
-  margin: 10px 0 0;
-  font-family: "Barlow Condensed", Barlow, sans-serif;
-  font-weight: 600;
-  font-size: 32px;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-.now-sub {
-  margin: 8px 0 0;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--mute);
-  font-variant-numeric: tabular-nums;
-}
-.legends { display: grid; gap: 18px; margin: 0; }
-.legend { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); }
-.legend dt { margin: 0 0 4px; font-size: 13px; font-weight: 500; }
-.legend dd {
-  margin: 0;
-  font-family: "Barlow Condensed", Barlow, sans-serif;
-  font-weight: 600;
-  font-size: 28px;
-  line-height: 1.05;
-}
-.legend .sub {
-  margin-top: 2px;
-  font-family: Barlow, sans-serif;
-  font-weight: 500;
-  font-size: 15px;
-  color: var(--mute);
-}
-.board { background: var(--face); padding: 12px 8px 4px; }
-.board .block-label { margin: 0 8px 8px; }
+.now-pos { margin: 2px 0 0; font-size: 14px; }
+.now-sub, .scale-line, .hint { margin: 2px 0 0; font-size: 12px; }
+.board { background: var(--face); padding: 6px 6px 2px; }
 .neck-scroll { overflow-x: auto; }
-.neck { display: block; width: 100%; height: auto; }
+.neck { display: block; width: 100%; height: auto; max-height: 168px; }
 .neck .string.is-now { stroke: #fff8ea; }
-.staff-block, .events-block { padding-top: 22px; }
-.block-label {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--mute);
-}
+.staff-block { padding-top: 10px; }
+.block-label { margin: 0 0 6px; font-size: 12px; color: var(--mute); }
+.staff-window { overflow-x: auto; }
 .staff {
   margin: 0;
-  overflow-x: auto;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: clamp(18px, 2.2vw, 24px);
+  font-size: 16px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .staff-names, .staff-row {
   display: grid;
-  grid-template-columns: 1.5em minmax(0, 1fr);
+  grid-template-columns: 1.4em max-content;
   align-items: center;
 }
-.staff-names { margin-bottom: 8px; }
+.staff-names { margin-bottom: 4px; }
 .staff-names .lane, .lane {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(52px, 1fr);
+  grid-auto-columns: 64px;
 }
-.staff-row { min-height: 34px; }
+.staff-row { min-height: 22px; }
 .staff-row .sn { color: var(--dim); }
 .lane { position: relative; }
 .staff-row .lane::before {
@@ -201,61 +180,54 @@ body {
   position: relative;
   z-index: 1;
   justify-self: center;
-  min-width: 1.5em;
-  padding: 0 7px;
+  min-width: 1.4em;
+  padding: 0 4px;
   text-align: center;
   background: var(--void);
   color: var(--bone);
 }
-.staff-names .cell {
-  background: transparent;
-  color: var(--mute);
-  font-size: 0.72em;
-}
+.staff-names .cell { background: transparent; color: var(--mute); font-size: 11px; }
 .staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--amber-hot); }
+.tune {
+  display: none;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 0 0;
+}
+.tune.open { display: flex; }
+.dev {
+  display: none;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.dev.open { display: block; }
 .events {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 .note {
   width: 100%;
   display: grid;
-  align-content: start;
-  gap: 2px;
+  gap: 1px;
   text-align: left;
   color: inherit;
   background: transparent;
   border: 0;
   border-right: 1px solid var(--line);
-  padding: 12px 12px 14px;
+  padding: 8px;
   font: inherit;
   cursor: pointer;
 }
-.note .when, .note .hz, .note .pos, .note .conf {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.note strong {
-  font-family: "Barlow Condensed", Barlow, sans-serif;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-}
-.note .pos { color: var(--bone); font-weight: 500; }
-.note:hover { background: #141618; }
+.note strong { font-size: 16px; }
+.note .when, .note .hz, .note .pos, .note .conf { font-size: 11px; }
 .note[aria-current="true"] { background: var(--amber); color: var(--amber-ink); }
-.note[aria-current="true"] .when,
-.note[aria-current="true"] .hz,
-.note[aria-current="true"] .pos,
-.note[aria-current="true"] .conf,
-.note[aria-current="true"] strong { color: var(--amber-ink); }
-.note:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.meta { margin: 28px 0 0; max-width: 68ch; font-size: 14px; line-height: 1.45; }
+.ascii { margin: 8px 0 0; font-family: "JetBrains Mono", monospace; font-size: 12px; overflow-x: auto; }
 .sr {
   position: absolute;
   width: 1px;
@@ -264,16 +236,10 @@ body {
   clip: rect(0 0 0 0);
 }
 ::selection { background: var(--amber); color: var(--amber-ink); }
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-}
-@media (max-width: 900px) {
-  .monitor { padding: 16px 16px 28px; }
-  .rail { grid-template-columns: 1fr; gap: 8px; }
-  .status { justify-self: start; white-space: normal; }
-  .readout { grid-template-columns: 1fr; gap: 18px; padding-top: 16px; }
-  .now-name { font-size: clamp(80px, 28vw, 112px); }
-  .legends { grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 720px) {
+  .status { margin-left: 0; }
+  .now-name { font-size: 40px; }
+  .readout { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -281,7 +247,16 @@ body {
 <div class="monitor">
   <header class="rail">
     <p class="brand">SP-Uno</p>
-    <p class="sample">Sample from WAV</p>
+    <button type="button" class="ctrl" id="play">Play</button>
+    <span class="time" id="time">0.00 / 0.00</span>
+    <div class="tempo-box">
+      <button type="button" class="ctrl" id="tempo-down" aria-label="Tempo down">-</button>
+      <strong id="tempo-val">{{BPM}} BPM</strong>
+      <button type="button" class="ctrl" id="tempo-up" aria-label="Tempo up">+</button>
+    </div>
+    <button type="button" class="ctrl" id="metro" aria-pressed="false">Metro</button>
+    <button type="button" class="ctrl" id="tune-toggle" aria-pressed="false">Tune</button>
+    <button type="button" class="ctrl" id="dev-toggle" aria-pressed="false">Developer</button>
     <p class="status"><span class="led" aria-hidden="true"></span>Live input: waiting for Q Uno</p>
   </header>
   <section class="readout" aria-live="polite">
@@ -290,37 +265,36 @@ body {
       <p class="now-pos" id="now-pos">{{NOW}}</p>
       <p class="now-sub" id="now-sub">{{NOW_SUB}}</p>
     </div>
-    <dl class="legends">
-      <div class="legend">
-        <dt>Tempo</dt>
-        <dd>{{TEMPO}}</dd>
-        <dd class="sub">{{METER}}</dd>
-      </div>
-      <div class="legend">
-        <dt>Scale</dt>
-        <dd>{{SCALE}}</dd>
-        <dd class="sub">{{SCALE_SUB}}</dd>
-      </div>
-    </dl>
-  </section>
-  <section class="board" aria-labelledby="board-label">
-    <h2 class="block-label" id="board-label">Fretboard</h2>
-    <div class="neck-scroll" id="neck-scroll">
-      {{FRETBOARD}}
+    <div>
+      <p class="scale-line">{{SCALE}} · {{SCALE_SUB}}</p>
+      <p class="hint">{{METER}}</p>
     </div>
   </section>
-  <section class="staff-block" aria-labelledby="tab-label">
-    <h2 class="block-label" id="tab-label">Tab</h2>
-    {{STAFF}}
-    <pre class="sr">{{TAB}}</pre>
+  <section class="board" aria-label="Fretboard">
+    <div class="neck-scroll" id="neck-scroll">{{FRETBOARD}}</div>
   </section>
-  <section class="events-block" aria-labelledby="notes-label">
-    <h2 class="block-label" id="notes-label">Notes</h2>
+  <section class="staff-block" aria-label="Tab">
+    <h2 class="block-label">Tab</h2>
+    <div class="staff-window" id="staff-window">{{STAFF}}</div>
+  </section>
+  <div class="tune" id="tune-panel">
+    <button type="button" data-hz="82.41">E2</button>
+    <button type="button" data-hz="110.00">A2</button>
+    <button type="button" data-hz="146.83">D3</button>
+    <button type="button" data-hz="196.00">G3</button>
+    <button type="button" data-hz="246.94">B3</button>
+    <button type="button" data-hz="329.63">E4</button>
+    <span class="hint">Reference tones for open strings. Live jack is not connected.</span>
+  </div>
+  <section class="dev" id="dev-panel">
+    <h2 class="block-label">Developer</h2>
     {{NOTES}}
+    <pre class="ascii">{{TAB}}</pre>
+    <p class="hint">{{TEMPO_RAW}} · {{SCALE_RAW}}</p>
+    <p class="hint">Standard tuning EADGBE. String choice is inferred, not observed. Low confidence stays marked ?.</p>
   </section>
-  <p class="meta">Standard tuning EADGBE. String choice is inferred, not observed. Low confidence stays marked ?.</p>
-  <p class="sr">{{TEMPO_RAW}} {{SCALE_RAW}}</p>
 </div>
+<audio id="sample" src="{{AUDIO_SRC}}" preload="auto"></audio>
 <script type="application/json" id="note-data">{{NOTE_DATA}}</script>
 <script>
 (function () {
@@ -333,9 +307,22 @@ body {
   var buttons = Array.prototype.slice.call(document.querySelectorAll("button.note"));
   var cells = Array.prototype.slice.call(document.querySelectorAll(".staff .cell"));
   var strings = Array.prototype.slice.call(document.querySelectorAll(".neck .string"));
-  var scroller = document.getElementById("neck-scroll");
-  var current = 0;
-  function stringY(s) { return 58 + (s - 1) * 36; }
+  var staffWindow = document.getElementById("staff-window");
+  var audio = document.getElementById("sample");
+  var playBtn = document.getElementById("play");
+  var timeEl = document.getElementById("time");
+  var tempoVal = document.getElementById("tempo-val");
+  var metroBtn = document.getElementById("metro");
+  var bpm = {{BPM}};
+  var current = -1;
+  var metroOn = false;
+  var metroTimer = null;
+  var audioCtx = null;
+  function ctx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+  function stringY(s) { return 42 + (s - 1) * 24; }
   function wireX(fret) {
     var nut = 86, end = 1196, span = 1 - Math.pow(2, -19 / 12);
     return nut + (end - nut) * (1 - Math.pow(2, -fret / 12)) / span;
@@ -353,9 +340,11 @@ body {
     }
     return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="none" stroke="#e39a12" stroke-width="1.4"/>';
   }
+  function clearNeck() {
+    if (marks) marks.innerHTML = "";
+    strings.forEach(function (line) { line.classList.remove("is-now"); });
+  }
   function show(index) {
-    var note = notes[index];
-    if (!note || !marks) return;
     current = index;
     buttons.forEach(function (btn, i) {
       btn.setAttribute("aria-current", i === index ? "true" : "false");
@@ -363,6 +352,15 @@ body {
     cells.forEach(function (cell) {
       cell.classList.toggle("is-now", Number(cell.getAttribute("data-col")) === index);
     });
+    if (index < 0) {
+      clearNeck();
+      if (nowName) nowName.textContent = "—";
+      if (nowPos) nowPos.textContent = "";
+      if (nowSub) nowSub.textContent = "";
+      return;
+    }
+    var note = notes[index];
+    if (!note || !marks) return;
     strings.forEach(function (line) {
       line.classList.toggle("is-now", note.ok && Number(line.getAttribute("data-string")) === note.string);
     });
@@ -371,45 +369,143 @@ body {
       if (nowName) nowName.textContent = "?";
       if (nowPos) nowPos.textContent = "unplaced";
       if (nowSub) nowSub.textContent = note.when + " · confidence " + note.conf;
-      return;
+    } else {
+      var html = "";
+      (note.alts || []).forEach(function (alt) {
+        if (alt[0] === note.string && alt[1] === note.fret) return;
+        var p = dot(alt[0], alt[1]);
+        html += square(p[0], p[1], 8, false);
+      });
+      var c = dot(note.string, note.fret);
+      html += square(c[0], c[1], 14, true);
+      marks.innerHTML = html;
+      if (nowName) nowName.textContent = note.name;
+      if (nowPos) nowPos.textContent = "s" + note.string + "  f" + note.fret;
+      if (nowSub) nowSub.textContent = note.hz + " Hz · " + note.when + " · confidence " + note.conf;
     }
-    var html = "";
-    (note.alts || []).forEach(function (alt) {
-      if (alt[0] === note.string && alt[1] === note.fret) return;
-      var p = dot(alt[0], alt[1]);
-      html += square(p[0], p[1], 10, false);
-    });
-    var c = dot(note.string, note.fret);
-    html += square(c[0], c[1], 16, true);
-    marks.innerHTML = html;
-    if (nowName) nowName.textContent = note.name;
-    if (nowPos) nowPos.textContent = "s" + note.string + "  f" + note.fret;
-    if (nowSub) nowSub.textContent = note.hz + " Hz · " + note.when + " · confidence " + note.conf;
-    if (scroller && scroller.scrollWidth > scroller.clientWidth) {
-      var svg = scroller.querySelector("svg");
-      var scale = svg.getBoundingClientRect().width / 1240;
-      var target = c[0] * scale - scroller.clientWidth / 2;
-      scroller.scrollTo({ left: Math.max(0, target), behavior: "auto" });
+    var col = document.querySelector('.staff .cell[data-col="' + index + '"]');
+    if (staffWindow && col) {
+      var left = col.offsetLeft - staffWindow.clientWidth / 2;
+      staffWindow.scrollTo({ left: Math.max(0, left), behavior: "auto" });
     }
   }
+  function noteAt(t) {
+    for (var i = 0; i < notes.length; i++) {
+      var n = notes[i];
+      if (t >= n.t_on_s && t < n.t_on_s + n.dur_s) return i;
+    }
+    var last = -1;
+    for (var j = 0; j < notes.length; j++) {
+      if (notes[j].t_on_s <= t) last = j;
+      else break;
+    }
+    if (last >= 0 && last < notes.length - 1 && t < notes[last + 1].t_on_s) return last;
+    if (last === notes.length - 1) return last;
+    return -1;
+  }
+  function tick() {
+    var t = audio.currentTime || 0;
+    var d = audio.duration || 0;
+    if (timeEl) timeEl.textContent = t.toFixed(2) + " / " + (isFinite(d) ? d.toFixed(2) : "0.00");
+    var idx = noteAt(t);
+    if (idx < 0 && audio.paused && t < 0.05) {
+      idx = notes.findIndex(function (n) { return n.ok; });
+    }
+    if (idx !== current) show(idx);
+    if (!audio.paused) requestAnimationFrame(tick);
+  }
+  function setBpm(next) {
+    bpm = Math.max(40, Math.min(240, next));
+    if (tempoVal) tempoVal.textContent = bpm + " BPM";
+    if (metroOn) startMetro();
+  }
+  function click() {
+    var ac = ctx();
+    var osc = ac.createOscillator();
+    var gain = ac.createGain();
+    osc.frequency.value = 1000;
+    gain.gain.value = 0.04;
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + 0.04);
+  }
+  function startMetro() {
+    stopMetro();
+    metroOn = true;
+    metroBtn.setAttribute("aria-pressed", "true");
+    click();
+    metroTimer = setInterval(click, 60000 / bpm);
+  }
+  function stopMetro() {
+    metroOn = false;
+    metroBtn.setAttribute("aria-pressed", "false");
+    if (metroTimer) clearInterval(metroTimer);
+    metroTimer = null;
+  }
+  function tone(hz) {
+    var ac = ctx();
+    var osc = ac.createOscillator();
+    var gain = ac.createGain();
+    osc.frequency.value = hz;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.1);
+    osc.stop(ac.currentTime + 1.15);
+  }
+  playBtn.addEventListener("click", function () {
+    if (audio.paused) {
+      audio.play();
+      playBtn.textContent = "Pause";
+      requestAnimationFrame(tick);
+    } else {
+      audio.pause();
+      playBtn.textContent = "Play";
+      tick();
+    }
+  });
+  audio.addEventListener("ended", function () {
+    playBtn.textContent = "Play";
+    tick();
+  });
+  audio.addEventListener("loadedmetadata", tick);
+  document.getElementById("tempo-down").addEventListener("click", function () { setBpm(bpm - 1); });
+  document.getElementById("tempo-up").addEventListener("click", function () { setBpm(bpm + 1); });
+  metroBtn.addEventListener("click", function () {
+    if (metroOn) stopMetro(); else startMetro();
+  });
+  document.getElementById("tune-toggle").addEventListener("click", function () {
+    var panel = document.getElementById("tune-panel");
+    var open = panel.classList.toggle("open");
+    this.setAttribute("aria-pressed", open ? "true" : "false");
+  });
+  document.getElementById("dev-toggle").addEventListener("click", function () {
+    var panel = document.getElementById("dev-panel");
+    var open = panel.classList.toggle("open");
+    this.setAttribute("aria-pressed", open ? "true" : "false");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".tune button"), function (btn) {
+    btn.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".tune button"), function (b) {
+        b.setAttribute("aria-pressed", "false");
+      });
+      btn.setAttribute("aria-pressed", "true");
+      tone(Number(btn.getAttribute("data-hz")));
+    });
+  });
   buttons.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      show(Number(btn.getAttribute("data-index")));
-    });
-    btn.addEventListener("keydown", function (ev) {
-      var next = current;
-      if (ev.key === "ArrowRight" || ev.key === "ArrowDown") next = Math.min(notes.length - 1, current + 1);
-      else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") next = Math.max(0, current - 1);
-      else if (ev.key === "Home") next = 0;
-      else if (ev.key === "End") next = notes.length - 1;
-      else return;
-      ev.preventDefault();
-      show(next);
-      buttons[next].focus();
+      var index = Number(btn.getAttribute("data-index"));
+      show(index);
+      if (notes[index]) audio.currentTime = notes[index].t_on_s;
+      tick();
     });
   });
   var start = notes.findIndex(function (n) { return n.ok; });
   if (start >= 0) show(start);
+  tick();
 })();
 </script>
 </body>

@@ -247,7 +247,7 @@ pub fn render_bass_tab(notes: &[TabNote]) -> String {
 }
 
 pub fn render_stage_html(tab: &str, tempo_line: &str, scale_line: &str) -> String {
-    render_stage_page(tab, &[], tempo_line, scale_line)
+    render_stage_page(tab, &[], tempo_line, scale_line, "")
 }
 
 pub fn render_screen_html(title: &str, body: &str) -> String {
@@ -388,6 +388,13 @@ mod tests {
         assert!(html.contains("SP-Uno stage"));
         assert!(html.contains("Live input: waiting for Q Uno"));
         assert!(html.contains("Graphic guitar fretboard"));
+        assert!(html.contains("id=\"play\""));
+        assert!(html.contains("id=\"tempo-down\""));
+        assert!(html.contains("id=\"tempo-up\""));
+        assert!(html.contains("id=\"tune-toggle\""));
+        assert!(html.contains("id=\"dev-toggle\""));
+        assert!(html.contains(">19</text>"));
+        assert!(!html.contains("events-block"));
     }
 
     #[test]
@@ -398,9 +405,13 @@ mod tests {
             midi: 64,
             conf: 1.0,
         }]);
-        let html = render_stage_page("e|--0--|", &notes, "120 BPM  4/4", "C major");
+        let html = render_stage_page("e|--0--|", &notes, "120 BPM  4/4", "C major", "clip.wav");
         assert!(html.contains("E4"));
         assert!(html.contains("s1  f0") || html.contains("s1f0"));
         assert!(html.contains("id=\"marks\""));
+        assert!(html.contains("\"t_on_s\":"));
+        assert!(html.contains("\"dur_s\":"));
+        assert!(html.contains("src=\"clip.wav\""));
+        assert!(html.contains("id=\"dev-panel\""));
     }
 }

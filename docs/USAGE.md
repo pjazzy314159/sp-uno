@@ -64,12 +64,13 @@ cargo build --release -p sp-uno-cli
 .\target\release\sp-uno.exe transcribe clip.wav guitar yin
 .\target\release\sp-uno.exe score tests\fixtures\u1\clip1_open_strings.wav tests\fixtures\u1\clip1_open_strings.labels.csv
 .\target\release\sp-uno.exe display data\datasets\u1-real\clip2_phrase.wav sp-uno-tab.html
-.\target\release\sp-uno.exe stage data\datasets\u1-real\clip2_phrase.wav sp-uno-tab.html --bpm 120 --meter 4/4
+.\target\release\sp-uno.exe stage data\datasets\song-samples\cc0-spanish-chords-01.wav sp-uno-tab.html --bpm 120 --meter 4/4
+.\target\release\sp-uno.exe stage data\datasets\stage-demo\mono-reel.wav sp-uno-mono.html --bpm 120 --meter 4/4
 .\target\release\sp-uno.exe separate data\datasets\song-samples\cc0-spanish-chords-14.wav data\datasets\song-samples\stems-cc0-14
 .\target\release\sp-uno.exe tab-live data\datasets\song-samples\cc0-spanish-chords-14.wav
 ```
 
-Open `sp-uno-tab.html` in the browser to show the tab on this PC screen. The stage page shows a graphic fretboard, tab, tempo, scale, and note list. Choose a note to move the lit fret. The page states `Live input: waiting for Q Uno` until capture exists.
+Serve the repo over local HTTP and open `sp-uno-tab.html`. The stage command also writes a sibling WAV, here `sp-uno-tab.wav`. Play follows that recording. Tempo `-`/`+` changes the displayed BPM and metronome; the WAV rate stays 1. Tune plays open-string reference tones. Developer Mode holds the note list, Hz, confidence, and ASCII tab. The page states `Live input: waiting for Q Uno` until capture exists.
 
 Bass prints four tab lines. Piano prints timed note names. Guitar remains the default.
 
