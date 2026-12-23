@@ -68,7 +68,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                 {line.names.map((cell) => (
                   <span
                     key={`name-${cell.noteIndex}`}
-                    className={`pb-1 text-center font-mono text-sm ${cell.current ? "font-semibold text-primary" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
+                    className={`pb-1 text-center font-mono text-base ${cell.current ? "font-semibold text-primary" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
                   >
                     {cell.text}
                   </span>

@@ -1,6 +1,6 @@
 # Task 39-21 — Responsive polish and screenshot review
 
-**Status:** pending
+**Status:** done
 **Depends on:** 39-16, 39-17, 39-18, 39-19, 39-20
 **Spec:** `docs/specs/39-stage-practice-polish.md`
 
