@@ -1,0 +1,39 @@
+{
+  "outputDir": ".visual-qa",
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900 },
+    { "name": "laptop", "width": 1280, "height": 800 },
+    { "name": "tablet", "width": 768, "height": 1024 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ],
+  "maxTabStops": 24,
+  "minControlSize": 32,
+  "contrast": {
+    "bodyMin": 4.5
+  },
+  "interactions": [
+    {
+      "id": "play-toggle",
+      "selector": "#play",
+      "action": "click",
+      "timeoutMs": 5000,
+      "expect": {
+        "selector": "#play",
+        "text": "Pause"
+      }
+    },
+    {
+      "id": "developer-toggle",
+      "selector": "#dev-toggle",
+      "action": "click",
+      "timeoutMs": 2000,
+      "expect": {
+        "selector": "#dev-toggle",
+        "attribute": {
+          "name": "aria-pressed",
+          "value": "true"
+        }
+      }
+    }
+  ]
+}

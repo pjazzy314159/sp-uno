@@ -19,6 +19,7 @@ SP-Uno/
     ARCHITECTURE.md
     SYSTEM_DESIGN.md
     TREE.md
+    design/      tooling audit and UI workflow
     plans/
     specs/
     research/    gitignored research notes

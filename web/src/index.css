@@ -125,6 +125,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-size: 14px;
+    line-height: 20px;
   }
   html {
     @apply font-sans;

@@ -4,7 +4,7 @@
 **Status:** Plan for the host web UI stack. Pages come later.
 **Language:** English
 
-This plan stands beside `PLAN_STAGE_UI.md`. It does not change the transcription engine.
+This plan stands beside `PLAN_STAGE_UI.md`. Later screen work follows `PLAN_UI_ROADMAP.md` and `docs/design/WORKFLOW.md`. It does not change the transcription engine.
 
 ## Goal
 
