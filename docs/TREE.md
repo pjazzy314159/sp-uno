@@ -25,6 +25,7 @@ SP-Uno/
     research/    gitignored research notes
     measurements/
     tasks/
+    tasks/39-stage-practice-ui/
   data/datasets/ gitignored local audio
 ```
 
