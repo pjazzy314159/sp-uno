@@ -6,12 +6,15 @@ Stack: React, Vite, Tailwind CSS, Lucide, shadcn/ui. Tokens live in `web/src/ind
 
 ## Direction
 
-Minimal, clean, high contrast, generous whitespace. The reference is a Linear or Vercel product surface: quiet chrome, sharp type, one accent, thin borders.
+Minimal, clean, high contrast, generous whitespace. Quiet chrome, sharp type, one accent, thin borders.
+
+The product surface is a musician practice tool. Tab, fretboard, playhead, tempo, and transport lead. Do not force a generic SaaS dashboard onto every screen.
 
 - Prefer empty space over decoration.
 - Prefer one focal action per view.
 - Prefer shadcn/ui primitives over custom controls.
 - Prefer Lucide icons at 16px, one color, aligned to the text.
+- Keep the current note, tab line, and playhead readable while the musician is playing.
 
 ## Color
 
@@ -58,10 +61,11 @@ Rules:
 ## Components
 
 1. Read this file.
-2. Use an existing shadcn/ui component when one fits.
-3. Add a missing primitive with the shadcn CLI. Do not restyle a raw HTML control to look like shadcn.
-4. Build one section at a time.
-5. After the section compiles, check layout, spacing, and small-screen wrap before starting the next section.
+2. Follow `docs/design/WORKFLOW.md` before proposing a new screen.
+3. Use an existing shadcn/ui component when one fits.
+4. Add a missing primitive with the shadcn CLI. Do not restyle a raw HTML control to look like shadcn.
+5. Build one section at a time.
+6. After the section compiles, run the app in a browser and inspect desktop, laptop, tablet, and mobile screenshots before starting the next section.
 
 Icons come from `lucide-react`. Pair an icon with a text label unless the control is a well-known icon button with an accessible name.
 
@@ -71,6 +75,17 @@ Icons come from `lucide-react`. Pair an icon with a text label unless the contro
 - Keep the main reading width near 720px to 1120px unless the view is a full-bleed tool.
 - Sticky chrome is allowed for transport and status. Keep it short.
 - Touch targets stay at least 32px. Prefer 36px or 40px for primary actions.
+- Compact practice screens stack vertically. Tab and neck stay ahead of secondary controls.
+
+## Visual QA
+
+A green build is not a visual pass. From `web/`, run:
+
+```text
+npm run visual-qa -- --url http://127.0.0.1:5173/ --name web-shell
+```
+
+Inspect 1440x900, 1280x800, 768x1024, and 390x844. Check overflow, spacing, type, alignment, contrast, keyboard, focus, and controls. Keep screenshots in `web/.visual-qa/`. Do not commit them.
 
 ## Motion
 

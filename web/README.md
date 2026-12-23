@@ -2,7 +2,7 @@
 
 Host UI shell for SP-Uno. React, Vite, Tailwind CSS, Lucide, and shadcn/ui.
 
-Read [`../style.md`](../style.md) before creating or editing a component.
+Read [`../style.md`](../style.md) and [`../docs/design/WORKFLOW.md`](../docs/design/WORKFLOW.md) before creating or editing a component.
 
 The transcription engine stays in the Rust workspace. `sp-uno stage` still writes the current HTML page. Product screens are not in this shell yet.
 
@@ -15,6 +15,7 @@ npm install
 npm run dev
 npm run build
 npm run lint
+npm run visual-qa -- --url http://127.0.0.1:5173/ --name web-shell
 ```
 
-`npm run build` typechecks, then writes `dist/`.
+`npm run build` typechecks, then writes `dist/`. Visual QA writes screenshots and `report.json` under `.visual-qa/`. Those files stay local.

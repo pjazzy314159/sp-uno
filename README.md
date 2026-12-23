@@ -22,6 +22,7 @@ A pass on the UNO Q is not a pass of the product gates.
 | `crates/` | Rust workspace |
 | `web/` | React + Vite host UI shell |
 | `style.md` | Web UI visual lock |
+| `docs/design/` | Design tooling audit and UI workflow |
 
 ## Host build
 
@@ -77,7 +78,12 @@ npm run lint
 npm run build
 ```
 
-Read `style.md` before changing a UI component. Product pages are not in this shell yet.
+Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. Product pages are not in this shell yet.
+
+```text
+cd web
+npm run visual-qa -- --url http://127.0.0.1:5173/ --name web-shell
+```
 
 ## Process
 
