@@ -3,7 +3,7 @@
 mod scale;
 mod stage;
 
-pub use scale::{advise_scale, ScaleAdvice};
+pub use scale::{advise_scale, scale_steps, ScaleAdvice};
 pub use stage::{render_stage_page, stage_notes_json};
 
 use sp_uno_proto::{
@@ -18,7 +18,15 @@ struct Cand {
 }
 
 pub fn finger(notes: &[NoteEvent]) -> Vec<TabNote> {
-    finger_tuning(notes, &STANDARD_TUNING, MAX_FRET)
+    let plain = finger_tuning(notes, &STANDARD_TUNING, MAX_FRET);
+    let advice = advise_scale(notes, &plain);
+    if !advice.complete {
+        return plain;
+    }
+    let Some((root, steps)) = scale_steps(&advice.name) else {
+        return plain;
+    };
+    finger_tuning_scale(notes, &STANDARD_TUNING, MAX_FRET, root, steps)
 }
 
 pub fn finger_bass(notes: &[NoteEvent]) -> Vec<TabNote> {
@@ -26,11 +34,146 @@ pub fn finger_bass(notes: &[NoteEvent]) -> Vec<TabNote> {
 }
 
 fn finger_tuning(notes: &[NoteEvent], tuning: &[u8], max_fret: u8) -> Vec<TabNote> {
+    finger_with(notes, tuning, max_fret, None)
+}
+
+fn finger_tuning_scale(
+    notes: &[NoteEvent],
+    tuning: &[u8],
+    max_fret: u8,
+    root: u8,
+    steps: &[u8],
+) -> Vec<TabNote> {
     let cands: Vec<Vec<Cand>> = notes
         .iter()
         .map(|n| candidates(n.midi, tuning, max_fret))
         .collect();
-    let chosen = viterbi(&cands);
+    let chosen = viterbi_boxes(&cands, (root, steps), tuning, max_fret);
+    assemble(notes, &chosen)
+}
+
+fn in_box(fret: u8, box_lo: u8) -> bool {
+    fret == 0 || (fret >= box_lo && fret <= box_lo.saturating_add(4))
+}
+
+fn start_box(fret: u8, box_lo: u8) -> bool {
+    if fret == 0 {
+        box_lo == 0
+    } else {
+        box_lo == fret.saturating_sub(4)
+    }
+}
+
+fn shift_box(fret: u8, box_lo: u8, max_fret: u8) -> u8 {
+    if fret == 0 {
+        return box_lo;
+    }
+    fret.saturating_sub(4).min(max_fret.saturating_sub(4))
+}
+
+fn viterbi_boxes(
+    cands: &[Vec<Cand>],
+    scale: (u8, &[u8]),
+    tuning: &[u8],
+    max_fret: u8,
+) -> Vec<Option<Cand>> {
+    if cands.is_empty() {
+        return Vec::new();
+    }
+    let n = cands.len();
+    let boxes = usize::from(max_fret.saturating_sub(4)) + 1;
+    let stride = |len: usize| len.max(1) * boxes;
+    let mut dp: Vec<Vec<f32>> = cands
+        .iter()
+        .map(|c| vec![f32::INFINITY; stride(c.len())])
+        .collect();
+    let mut prev: Vec<Vec<usize>> = cands.iter().map(|c| vec![0; stride(c.len())]).collect();
+    if cands[0].is_empty() {
+        dp[0][0] = 0.0;
+    } else {
+        for (j, cand) in cands[0].iter().enumerate() {
+            for box_lo in 0..boxes {
+                let b = box_lo as u8;
+                if !start_box(cand.fret, b) {
+                    continue;
+                }
+                dp[0][j * boxes + box_lo] = emit(*cand, Some(scale), tuning);
+            }
+        }
+    }
+    for i in 1..n {
+        if cands[i].is_empty() {
+            let best = dp[i - 1].iter().copied().fold(f32::INFINITY, f32::min);
+            dp[i][0] = best;
+            continue;
+        }
+        for (j, cur) in cands[i].iter().enumerate() {
+            for box_lo in 0..boxes {
+                let next_box = shift_box(cur.fret, box_lo as u8, max_fret);
+                if usize::from(next_box) != box_lo && !in_box(cur.fret, next_box) {
+                    continue;
+                }
+                let slot = j * boxes + usize::from(next_box);
+                if cands[i - 1].is_empty() {
+                    let cost = dp[i - 1][0] + emit(*cur, Some(scale), tuning);
+                    if cost < dp[i][slot] {
+                        dp[i][slot] = cost;
+                        prev[i][slot] = 0;
+                    }
+                    continue;
+                }
+                for (k, prv) in cands[i - 1].iter().enumerate() {
+                    let prev_slot = k * boxes + box_lo;
+                    if !dp[i - 1][prev_slot].is_finite() {
+                        continue;
+                    }
+                    let mut cost = dp[i - 1][prev_slot]
+                        + transition(*prv, *cur)
+                        + emit(*cur, Some(scale), tuning);
+                    if usize::from(next_box) != box_lo {
+                        cost += 1.2;
+                    }
+                    if !in_box(cur.fret, box_lo as u8) {
+                        cost += 1.6;
+                    }
+                    if cost < dp[i][slot] {
+                        dp[i][slot] = cost;
+                        prev[i][slot] = prev_slot;
+                    }
+                }
+            }
+        }
+    }
+    let last = n - 1;
+    let mut slot = argmin(&dp[last]);
+    let mut chosen = vec![None; n];
+    for i in (0..n).rev() {
+        if !cands[i].is_empty() {
+            let j = slot / boxes;
+            chosen[i] = Some(cands[i][j.min(cands[i].len() - 1)]);
+        }
+        if i > 0 {
+            slot = prev[i][slot.min(prev[i].len() - 1)];
+        }
+    }
+    chosen
+}
+
+fn finger_with(
+    notes: &[NoteEvent],
+    tuning: &[u8],
+    max_fret: u8,
+    scale: Option<(u8, &[u8])>,
+) -> Vec<TabNote> {
+    let cands: Vec<Vec<Cand>> = notes
+        .iter()
+        .map(|n| candidates(n.midi, tuning, max_fret))
+        .collect();
+    let (chosen, _) = viterbi(&cands, scale, tuning);
+    assemble(notes, &chosen)
+}
+
+fn assemble(notes: &[NoteEvent], chosen: &[Option<Cand>]) -> Vec<TabNote> {
     notes
         .iter()
         .enumerate()
@@ -61,9 +204,13 @@ fn candidates(midi: u8, tuning: &[u8], max_fret: u8) -> Vec<Cand> {
     out
 }
 
-fn viterbi(cands: &[Vec<Cand>]) -> Vec<Option<Cand>> {
+fn viterbi(
+    cands: &[Vec<Cand>],
+    scale: Option<(u8, &[u8])>,
+    tuning: &[u8],
+) -> (Vec<Option<Cand>>, f32) {
     if cands.is_empty() {
-        return Vec::new();
+        return (Vec::new(), 0.0);
     }
     let n = cands.len();
     let mut dp: Vec<Vec<f32>> = cands
@@ -75,7 +222,7 @@ fn viterbi(cands: &[Vec<Cand>]) -> Vec<Option<Cand>> {
         dp[0][0] = 0.0;
     } else {
         for (j, c) in cands[0].iter().enumerate() {
-            dp[0][j] = emit(*c);
+            dp[0][j] = emit(*c, scale, tuning);
         }
     }
     for i in 1..n {
@@ -85,12 +232,12 @@ fn viterbi(cands: &[Vec<Cand>]) -> Vec<Option<Cand>> {
         }
         for (j, cur) in cands[i].iter().enumerate() {
             if cands[i - 1].is_empty() {
-                dp[i][j] = dp[i - 1][0] + emit(*cur);
+                dp[i][j] = dp[i - 1][0] + emit(*cur, scale, tuning);
                 prev[i][j] = 0;
                 continue;
             }
             for (k, prv) in cands[i - 1].iter().enumerate() {
-                let cost = dp[i - 1][k] + transition(*prv, *cur) + emit(*cur);
+                let cost = dp[i - 1][k] + transition(*prv, *cur) + emit(*cur, scale, tuning);
                 if cost < dp[i][j] {
                     dp[i][j] = cost;
                     prev[i][j] = k;
@@ -101,10 +248,11 @@ fn viterbi(cands: &[Vec<Cand>]) -> Vec<Option<Cand>> {
     let mut idx = vec![0usize; n];
     let last = n - 1;
     idx[last] = argmin(&dp[last]);
+    let cost = dp[last][idx[last]];
     for i in (1..n).rev() {
         idx[i - 1] = prev[i][idx[i]];
     }
-    (0..n)
+    let chosen = (0..n)
         .map(|i| {
             if cands[i].is_empty() {
                 None
@@ -112,13 +260,22 @@ fn viterbi(cands: &[Vec<Cand>]) -> Vec<Option<Cand>> {
                 Some(cands[i][idx[i].min(cands[i].len() - 1)])
             }
         })
-        .collect()
+        .collect();
+    (chosen, cost)
 }
 
-fn emit(c: Cand) -> f32 {
+fn emit(c: Cand, scale: Option<(u8, &[u8])>, tuning: &[u8]) -> f32 {
     let mut cost = 0.05 * f32::from(c.fret);
     if c.fret > 7 {
         cost += 1.0;
+    }
+    if let Some((root, steps)) = scale {
+        let open = tuning[c.string as usize];
+        let pc = (open + c.fret) % 12;
+        let rel = (pc + 12 - root) % 12;
+        if !steps.contains(&rel) {
+            cost += 2.0;
+        }
     }
     cost
 }
@@ -372,6 +529,50 @@ mod tests {
     }
 
     #[test]
+    fn scale_phrase_stays_in_one_box() {
+        let notes = [
+            NoteEvent {
+                t_on_s: 0.0,
+                dur_s: 0.2,
+                midi: 40,
+                conf: 1.0,
+            },
+            NoteEvent {
+                t_on_s: 0.2,
+                dur_s: 0.2,
+                midi: 43,
+                conf: 1.0,
+            },
+            NoteEvent {
+                t_on_s: 0.4,
+                dur_s: 0.2,
+                midi: 45,
+                conf: 1.0,
+            },
+            NoteEvent {
+                t_on_s: 0.6,
+                dur_s: 0.2,
+                midi: 47,
+                conf: 1.0,
+            },
+            NoteEvent {
+                t_on_s: 0.8,
+                dur_s: 0.2,
+                midi: 50,
+                conf: 1.0,
+            },
+        ];
+        let tabbed = finger(&notes);
+        let frets: Vec<u8> = tabbed
+            .iter()
+            .filter_map(|n| n.pos.map(|p| p.fret))
+            .collect();
+        let lo = *frets.iter().min().unwrap();
+        let hi = *frets.iter().max().unwrap();
+        assert!(hi - lo <= 5, "span {}", hi - lo);
+    }
+
+    #[test]
     fn a4_has_two_guitar_positions() {
         let pos = guitar_positions(69);
         assert!(pos.len() >= 2);
@@ -420,5 +621,29 @@ mod tests {
         assert!(html.contains("\"dur_s\":"));
         assert!(html.contains("src=\"clip.wav\""));
         assert!(html.contains("id=\"dev-panel\""));
+        assert!(html.contains("id=\"staff-window\""));
+        assert!(html.contains("staff-line"));
+        assert!(html.contains("\"midi\":"));
+    }
+
+    #[test]
+    fn stage_page_wraps_tab_lines() {
+        let notes: Vec<NoteEvent> = (0..10)
+            .map(|i| NoteEvent {
+                t_on_s: i as f32 * 0.25,
+                dur_s: 0.2,
+                midi: 64,
+                conf: 1.0,
+            })
+            .collect();
+        let tabbed = finger(&notes);
+        let html = render_stage_page(
+            "e|--0--|",
+            &tabbed,
+            "120 BPM  4/4",
+            "E minor pentatonic",
+            "clip.wav",
+        );
+        assert!(html.matches("staff-line").count() >= 2);
     }
 }

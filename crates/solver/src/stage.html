@@ -18,7 +18,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--void); color: var(--bone); }
 body { font-family: Barlow, "Segoe UI", sans-serif; min-height: 100vh; color-scheme: dark; padding-bottom: 92px; }
-.monitor { width: min(1120px, 100%); margin: 0 auto; padding: 12px 16px 20px; }
+.monitor { width: min(720px, 100%); margin: 0 auto; padding: 10px 12px 16px; }
+.stage-top { position: sticky; top: 0; z-index: 6; background: var(--void); padding-bottom: 6px; }
 .rail { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .brand { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 18px; }
 .status, .scale-line, .hint, .when, .hz, .conf, .time { color: var(--mute); }
@@ -31,17 +32,19 @@ button.ctrl[aria-pressed="true"], .tune button[aria-pressed="true"], .player but
   background: var(--amber); color: var(--amber-ink); border-color: var(--amber);
 }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.readout { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; align-items: end; padding: 10px 0 8px; }
-.now-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 36px; line-height: 0.9; color: var(--amber-hot); }
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: end; padding: 8px 0 6px; }
+.now-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 32px; line-height: 0.9; color: var(--amber-hot); }
 .now-pos { margin: 2px 0 0; font-size: 13px; }
-.now-sub, .scale-line, .hint { margin: 2px 0 0; font-size: 12px; }
+.now-sub { display: none; }
+.scale-line, .hint { margin: 2px 0 0; font-size: 12px; }
 .board { background: var(--face); padding: 6px 6px 2px; }
-.neck { display: block; width: 100%; height: auto; max-height: 168px; }
+.neck { display: block; width: 100%; height: auto; max-height: 132px; }
 .neck .string.is-now { stroke: #fff8ea; }
 .staff-block { padding-top: 10px; }
 .block-label { margin: 0 0 6px; font-size: 12px; color: var(--mute); }
-.staff-window { overflow-x: auto; position: relative; }
-.staff { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 16px; line-height: 1; position: relative; }
+.staff-window { overflow: visible; position: relative; }
+.staff { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 15px; line-height: 1; position: relative; }
+.staff-line { position: relative; margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid #24272b; }
 .staff-names, .staff-row { display: grid; grid-template-columns: 1.4em max-content; align-items: center; }
 .staff-names { margin-bottom: 4px; }
 .lane { display: grid; grid-auto-flow: column; position: relative; }
@@ -56,7 +59,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .staff-names .cell { background: transparent; color: var(--mute); font-size: 11px; }
 .staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--amber-hot); }
 .playhead {
-  position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber-hot); pointer-events: none; z-index: 3;
+  position: absolute; top: 0; width: 2px; background: var(--amber-hot); pointer-events: none; z-index: 3;
 }
 .tune { display: none; gap: 6px; flex-wrap: wrap; padding: 8px 0 0; }
 .tune.open { display: flex; }
@@ -80,13 +83,21 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tempo-box { display: flex; align-items: center; gap: 4px; }
 .tempo-box strong { font-family: "Barlow Condensed", Barlow, sans-serif; font-size: 16px; min-width: 4.2em; text-align: center; }
 @media (max-width: 800px) {
-  .player { grid-template-columns: 1fr; }
+  .player { grid-template-columns: 1fr; padding: 8px 10px 10px; }
   .status { margin-left: 0; }
+  .readout { grid-template-columns: 1fr; }
+  body { padding-bottom: 148px; }
+}
+@media (max-width: 420px) {
+  .now-name { font-size: 28px; }
+  .neck { max-height: 112px; }
+  .staff { font-size: 14px; }
 }
 </style>
 </head>
 <body>
 <div class="monitor">
+  <div class="stage-top">
   <header class="rail">
     <p class="brand">SP-Uno</p>
     <button type="button" class="ctrl" id="tune-toggle" aria-pressed="false">Tune</button>
@@ -107,6 +118,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <section class="board" aria-label="Fretboard">
     <div class="neck-scroll" id="neck-scroll">{{FRETBOARD}}</div>
   </section>
+  </div>
   <section class="staff-block" aria-label="Tab">
     <h2 class="block-label">Tab</h2>
     <div class="staff-window" id="staff-window">
@@ -195,6 +207,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   var liveBuf = [];
   var liveCount = 0;
   var PX = 140;
+  var scaleLine = document.querySelector(".scale-line");
+  var lastBoxLo = 0;
   function ctx() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     return audioCtx;
@@ -222,6 +236,20 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var b = notes[i + 1] ? notes[i + 1].t_on_s : a + 0.45;
     return Math.max(40, (b - a) * PX);
   }
+  function lineBreaks() {
+    var width = Math.max(220, (staffWindow && staffWindow.clientWidth) || window.innerWidth) - 28;
+    var lines = [0];
+    var used = 0;
+    notes.forEach(function (n, i) {
+      var w = colWidth(i);
+      if (i > 0 && used + w > width) {
+        lines.push(i);
+        used = 0;
+      }
+      used += w;
+    });
+    return lines;
+  }
   function rebuildStaff() {
     var staff = document.getElementById("staff");
     if (!staff) {
@@ -229,20 +257,28 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       staff = document.getElementById("staff");
     }
     var labels = ["e", "B", "G", "D", "A", "E"];
-    var html = '<div class="staff-names"><span class="sn"></span><div class="lane">';
-    notes.forEach(function (n, i) {
-      html += '<span class="cell" data-col="' + i + '" style="width:' + colWidth(i) + 'px">' + (n.ok ? n.name : "?") + "</span>";
-    });
-    html += "</div></div>";
-    labels.forEach(function (label, row) {
-      html += '<div class="staff-row"><span class="sn">' + label + '</span><div class="lane">';
-      notes.forEach(function (n, i) {
-        var cell = "-";
-        if (!n.ok && row === 0) cell = "?";
-        else if (n.ok && n.string === row + 1) cell = String(n.fret);
-        html += '<span class="cell" data-col="' + i + '" style="width:' + colWidth(i) + 'px">' + cell + "</span>";
-      });
+    var starts = lineBreaks();
+    var html = "";
+    starts.forEach(function (start, li) {
+      var end = starts[li + 1] || notes.length;
+      html += '<div class="staff-line" data-line="' + li + '">';
+      html += '<div class="staff-names"><span class="sn"></span><div class="lane">';
+      for (var i = start; i < end; i++) {
+        html += '<span class="cell" data-col="' + i + '" style="width:' + colWidth(i) + 'px">' + (notes[i].ok ? notes[i].name : "?") + "</span>";
+      }
       html += "</div></div>";
+      labels.forEach(function (label, row) {
+        html += '<div class="staff-row"><span class="sn">' + label + '</span><div class="lane">';
+        for (var j = start; j < end; j++) {
+          var n = notes[j];
+          var cell = "-";
+          if (!n.ok && row === 0) cell = "?";
+          else if (n.ok && n.string === row + 1) cell = String(n.fret);
+          html += '<span class="cell" data-col="' + j + '" style="width:' + colWidth(j) + 'px">' + cell + "</span>";
+        }
+        html += "</div></div>";
+      });
+      html += "</div>";
     });
     staff.innerHTML = html;
     staffWindow.appendChild(playhead);
@@ -256,6 +292,56 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       });
     });
   }
+  var TEMPLATES = [
+    ["major", [0, 2, 4, 5, 7, 9, 11]],
+    ["natural minor", [0, 2, 3, 5, 7, 8, 10]],
+    ["major pentatonic", [0, 2, 4, 7, 9]],
+    ["minor pentatonic", [0, 3, 5, 7, 10]],
+    ["blues", [0, 3, 5, 6, 7, 10]],
+    ["dorian", [0, 2, 3, 5, 7, 9, 10]],
+    ["mixolydian", [0, 2, 4, 5, 7, 9, 10]]
+  ];
+  var PC_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  function scaleAt(t) {
+    var classes = [];
+    var counts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var lowest = 127;
+    notes.forEach(function (n) {
+      if (!n.ok || n.t_on_s > t) return;
+      var pc = n.midi % 12;
+      if (classes.indexOf(pc) < 0) classes.push(pc);
+      counts[pc] += 1;
+      if (n.midi < lowest) lowest = n.midi;
+    });
+    if (classes.length < 3) return { name: "incomplete", root: 0, steps: [] };
+    var tonic = 0;
+    var bestN = 0;
+    counts.forEach(function (c, pc) {
+      if (c > bestN) { bestN = c; tonic = pc; }
+    });
+    if (bestN <= 1) tonic = lowest % 12;
+    var best = { name: "unknown", root: 0, steps: [], left: 99, cover: -1, tonic: false };
+    for (var root = 0; root < 12; root++) {
+      TEMPLATES.forEach(function (tpl) {
+        var hit = 0;
+        var left = 0;
+        classes.forEach(function (pc) {
+          var rel = (pc + 12 - root) % 12;
+          if (tpl[1].indexOf(rel) >= 0) hit += 1;
+          else left += 1;
+        });
+        var cover = hit / tpl[1].length;
+        var tonicHit = root === tonic;
+        var better = left < best.left
+          || (left === best.left && cover > best.cover + 0.0001)
+          || (left === best.left && Math.abs(cover - best.cover) <= 0.0001 && tonicHit && !best.tonic);
+        if (better) {
+          best = { name: PC_NAMES[root] + " " + tpl[0], root: root, steps: tpl[1], left: left, cover: cover, tonic: tonicHit };
+        }
+      });
+    }
+    return best;
+  }
   function paintNeck(note) {
     if (!note || !note.ok || !marks) return;
     lastPlaced = notes.indexOf(note);
@@ -263,6 +349,23 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       line.classList.toggle("is-now", Number(line.getAttribute("data-string")) === note.string);
     });
     var html = "";
+    var scale = scaleAt(note.t_on_s);
+    if (note.fret > 0) lastBoxLo = Math.max(0, note.fret - 4);
+    var boxLo = lastBoxLo;
+    var boxHi = boxLo + 4;
+    var opens = [64, 59, 55, 50, 45, 40];
+    if (scale.steps && scale.steps.length) {
+      for (var s = 1; s <= 6; s++) {
+        for (var f = boxLo; f <= boxHi; f++) {
+          var midi = opens[s - 1] + f;
+          var rel = ((midi % 12) + 12 - scale.root) % 12;
+          if (scale.steps.indexOf(rel) < 0) continue;
+          if (s === note.string && f === note.fret) continue;
+          var p = dot(s, f);
+          html += '<rect x="' + (p[0] - 2.2).toFixed(2) + '" y="' + (p[1] - 2.2).toFixed(2) + '" width="4.4" height="4.4" fill="#8a847a"/>';
+        }
+      }
+    }
     (note.alts || []).forEach(function (alt) {
       if (alt[0] === note.string && alt[1] === note.fret) return;
       var p = dot(alt[0], alt[1]);
@@ -271,6 +374,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var c = dot(note.string, note.fret);
     html += square(c[0], c[1], 14, true);
     marks.innerHTML = html;
+    if (scaleLine) scaleLine.textContent = scale.name;
   }
   function show(index) {
     current = index;
@@ -302,24 +406,36 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     }
     return last;
   }
-  function playheadLeft(t) {
-    if (!notes.length) return 28;
+  function playheadPos(t) {
+    if (!notes.length) return { x: 28, y: 0, h: 120, line: null };
     var i = noteAt(t);
     if (i < 0) i = 0;
     var cell = document.querySelector('.staff-names .cell[data-col="' + i + '"]');
-    if (!cell) return 28;
+    if (!cell) return { x: 28, y: 0, h: 120, line: null };
+    var line = cell.closest(".staff-line");
     var nextT = notes[i + 1] ? notes[i + 1].t_on_s : notes[i].t_on_s + 0.45;
     var span = Math.max(0.05, nextT - notes[i].t_on_s);
     var frac = Math.max(0, Math.min(1, (t - notes[i].t_on_s) / span));
-    return cell.offsetLeft + frac * cell.offsetWidth;
+    var win = staffWindow.getBoundingClientRect();
+    var box = cell.getBoundingClientRect();
+    var x = box.left - win.left + frac * box.width;
+    var y = 0;
+    var h = 120;
+    if (line) {
+      var lineBox = line.getBoundingClientRect();
+      y = lineBox.top - win.top;
+      h = lineBox.height;
+    }
+    return { x: x, y: y, h: h, line: line };
   }
-  function followHead(x) {
-    if (!follow || !staffWindow) return;
-    var view = staffWindow.clientWidth;
-    var left = staffWindow.scrollLeft;
-    var edge = view * 0.15;
-    if (x > left + view - edge) staffWindow.scrollLeft = x - view + edge;
-    else if (x < left + edge) staffWindow.scrollLeft = Math.max(0, x - edge);
+  function followHead(pos) {
+    if (!follow || !pos.line) return;
+    var top = pos.line.getBoundingClientRect().top;
+    var sticky = document.querySelector(".stage-top");
+    var floor = sticky ? sticky.getBoundingClientRect().bottom + 8 : 72;
+    if (top < floor || top > window.innerHeight - 180) {
+      pos.line.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
   }
   function duration() {
     if (liveOn && notes.length) return notes[notes.length - 1].t_on_s + 0.45;
@@ -342,10 +458,13 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var idx = noteAt(t);
     if (idx < 0 && audio.paused && t < 0.05) idx = notes.findIndex(function (n) { return n.ok; });
     if (idx !== current) show(idx);
-    var x = playheadLeft(t);
+    if (scaleLine) scaleLine.textContent = scaleAt(t).name;
+    var pos = playheadPos(t);
     playhead.hidden = false;
-    playhead.style.left = x + "px";
-    followHead(x);
+    playhead.style.left = pos.x + "px";
+    playhead.style.top = pos.y + "px";
+    playhead.style.height = pos.h + "px";
+    followHead(pos);
     if ((!audio.paused && !liveOn) || liveOn) requestAnimationFrame(tick);
   }
   function setBpm(next) {
@@ -509,8 +628,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   liveBtn.addEventListener("click", function () {
     if (liveOn) stopLive(); else startLive();
   });
-  staffWindow.addEventListener("wheel", function () { follow = false; });
-  staffWindow.addEventListener("pointerdown", function () { follow = false; });
+  window.addEventListener("wheel", function () { follow = false; });
+  window.addEventListener("touchmove", function () { follow = false; });
+  window.addEventListener("resize", function () { rebuildStaff(); tick(); });
   audio.addEventListener("ended", function () { playBtn.textContent = "Play"; tick(); });
   audio.addEventListener("loadedmetadata", tick);
   document.getElementById("tempo-down").addEventListener("click", function () { setBpm(bpm - 1); });

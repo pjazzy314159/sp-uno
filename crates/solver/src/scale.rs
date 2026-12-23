@@ -61,9 +61,30 @@ pub fn advise_scale(notes: &[NoteEvent], tabbed: &[TabNote]) -> ScaleAdvice {
     let names = [
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
     ];
+    let mut counts = [0usize; 12];
+    let mut lowest = 127u8;
+    for note in notes {
+        counts[(note.midi % 12) as usize] += 1;
+        lowest = lowest.min(note.midi);
+    }
+    let mut tonic_pref = 0u8;
+    let mut tonic_count = 0usize;
+    for (pc, n) in counts.iter().enumerate() {
+        if *n > tonic_count {
+            tonic_count = *n;
+            tonic_pref = pc as u8;
+        }
+    }
+    if tonic_count <= 1 {
+        tonic_pref = lowest % 12;
+    }
+
     let mut best_name = String::from("unknown");
     let mut best_score = -1.0f32;
     let mut best_left = Vec::new();
+    let mut best_left_n = usize::MAX;
+    let mut best_cover = -1.0f32;
+    let mut best_tonic = false;
     for root in 0..12u8 {
         for (label, steps) in templates {
             let mut hit = 0usize;
@@ -80,8 +101,20 @@ pub fn advise_scale(notes: &[NoteEvent], tabbed: &[TabNote]) -> ScaleAdvice {
                 }
             }
             let score = hit as f32 / count as f32;
-            if score > best_score {
+            let cover = hit as f32 / steps.len() as f32;
+            let left_n = leftover.len();
+            let tonic_hit = root == tonic_pref;
+            let better = left_n < best_left_n
+                || (left_n == best_left_n && cover > best_cover + 1e-4)
+                || (left_n == best_left_n
+                    && (cover - best_cover).abs() <= 1e-4
+                    && tonic_hit
+                    && !best_tonic);
+            if better {
                 best_score = score;
+                best_cover = cover;
+                best_left_n = left_n;
+                best_tonic = tonic_hit;
                 best_name = format!("{} {}", names[root as usize], label);
                 best_left = leftover;
             }
@@ -95,6 +128,29 @@ pub fn advise_scale(notes: &[NoteEvent], tabbed: &[TabNote]) -> ScaleAdvice {
         hand_span,
         positions,
     }
+}
+
+pub fn scale_steps(name: &str) -> Option<(u8, &'static [u8])> {
+    let names = [
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+    ];
+    let templates: &[(&str, &[u8])] = &[
+        ("major pentatonic", &[0, 2, 4, 7, 9]),
+        ("minor pentatonic", &[0, 3, 5, 7, 10]),
+        ("natural minor", &[0, 2, 3, 5, 7, 8, 10]),
+        ("mixolydian", &[0, 2, 4, 5, 7, 9, 10]),
+        ("dorian", &[0, 2, 3, 5, 7, 9, 10]),
+        ("blues", &[0, 3, 5, 6, 7, 10]),
+        ("major", &[0, 2, 4, 5, 7, 9, 11]),
+    ];
+    for (label, steps) in templates {
+        if let Some(root_name) = name.strip_suffix(label).map(str::trim) {
+            if let Some(root) = names.iter().position(|n| *n == root_name) {
+                return Some((root as u8, *steps));
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -125,5 +181,13 @@ mod tests {
         let advice = advise_scale(&notes, &[]);
         assert!(!advice.complete);
         assert_eq!(advice.name, "incomplete");
+    }
+
+    #[test]
+    fn e_minor_pentatonic_beats_c_major() {
+        let notes = [note(40), note(43), note(45), note(47), note(50)];
+        let advice = advise_scale(&notes, &[]);
+        assert_eq!(advice.name, "E minor pentatonic");
+        assert!(advice.leftover.is_empty());
     }
 }

@@ -114,36 +114,47 @@ fn staff_html(notes: &[TabNote], ascii: &str) -> String {
         return format!("<pre class=\"tab\">{}</pre>", escape_html(ascii));
     }
     let labels = ["e", "B", "G", "D", "A", "E"];
-    let mut out = String::from("<div class=\"staff\" id=\"staff\"><div class=\"staff-names\"><span class=\"sn\"></span><div class=\"lane\">");
-    for (i, note) in notes.iter().enumerate() {
-        let name = if playable(note) {
-            midi_name(note.event.midi)
-        } else {
-            "?".to_string()
-        };
-        out.push_str(&format!(
-            "<span class=\"cell\" data-col=\"{i}\">{}</span>",
-            escape_html(&name)
-        ));
-    }
-    out.push_str("</div></div>");
-    for (row, label) in labels.iter().enumerate() {
-        out.push_str(&format!(
-            "<div class=\"staff-row\"><span class=\"sn\">{label}</span><div class=\"lane\">"
-        ));
-        for (i, note) in notes.iter().enumerate() {
-            let cell = match note.pos {
-                Some(pos) if playable(note) && (5 - pos.string) as usize == row => {
-                    pos.fret.to_string()
-                }
-                Some(_) | None if !playable(note) && row == 0 => "?".to_string(),
-                _ => "-".to_string(),
+    let cols = 8usize;
+    let mut out = String::from("<div class=\"staff\" id=\"staff\">");
+    let mut start = 0usize;
+    let mut line = 0usize;
+    while start < notes.len() {
+        let end = (start + cols).min(notes.len());
+        out.push_str(&format!("<div class=\"staff-line\" data-line=\"{line}\">"));
+        out.push_str("<div class=\"staff-names\"><span class=\"sn\"></span><div class=\"lane\">");
+        for (i, note) in notes.iter().enumerate().take(end).skip(start) {
+            let name = if playable(note) {
+                midi_name(note.event.midi)
+            } else {
+                "?".to_string()
             };
             out.push_str(&format!(
-                "<span class=\"cell\" data-col=\"{i}\">{cell}</span>"
+                "<span class=\"cell\" data-col=\"{i}\">{}</span>",
+                escape_html(&name)
             ));
         }
         out.push_str("</div></div>");
+        for (row, label) in labels.iter().enumerate() {
+            out.push_str(&format!(
+                "<div class=\"staff-row\"><span class=\"sn\">{label}</span><div class=\"lane\">"
+            ));
+            for (i, note) in notes.iter().enumerate().take(end).skip(start) {
+                let cell = match note.pos {
+                    Some(pos) if playable(note) && (5 - pos.string) as usize == row => {
+                        pos.fret.to_string()
+                    }
+                    Some(_) | None if !playable(note) && row == 0 => "?".to_string(),
+                    _ => "-".to_string(),
+                };
+                out.push_str(&format!(
+                    "<span class=\"cell\" data-col=\"{i}\">{cell}</span>"
+                ));
+            }
+            out.push_str("</div></div>");
+        }
+        out.push_str("</div>");
+        start = end;
+        line += 1;
     }
     out.push_str("</div>");
     out
@@ -198,8 +209,9 @@ fn note_json(notes: &[TabNote]) -> String {
             .collect::<Vec<_>>()
             .join(",");
         out.push_str(&format!(
-            "{{\"name\":\"{}\",\"string\":{},\"fret\":{},\"ok\":{},\"hz\":\"{:.2}\",\"when\":\"{:.2}s\",\"conf\":\"{:.2}\",\"t_on_s\":{:.3},\"dur_s\":{:.3},\"alts\":[{}]}}",
+            "{{\"name\":\"{}\",\"midi\":{},\"string\":{},\"fret\":{},\"ok\":{},\"hz\":\"{:.2}\",\"when\":\"{:.2}s\",\"conf\":\"{:.2}\",\"t_on_s\":{:.3},\"dur_s\":{:.3},\"alts\":[{}]}}",
             name,
+            note.event.midi,
             string,
             fret,
             playable(note),
