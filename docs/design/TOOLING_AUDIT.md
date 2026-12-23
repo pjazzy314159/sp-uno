@@ -29,7 +29,7 @@ The React shell in `web/` is empty of product screens. Future React work must fo
 | Image generation | Available, restricted | Cursor `GenerateImage` tool is present. Rules allow it only when the user explicitly asks for an image. | Cursor `GenerateImage` | Session auth | Limited. Use for requested assets, not as a substitute for layout. |
 | Image search | Partial | Cursor `WebSearch` works. No dedicated image-search tool is installed. | Cursor `WebSearch` | No | Yes for reference research. Not a pixel source. |
 | Design-to-code | Unavailable | No Figma, v0, or Anima integration is configured. | None | n/a | No. Implement from `style.md` and shadcn. |
-| axe / Lighthouse / pa11y | Unavailable | `Get-Command axe`, `lighthouse`, and `pa11y` found nothing. | None | n/a | Not installed. Keyboard, focus, and contrast checks live in the visual QA script. |
+| axe / Lighthouse / pa11y | Unavailable | `Get-Command axe`, `lighthouse`, and `pa11y` found nothing. | None | n/a | Not installed. The visual QA script automates overflow, body contrast, control size, keyboard, focus, console errors, and configured interactions. Element-level contrast stays manual. |
 | context7 MCP | Unavailable | Namespace status `error` during tool discovery. | None until the server is fixed | May need auth | Docs lookup only. Not required for UI QA. |
 | ui-ux-pro-max skill | Available | `python .cursor/skills/ui-ux-pro-max/scripts/search.py` ran. Query `music practice tab player` returned 0 UX hits. | Read `.cursor/skills/ui-ux-pro-max/SKILL.md`, then run `search.py` | No | Partial. Useful for general UX, weak on music-practice patterns. |
 | impeccable skill | Available | `.cursor/skills/impeccable/scripts/impeccable.cmd --help` printed the command list. | `impeccable.cmd context`, `detect`, and related verbs | Optional account for some commands | Yes for critique. Still requires browser screenshots. |
@@ -52,12 +52,12 @@ Use this set. Do not add duplicates.
 
 ## Visual QA run on 2026-12-23
 
-Evidence stayed in `web/.visual-qa/` and was not committed.
+Evidence stayed in `web/.visual-qa/` and was not committed. Baseline screenshots were taken before keyboard or click actions.
 
 | Target | URL | Result |
 |---|---|---|
-| React shell | `http://127.0.0.1:5174/` | Four viewports captured. No overflow. Page is an empty white shell, so this is toolchain proof, not product UI. |
-| Current stage HTML | `http://127.0.0.1:8765/sp-uno-tab.html` | Four viewports captured. Play changed to Pause. Tab order reached Tune, Developer, Play, and Seek with a 2px focus outline. No horizontal overflow. |
+| React shell | `http://127.0.0.1:5174/` | Four viewports captured. No overflow. Configured Play and Developer controls were skipped because they are absent. Page is an empty white shell, so this is toolchain proof, not product UI. |
+| Current stage HTML | `http://127.0.0.1:8765/sp-uno-tab.html` | Four baseline viewports captured with Play still labeled Play. After reload, Play reached Pause and Developer reached `aria-pressed=true` at every viewport. Tab reached Tune. No horizontal overflow. |
 
 Stage HTML warnings, left unchanged in this pass:
 

@@ -18,4 +18,4 @@ npm run lint
 npm run visual-qa -- --url http://127.0.0.1:5173/ --name web-shell
 ```
 
-`npm run build` typechecks, then writes `dist/`. Visual QA writes screenshots and `report.json` under `.visual-qa/`. Those files stay local.
+`npm run build` typechecks, then writes `dist/`. Visual QA writes baseline screenshots and `report.json` under `.visual-qa/`. Those files stay local. Interactions run only for controls listed in `visual-qa.config.json`, after the baseline capture.

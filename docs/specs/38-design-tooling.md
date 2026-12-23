@@ -55,7 +55,8 @@ flowchart LR
 
 - [x] Tool audit records availability from real commands or MCP calls.
 - [x] `web/` visual QA script captures the four viewports.
-- [x] Checks cover overflow, spacing notes, type, alignment, contrast, keyboard, focus, and controls.
+- [x] Automated checks cover overflow, body contrast, control dimensions, keyboard, focus, console errors, and configured interactions.
+- [x] Spacing, alignment, visual hierarchy, and element-level contrast stay manual review.
 - [x] Screenshots stay local and gitignored.
 - [x] From `web/`: `npm run lint` and `npm run build`.
 

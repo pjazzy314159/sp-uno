@@ -6,6 +6,20 @@ import { chromium } from "playwright"
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 const webDir = path.resolve(rootDir, "..")
 
+const COVERAGE = {
+  automated: [
+    "horizontal-overflow",
+    "body-contrast",
+    "control-dimensions",
+    "keyboard-reachability",
+    "focus-indicators",
+    "console-errors",
+    "configured-interactions",
+  ],
+  collectedMetrics: ["typography", "element-dimensions", "element-positions"],
+  manualReview: ["spacing", "alignment", "visual-hierarchy", "element-level-contrast"],
+}
+
 function argValue(flag, fallback) {
   const index = process.argv.indexOf(flag)
   if (index === -1 || index === process.argv.length - 1) {
@@ -46,8 +60,25 @@ async function loadConfig() {
   return JSON.parse(raw)
 }
 
-async function inspectPage(page, config) {
-  return page.evaluate((limits) => {
+async function openPage(browser, viewport, url) {
+  const page = await browser.newPage({
+    viewport: { width: viewport.width, height: viewport.height },
+    reducedMotion: "reduce",
+  })
+  const consoleErrors = []
+  page.on("pageerror", (error) => consoleErrors.push(String(error)))
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors.push(message.text())
+    }
+  })
+  await page.goto(url, { waitUntil: "networkidle" })
+  await page.evaluate(() => document.fonts.ready)
+  return { page, consoleErrors }
+}
+
+async function inspectPage(page) {
+  return page.evaluate(() => {
     const toRgb = (color) => {
       const canvas = document.createElement("canvas")
       canvas.width = 1
@@ -112,9 +143,8 @@ async function inspectPage(page, config) {
       textNodes,
       controls,
       headings,
-      limits,
     }
-  }, config.contrast)
+  })
 }
 
 async function collectFocus(page, maxTabStops) {
@@ -174,28 +204,24 @@ function gradeViewport(name, inspection, focusStops, config) {
     if (ratio < config.contrast.bodyMin) {
       findings.push({
         severity: "fail",
-        check: "contrast",
+        check: "body-contrast",
         detail: `${name} body contrast is ${ratio.toFixed(2)}`,
       })
     }
+  } else {
+    findings.push({
+      severity: "fail",
+      check: "body-contrast",
+      detail: `${name} body contrast could not be measured`,
+    })
   }
 
-  if (inspection.headings.length >= 2) {
-    const sizes = inspection.headings.map((heading) => heading.size)
-    if (sizes[0] < sizes[sizes.length - 1]) {
-      findings.push({
-        severity: "warn",
-        check: "typography-hierarchy",
-        detail: `${name} first heading is smaller than a later heading`,
-      })
-    }
-  }
-
+  const minSize = config.minControlSize ?? 32
   for (const control of inspection.controls) {
-    if (control.width > 0 && control.height > 0 && (control.width < 32 || control.height < 32)) {
+    if (control.width > 0 && control.height > 0 && (control.width < minSize || control.height < minSize)) {
       findings.push({
         severity: "warn",
-        check: "control-size",
+        check: "control-dimensions",
         detail: `${name} control ${control.id || control.name || control.tag} is ${control.width}x${control.height}`,
       })
     }
@@ -204,7 +230,7 @@ function gradeViewport(name, inspection, focusStops, config) {
   if (inspection.controls.length > 0 && focusStops.length === 0) {
     findings.push({
       severity: "fail",
-      check: "keyboard-navigation",
+      check: "keyboard-reachability",
       detail: `${name} has controls but Tab reached none`,
     })
   }
@@ -215,7 +241,7 @@ function gradeViewport(name, inspection, focusStops, config) {
     if (!hasOutline && !hasShadow) {
       findings.push({
         severity: "warn",
-        check: "focus-state",
+        check: "focus-indicators",
         detail: `${name} focused ${stop.id || stop.name || stop.tag} has no outline or shadow`,
       })
     }
@@ -224,22 +250,97 @@ function gradeViewport(name, inspection, focusStops, config) {
   return findings
 }
 
-async function exerciseControls(page) {
-  const play = page.locator("#play")
-  if (await play.count()) {
-    const before = await play.textContent()
-    await play.click()
-    const after = await play.textContent()
-    return { control: "play", before, after, changed: before !== after }
+async function readControlState(page, selector) {
+  const locator = page.locator(selector)
+  if ((await locator.count()) === 0) {
+    return null
   }
-
-  const button = page.locator("button").first()
-  if (await button.count()) {
-    await button.click()
-    return { control: "first-button", changed: true }
+  return {
+    text: ((await locator.textContent()) || "").trim(),
+    ariaPressed: await locator.getAttribute("aria-pressed"),
   }
+}
 
-  return { control: null, changed: false }
+async function waitForExpectedState(page, interaction) {
+  const timeout = interaction.timeoutMs ?? 3000
+  const expect = interaction.expect
+  await page.waitForFunction(
+    ({ selector, text, attribute }) => {
+      const node = document.querySelector(selector)
+      if (!node) {
+        return false
+      }
+      if (text && (node.textContent || "").trim() !== text) {
+        return false
+      }
+      if (attribute && node.getAttribute(attribute.name) !== attribute.value) {
+        return false
+      }
+      return true
+    },
+    {
+      selector: expect.selector,
+      text: expect.text ?? null,
+      attribute: expect.attribute ?? null,
+    },
+    { timeout },
+  )
+}
+
+async function runConfiguredInteractions(browser, viewport, url, interactions) {
+  const results = []
+  for (const interaction of interactions) {
+    const { page } = await openPage(browser, viewport, url)
+    try {
+      const target = page.locator(interaction.selector)
+      if ((await target.count()) === 0) {
+        results.push({
+          id: interaction.id,
+          selector: interaction.selector,
+          skipped: true,
+          passed: true,
+          reason: "configured control is not on this page",
+        })
+        continue
+      }
+
+      const before = await readControlState(page, interaction.expect.selector)
+      if (interaction.action !== "click") {
+        results.push({
+          id: interaction.id,
+          selector: interaction.selector,
+          skipped: false,
+          passed: false,
+          reason: `unsupported action ${interaction.action}`,
+        })
+        continue
+      }
+
+      await target.click()
+      let passed = false
+      let reason = null
+      try {
+        await waitForExpectedState(page, interaction)
+        passed = true
+      } catch (error) {
+        reason = String(error)
+      }
+      const after = await readControlState(page, interaction.expect.selector)
+      results.push({
+        id: interaction.id,
+        selector: interaction.selector,
+        skipped: false,
+        passed,
+        before,
+        after,
+        expected: interaction.expect,
+        reason,
+      })
+    } finally {
+      await page.close()
+    }
+  }
+  return results
 }
 
 async function main() {
@@ -255,35 +356,43 @@ async function main() {
     url,
     label,
     startedAt: new Date().toISOString(),
+    coverage: COVERAGE,
     viewports: [],
     findings: [],
   }
 
   try {
     for (const viewport of config.viewports) {
-      const page = await browser.newPage({ viewport })
-      const consoleErrors = []
-      page.on("pageerror", (error) => consoleErrors.push(String(error)))
-      page.on("console", (message) => {
-        if (message.type() === "error") {
-          consoleErrors.push(message.text())
-        }
-      })
-
-      await page.goto(url, { waitUntil: "networkidle" })
-      const inspection = await inspectPage(page, config)
-      const focusStops = await collectFocus(page, config.maxTabStops)
-      const interaction = await exerciseControls(page)
+      const { page, consoleErrors } = await openPage(browser, viewport, url)
       const screenshot = path.join(outDir, `${viewport.name}.png`)
       await page.screenshot({ path: screenshot, fullPage: true })
+      const inspection = await inspectPage(page)
+      const focusStops = await collectFocus(page, config.maxTabStops)
+      await page.close()
+
+      const interactions = await runConfiguredInteractions(
+        browser,
+        viewport,
+        url,
+        config.interactions ?? [],
+      )
 
       const findings = gradeViewport(viewport.name, inspection, focusStops, config)
       if (consoleErrors.length > 0) {
         findings.push({
           severity: "fail",
-          check: "console",
+          check: "console-errors",
           detail: `${viewport.name} console errors: ${consoleErrors.join(" | ")}`,
         })
+      }
+      for (const interaction of interactions) {
+        if (!interaction.skipped && !interaction.passed) {
+          findings.push({
+            severity: "fail",
+            check: "configured-interactions",
+            detail: `${viewport.name} ${interaction.id} did not reach the expected state`,
+          })
+        }
       }
 
       report.viewports.push({
@@ -291,11 +400,10 @@ async function main() {
         screenshot: path.relative(webDir, screenshot).replaceAll("\\", "/"),
         inspection,
         focusStops,
-        interaction,
+        interactions,
         consoleErrors,
       })
       report.findings.push(...findings)
-      await page.close()
     }
   } finally {
     await browser.close()

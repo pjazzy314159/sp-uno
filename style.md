@@ -85,7 +85,7 @@ A green build is not a visual pass. From `web/`, run:
 npm run visual-qa -- --url http://127.0.0.1:5173/ --name web-shell
 ```
 
-Inspect 1440x900, 1280x800, 768x1024, and 390x844. Check overflow, spacing, type, alignment, contrast, keyboard, focus, and controls. Keep screenshots in `web/.visual-qa/`. Do not commit them.
+Inspect 1440x900, 1280x800, 768x1024, and 390x844. Automated checks cover overflow, body contrast, control size, keyboard, focus, console errors, and configured interactions. Spacing, alignment, visual hierarchy, and element-level contrast stay manual review of the baseline screenshots. Keep screenshots in `web/.visual-qa/`. Do not commit them.
 
 ## Motion
 
