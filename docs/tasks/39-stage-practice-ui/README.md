@@ -1,6 +1,6 @@
 # Epic 39 tasks
 
-Visual direction approved on 2026-12-24. Transport follows the tablature in normal document flow.
+Visual direction approved on 2026-12-24. Transport follows the tablature in normal document flow. Visual polish keeps that layout.
 
 | ID | File | Status | Commit | Verification |
 |---|---|---|---|---|
@@ -17,12 +17,12 @@ Visual direction approved on 2026-12-24. Transport follows the tablature in norm
 | 39-11 | [39-11-developer.md](39-11-developer.md) | done | d2bda8e | visual QA stage-developer, Developer pressed |
 | 39-12 | [39-12-responsive-a11y.md](39-12-responsive-a11y.md) | done | 01e0cb1 | visual QA stage-a11y, 0 findings |
 | 39-13 | [39-13-regression.md](39-13-regression.md) | done | 937d92a | cargo gates, stage HTML fallback, React QA |
-| 39-14 | [39-14-polish-spec.md](39-14-polish-spec.md) | done | | polish spec and task plan |
-| 39-15 | [39-15-visual-system.md](39-15-visual-system.md) | done | | visual system |
-| 39-16 | [39-16-header-settings.md](39-16-header-settings.md) | done |  | header and settings |
-| 39-17 | [39-17-tab-staff.md](39-17-tab-staff.md) | done | | tablature staff |
-| 39-18 | [39-18-fretboard-clarity.md](39-18-fretboard-clarity.md) | done | | fretboard clarity |
-| 39-19 | [39-19-scale-panel.md](39-19-scale-panel.md) | done | | scale states |
-| 39-20 | [39-20-transport-groups.md](39-20-transport-groups.md) | done | | transport groups |
-| 39-21 | [39-21-polish-responsive.md](39-21-polish-responsive.md) | done | | four-viewport review |
-| 39-22 | [39-22-polish-docs.md](39-22-polish-docs.md) | pending | | docs, regression, PR update |
+| 39-14 | [39-14-polish-spec.md](39-14-polish-spec.md) | done | 544f956 | polish spec and task plan |
+| 39-15 | [39-15-visual-system.md](39-15-visual-system.md) | done | 78d7df5 | visual QA stage-polish-system, 0 findings |
+| 39-16 | [39-16-header-settings.md](39-16-header-settings.md) | done | 7dd170a | visual QA stage-polish-header, 0 findings |
+| 39-17 | [39-17-tab-staff.md](39-17-tab-staff.md) | done | ef4826b, cac5879 | visual QA stage-polish-tab, eight-column measure |
+| 39-18 | [39-18-fretboard-clarity.md](39-18-fretboard-clarity.md) | done | fffad9d | visual QA stage-polish-fretboard, 0 findings |
+| 39-19 | [39-19-scale-panel.md](39-19-scale-panel.md) | done | 0240bda | visual QA stage-polish-scale, 0 findings |
+| 39-20 | [39-20-transport-groups.md](39-20-transport-groups.md) | done | 26bcdec | visual QA stage-polish-transport, Play to Pause |
+| 39-21 | [39-21-polish-responsive.md](39-21-polish-responsive.md) | done | a9d2dcb | four-viewport screenshot review |
+| 39-22 | [39-22-polish-docs.md](39-22-polish-docs.md) | done | ca165c9 | docs, cargo gates, HTML fallback, PR update |

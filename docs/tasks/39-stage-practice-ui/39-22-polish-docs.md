@@ -1,6 +1,6 @@
 # Task 39-22 — Polish docs, regression, and PR update
 
-**Status:** pending
+**Status:** done
 **Depends on:** 39-21
 **Spec:** `docs/specs/39-stage-practice-polish.md`
 
@@ -33,3 +33,12 @@ cargo test --workspace
 ```
 
 From `web/`, rerun lint, typecheck, test, build, and visual QA.
+
+## Done
+
+- Docs describe continuous tab staff, scrolling neck, honest scale states, grouped transport, and remaining mock limits.
+- `cargo fmt --check`, `clippy -D warnings`, and `cargo test --workspace` passed.
+- `crates/solver/src/stage.html` blob matches `origin/main`.
+- `sp-uno stage tests/fixtures/u1/clip2_phrase.wav` still writes Play, seek, loop, and Developer.
+- React visual QA at four viewports: 0 findings. Manual screenshot review covered pending scale, named scale, Tuner, Developer, and mobile neck scroll.
+- Remaining limits: mock session, mock clock, inferred strings, no rhythmic stems, React is not the CLI default.

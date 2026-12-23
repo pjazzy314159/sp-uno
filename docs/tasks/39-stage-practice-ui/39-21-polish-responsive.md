@@ -34,3 +34,11 @@ npm run visual-qa -- --url http://127.0.0.1:5174/ --name stage-polish-responsive
 ```
 
 Inspect all four screenshots and record remaining limitations.
+
+## Done
+
+- Desktop 1440x900, laptop 1280x800, tablet 768x1024, and mobile 390x844 keep transport static and below the tab.
+- Mobile neck stays 880px wide and scrolls inside the diagram. The page does not overflow.
+- Tab type stays 16px. Wrapped lines keep the eight-column measure.
+- Manual review also covered the named scale, Tuner, Developer, and a scrolled mobile neck.
+- Remaining limits: mock data, mock clock, and no invented rhythm marks.

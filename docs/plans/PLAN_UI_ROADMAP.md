@@ -1,7 +1,7 @@
 # PLAN_UI_ROADMAP
 
 **Date:** 2026-12-24
-**Status:** Epic 39 production Stage Practice UI. React is not the default `sp-uno stage` output.
+**Status:** Epic 39 production Stage Practice UI, visually polished. React is not the default `sp-uno stage` output.
 **Language:** English
 
 This plan upgrades `PLAN_WEB_UI.md`. It does not replace `PLAN_STAGE_UI.md`. The current `sp-uno stage` HTML remains the product page until a later migration is approved.
@@ -35,8 +35,9 @@ The host UI is a musician practice surface:
 3. Port the current stage jobs one section at a time: readout, scale, neck, tab, transport.
 4. Keep Developer Mode for notes, Hz, confidence, and ASCII tab.
 5. Recheck the four viewports after each section.
-6. Leave UNO Q live jack capture until the host screen is accepted.
-7. Leave React-to-engine wiring for a later integration task.
+6. Polish the practice surface: continuous tab staff, readable scrolling neck, honest scale states, grouped transport.
+7. Leave UNO Q live jack capture until the host screen is accepted.
+8. Leave React-to-engine wiring for a later integration task.
 
 ## Out of this roadmap start
 
