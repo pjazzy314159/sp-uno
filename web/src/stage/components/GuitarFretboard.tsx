@@ -71,7 +71,7 @@ export function GuitarFretboard({
     <section className="mt-4 overflow-x-auto rounded-lg border border-border p-3" aria-label="Fretboard">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-auto w-full"
+        className="h-auto min-h-32 w-full"
         role="img"
         aria-label="Graphic guitar fretboard, high E at the top unless mirrored"
       >

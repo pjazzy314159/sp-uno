@@ -30,7 +30,7 @@ export function PracticeSettings({
         <select
           id="tuning"
           aria-label="Tuning"
-          className="min-h-9 rounded-lg border border-border bg-background px-2"
+          className="min-h-9 min-w-28 rounded-lg border border-border bg-background px-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           value={tuningId}
           onChange={(event) => onTuning(event.target.value as TuningId)}
         >
@@ -44,7 +44,7 @@ export function PracticeSettings({
         <select
           id="capo"
           aria-label="Capo"
-          className="min-h-9 rounded-lg border border-border bg-background px-2"
+          className="min-h-9 min-w-28 rounded-lg border border-border bg-background px-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           value={String(capo)}
           onChange={(event) => onCapo(Number(event.target.value))}
         >

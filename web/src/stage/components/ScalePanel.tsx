@@ -1,7 +1,7 @@
+import { playTone } from "../audio.ts"
 import { PITCH_CLASS_NAMES } from "../constants.ts"
 import { midiToHz } from "../guitar.ts"
 import { scaleDegree } from "../scale.ts"
-import { playTone } from "../audio.ts"
 import type { ScaleMatch } from "../types.ts"
 
 type ScalePanelProps = {
@@ -26,7 +26,7 @@ export function ScalePanel({ scale, boxLo, boxHi, nextLo }: ScalePanelProps) {
 
   return (
     <section
-      className="rounded-lg border border-border p-3"
+      className="rounded-lg border border-border p-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       aria-label="Scale"
       tabIndex={0}
       onClick={playScale}
