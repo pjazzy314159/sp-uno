@@ -1,6 +1,6 @@
 # Task 39-03 — Design prototype
 
-**Status:** in progress
+**Status:** done, waiting for visual approval
 **Depends on:** 39-02
 **Spec:** `docs/specs/39-stage-practice-ui.md`
 

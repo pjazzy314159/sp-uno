@@ -4,7 +4,7 @@
 |---|---|---|
 | 39-01 | [39-01-discovery.md](39-01-discovery.md) | done |
 | 39-02 | [39-02-master-spec.md](39-02-master-spec.md) | done |
-| 39-03 | [39-03-prototype.md](39-03-prototype.md) | in progress |
+| 39-03 | [39-03-prototype.md](39-03-prototype.md) | done, waiting for visual approval |
 | 39-04 | [39-04-architecture.md](39-04-architecture.md) | blocked on visual approval |
 | 39-05 | [39-05-layout.md](39-05-layout.md) | blocked on visual approval |
 | 39-06 | [39-06-tab.md](39-06-tab.md) | blocked on visual approval |
