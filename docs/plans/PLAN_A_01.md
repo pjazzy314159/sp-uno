@@ -1,7 +1,7 @@
 # PLAN_A_01 — Realtime tab (async) for musicians
-**Version:** 3.7
+**Version:** 3.8
 Language: English (translated from the Vietnamese v3.3 text)
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 **Status:** Product plan. Current algorithm experiment is the host / UNO Q Rust slice in `docs/plans/PLAN_UNO.md`.
 **Scope:** Product A (tab shown while playing, or immediately after) + B (recall the segment just played). C (stem separation) lives only on the roadmap, not in v1.
 
@@ -59,6 +59,13 @@ Language: English (translated from the Vietnamese v3.3 text)
 |---|---|---|---|
 | 30 | Product path was guitar tab only | The same mono engine may also print bass tab and piano note names | User asked for bass and piano after the guitar MVP |
 | 31 | Product direction lived only in the plans | `docs/research/PRODUCT_DIRECTION.md` records the stop rule and the later purchases | Upgrade pass needed a closing direction note |
+
+### 0.5 v3.7 → v3.8
+
+| # | v3.7 | v3.8 | Why |
+|---|---|---|---|
+| 32 | UNO Q file path was not measured | U0 identity and board U1 file-path scores are recorded | The board became visible over ADB on 2026-12-23 |
+| 33 | Board copy path assumed SSH | ADB is the working copy path while SSH stays closed | `wlan0` is down and `sshd` is disabled |
 
 ## 1. Goal and scope
 

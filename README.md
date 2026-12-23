@@ -50,7 +50,7 @@ cargo run --release -p sp-uno-cli -- score path/to/clip.wav path/to/clip.labels.
 
 ## Board
 
-Build and test on the Windows host first. Then copy the same release binary to the UNO Q over SSH and record F1, R, and peak RSS on the board. Do not copy host timings onto the Orange Pi.
+Build and test on the Windows host first. Then copy an aarch64 build of the same source to the UNO Q and record F1, R, and peak RSS on the board. On 2026-12-23 that copy used ADB because SSH was closed. Do not copy host timings onto the Orange Pi.
 
 ## Fixtures
 

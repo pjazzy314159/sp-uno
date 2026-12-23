@@ -1,6 +1,6 @@
 # Usage and display
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 **Engine:** `sp-uno` release binary
 **Display:** terminal ASCII. There is no product screen in this MVP.
 
@@ -41,7 +41,9 @@ E|--------------|
     E4  F4  G4  B3  C4  D4
 ```
 
-After the onset-threshold change, the same real phrase run printed all six notes, including D4. See `docs/measurements/2026-12-22-u1-host-remeasure.md`. Board U1 is still unmeasured.
+After the onset-threshold change, the same real phrase run printed all six notes, including D4. See `docs/measurements/2026-12-22-u1-host-remeasure.md`.
+
+The UNO Q printed the same real open-string and phrase tabs over ADB. See `docs/measurements/2026-12-23-u1-board.md`.
 
 ## Host commands
 
@@ -75,4 +77,12 @@ RUSTFLAGS=-C linker=rust-lld -C link-self-contained=yes
 
 ## Board
 
-UNO Q is temporary lab hardware. After first setup, copy the same binary to the board and print the same tab over SSH. Setup notes live in `docs/measurements/` and `docs/plans/PLAN_UNO.md`.
+UNO Q is temporary lab hardware. The Windows binary does not run on the board. Build an aarch64 Linux binary from the same source, copy it with ADB or SSH, and print the tab on that terminal.
+
+```text
+adb push sp-uno /home/arduino/sp-uno/sp-uno
+adb shell "chmod 755 /home/arduino/sp-uno/sp-uno"
+adb shell "/home/arduino/sp-uno/sp-uno transcribe /home/arduino/sp-uno/u1-real/clip2_phrase.wav"
+```
+
+SSH stays closed until Wi-Fi or USB networking is enabled and `sshd` is started. Setup notes live in `docs/measurements/` and `docs/plans/PLAN_UNO.md`.

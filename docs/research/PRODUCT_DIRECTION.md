@@ -1,13 +1,13 @@
 # Product direction
 
-**Date:** 2026-12-22
-**Status:** Direction after the current upgrade pass. Not a measurement.
+**Date:** 2026-12-23
+**Status:** Direction after host and UNO Q file-path measurements. This file is not itself a measurement.
 
 ## Boards
 
 - Arduino UNO Q stays the temporary Linux box.
 - Orange Pi Zero 3 stays the product target in `docs/plans/PLAN_A_01.md`.
-- Buy product hardware only after host numbers exist and UNO Q numbers exist.
+- Host and UNO Q file-path numbers now exist. Product hardware still waits on the analog front end and the product gates in `PLAN_A_01.md`.
 
 ## Product loop
 
@@ -30,4 +30,4 @@ Measure F1, R, peak RSS, and binary size. Prefer a small CPU engine over a large
 
 ## Upgrade stop
 
-Stop a line when a new measurement does not beat the previous one, or when the next step needs a model, dataset license, or board that is not available. The 2026-12-22 host guitar remeasure reached F1 1.000 on the local public-domain set. The next hard limit is the missing UNO Q USB link, not another host threshold tweak.
+Stop a line when a new measurement does not beat the previous one, or when the next step needs a model, dataset license, or board that is not available. Host and UNO Q file-path guitar F1 on the local public-domain set is 1.000. The next hard limits are SSH/Wi-Fi on the UNO Q, live input hardware, and later polyphony.

@@ -14,4 +14,4 @@
 | clip3_phrase_quiet | 6 | 6 | 1.000 | 1.000 | 0.035 |
 | clip4_silence_note | 1 | 1 | 1.000 | 1.000 | 0.002 |
 
-These are host numbers on the local public-domain set. They do not pass product gates. Board U1 is still unmeasured.
+These are host numbers on the local public-domain set. They do not pass product gates. The later board run is `docs/measurements/2026-12-23-u1-board.md`.

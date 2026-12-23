@@ -1,6 +1,6 @@
 # Architecture
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 **Engine:** native Rust workspace
 **Sample rate:** 48 kHz
 **Dtype:** f32
@@ -19,7 +19,7 @@ flowchart TB
   notes --> score[F1_R_RSS]
 ```
 
-File path: one process. The MVP loads the WAV, copies hops through the ring, then `Transcriber::process_hop()` consumes those hops. Live capture is later.
+File path: one process. The MVP loads the WAV, copies hops through the ring, then `Transcriber::process_hop()` consumes those hops. Live capture is later. The same source builds on Windows and as an aarch64 Linux binary for the UNO Q.
 
 Live path, only at U4: a capture thread copies ALSA periods into the ring and never runs onset or pitch.
 

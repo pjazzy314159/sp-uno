@@ -1,9 +1,9 @@
 # PLAN_UNO — Guitar audio to tab, MVP on Arduino UNO Q
 
-**Version:** 0.4
-**Date:** 2026-12-22
+**Version:** 0.5
+**Date:** 2026-12-23
 **Language:** English
-**Status:** Host MVP runs. Usage: `docs/USAGE.md`. Research summary: `docs/research/SUMMARY.md`.
+**Status:** Host and UNO Q file path measured. Usage: `docs/USAGE.md`. Research summary: `docs/research/SUMMARY.md`.
 **Board on hand:** Arduino UNO Q. This is the experiment board, not the product board.
 **Parent product plan:** `docs/plans/PLAN_A_01.md` (Orange Pi Zero 3, analog front end, product gates). That plan stays the product target. This file is the path that tests signal processing on hardware already owned.
 
@@ -37,11 +37,9 @@ Checked against the Arduino UNO Q datasheet and user manual (QRB2210 + STM32U585
 | USB | One USB-C port, PD sink, host/device role switch | A powered hub is required before a USB audio device and a display can be attached together |
 | Product board | Not an Orange Pi Zero 3, and not the analog front end | A pass on UNO Q is not a pass of G0a or G0b in `PLAN_A_01.md` |
 
-Unknown until measured on the board in hand: exact RAM size, free eMMC, Debian image version, SSH reachability, and whether a USB-C hub and a monitor are already available.
+On 2026-12-23 the board in hand measured as the 4 GB / 32 GB SKU, Debian 13, aarch64. See `docs/measurements/2026-12-23-u0-board.md`.
 
-On 2026-12-22 this host did not see an Arduino USB device. U0 stayed unmeasured. See `docs/measurements/2026-12-22-u0-usb-check.md`.
-
-SSH, after first setup, is typically `ssh arduino@<board>.local` on the same Wi-Fi network.
+SSH is typically `ssh arduino@<board>.local` after Wi-Fi or USB networking is up. On 2026-12-23 SSH was still closed. The file-path run used ADB.
 
 ---
 
@@ -159,7 +157,9 @@ The LED matrix is not an output for this plan.
 
 Current host display examples and commands are in `docs/USAGE.md`.
 
-Host remeasure after the onset-threshold change: `docs/measurements/2026-12-22-u1-host-remeasure.md`. Board U1 is still open.
+Host remeasure after the onset-threshold change: `docs/measurements/2026-12-22-u1-host-remeasure.md`.
+
+Board U1 on 2026-12-23: `docs/measurements/2026-12-23-u1-board.md`. The tab printed on the ADB terminal.
 
 ---
 
@@ -247,11 +247,12 @@ Allowed sources: synthetic plucks for unit tests; GuitarSet or IDMT used locally
 
 ## 12. Open checks
 
-- Which UNO Q SKU is on the desk, 2 GB or 4 GB.
-- Whether SSH to the board works from this host.
+- SSH is still closed. Wi-Fi is disconnected. USB networking is not up.
 - Whether a monitor and a USB-C dongle are already available.
 - Whether a class-compliant USB audio device is already available.
 
+Measured board identity is in `docs/measurements/2026-12-23-u0-board.md`.
+
 ---
 
-*End of PLAN_UNO v0.2. Numbers named here are targets or datasheet ratings, not measurements from this board.*
+*End of PLAN_UNO v0.5. Datasheet ratings stay labeled as ratings. Board numbers live in the dated measurement notes.*
