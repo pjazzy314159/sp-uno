@@ -4,7 +4,7 @@ mod scale;
 mod stage;
 
 pub use scale::{advise_scale, ScaleAdvice};
-pub use stage::render_stage_page;
+pub use stage::{render_stage_page, stage_notes_json};
 
 use sp_uno_proto::{
     guitar_positions, midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET,
@@ -389,6 +389,13 @@ mod tests {
         assert!(html.contains("Live input: waiting for Q Uno"));
         assert!(html.contains("Graphic guitar fretboard"));
         assert!(html.contains("id=\"play\""));
+        assert!(html.contains("id=\"seek\""));
+        assert!(html.contains("id=\"playhead\""));
+        assert!(html.contains("id=\"live\""));
+        assert!(html.contains("id=\"loop\""));
+        assert!(html.contains("id=\"speed\""));
+        assert!(html.contains("id=\"player\""));
+        assert!(!html.contains("<header class=\"rail\">\n    <p class=\"brand\">SP-Uno</p>\n    <button type=\"button\" class=\"ctrl\" id=\"play\">Play</button>"));
         assert!(html.contains("id=\"tempo-down\""));
         assert!(html.contains("id=\"tempo-up\""));
         assert!(html.contains("id=\"tune-toggle\""));

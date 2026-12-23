@@ -66,11 +66,12 @@ cargo build --release -p sp-uno-cli
 .\target\release\sp-uno.exe display data\datasets\u1-real\clip2_phrase.wav sp-uno-tab.html
 .\target\release\sp-uno.exe stage data\datasets\song-samples\cc0-spanish-chords-01.wav sp-uno-tab.html --bpm 120 --meter 4/4
 .\target\release\sp-uno.exe stage data\datasets\stage-demo\mono-reel.wav sp-uno-mono.html --bpm 120 --meter 4/4
+.\target\release\sp-uno.exe stage-live 8766
 .\target\release\sp-uno.exe separate data\datasets\song-samples\cc0-spanish-chords-14.wav data\datasets\song-samples\stems-cc0-14
 .\target\release\sp-uno.exe tab-live data\datasets\song-samples\cc0-spanish-chords-14.wav
 ```
 
-Serve the repo over local HTTP and open `sp-uno-tab.html`. The stage command also writes a sibling WAV, here `sp-uno-tab.wav`. Play follows that recording. Tempo `-`/`+` changes the displayed BPM and metronome; the WAV rate stays 1. Tune plays open-string reference tones. Developer Mode holds the note list, Hz, confidence, and ASCII tab. The page states `Live input: waiting for Q Uno` until capture exists.
+Open `http://127.0.0.1:8766/sp-uno-tab.html` after `stage-live`. That server supports audio seek. Play, seek, loop, and speed sit on the bottom bar. The tab stays still while the playhead moves. Live uses the browser mic and prints `Live input: browser mic. Q Uno jack not connected.` Developer Mode holds the note list, Hz, confidence, and ASCII tab.
 
 Bass prints four tab lines. Piano prints timed note names. Guitar remains the default.
 

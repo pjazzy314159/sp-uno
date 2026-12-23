@@ -1,7 +1,7 @@
 # Spec: stage demo playback
 
 **Status:** Approved
-**Related:** `docs/plans/PLAN_STAGE_DEMO.md`, task 31
+**Related:** `docs/plans/PLAN_STAGE_DEMO.md`, task 31. Player and Live mode are task 32.
 **Updated:** 2026-12-23
 
 ## Priority requirements

@@ -72,9 +72,10 @@ Stage screen:
 
 ```text
 .\target\release\sp-uno.exe stage path\to\clip.wav sp-uno-tab.html --bpm 120 --meter 4/4
+.\target\release\sp-uno.exe stage-live 8766
 ```
 
-The stage page draws the inferred notes on a graphic fretboard and can play the WAV in time with the tab. Notes, Hz, and confidence sit in Developer Mode. Live guitar input from the UNO Q is not connected yet.
+The stage page keeps the tab still and moves a playhead with the recording. Play, seek, loop, and speed sit on the bottom bar. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
 
 Mix path, after conditioning and DSP separation:
 

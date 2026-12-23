@@ -1,3 +1,5 @@
+mod live;
+
 use std::env;
 use std::fs;
 use std::path::Path;
@@ -85,6 +87,11 @@ fn main() {
         "write-u1-fixtures" => {
             let dir = args.next().unwrap_or_else(|| usage_and_exit());
             write_u1_fixtures(Path::new(&dir)).unwrap_or_else(|e| fail(&e.to_string()));
+        }
+        "stage-live" => {
+            let port = args.next().and_then(|v| v.parse().ok()).unwrap_or(8766);
+            let root = env::current_dir().unwrap_or_else(|e| fail(&e.to_string()));
+            live::serve(&root, port);
         }
         _ => usage_and_exit(),
     }
@@ -320,6 +327,7 @@ fn usage_and_exit() -> ! {
     eprintln!("  sp-uno tab-live <clip.wav>");
     eprintln!("  sp-uno score <clip.wav> <clip.labels.csv>");
     eprintln!("  sp-uno write-u1-fixtures <dir>");
+    eprintln!("  sp-uno stage-live [port]");
     process::exit(2);
 }
 

@@ -105,6 +105,10 @@ fn playable(note: &TabNote) -> bool {
     note.event.conf >= 0.5 && note.pos.is_some()
 }
 
+pub fn stage_notes_json(notes: &[TabNote]) -> String {
+    note_json(notes)
+}
+
 fn staff_html(notes: &[TabNote], ascii: &str) -> String {
     if notes.is_empty() {
         return format!("<pre class=\"tab\">{}</pre>", escape_html(ascii));

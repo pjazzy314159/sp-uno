@@ -83,6 +83,14 @@ impl Transcriber {
         &self.notes
     }
 
+    /// Emit notes from the current live buffer without waiting for a 10 s segment.
+    pub fn emit_ready(&mut self) {
+        let min = (0.75 * SAMPLE_RATE as f32) as usize;
+        if self.work.len() >= min {
+            self.flush_segment(false);
+        }
+    }
+
     pub fn finish(mut self) -> Vec<NoteEvent> {
         self.flush_segment(true);
         self.notes
@@ -306,6 +314,26 @@ mod tests {
         }
         let notes = transcribe(&buf, PitchMethod::Pyin);
         assert!(notes.len() >= 2, "got {} notes", notes.len());
+    }
+
+    #[test]
+    fn emit_ready_finds_a_pluck_before_finish() {
+        let (buf, label) = synth_pluck(64, 0.40, 0.05, 1.10);
+        let mut engine = Transcriber::prepare(PitchMethod::Pyin, buf.len());
+        let mut offset = 0usize;
+        while offset < buf.len() {
+            let end = (offset + HOP).min(buf.len());
+            assert!(engine.process_hop(&buf[offset..end]));
+            engine.emit_ready();
+            offset = end;
+        }
+        assert!(
+            engine
+                .notes()
+                .iter()
+                .any(|n| n.midi.abs_diff(label.midi) <= 1),
+            "live flush missed the pluck"
+        );
     }
 
     #[test]
