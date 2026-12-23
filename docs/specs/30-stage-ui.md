@@ -16,7 +16,7 @@
 
 ## 1. Goal
 
-Show a stage page whose main picture is an illustrated fretboard, with tab, notes, tempo, scale, and confidence.
+Show a dark stage monitor whose main picture is a graphic fretboard, with tab, notes, tempo, scale, and confidence. The neck is a diagram, not a wood photograph.
 
 ## 2. Flow
 
@@ -35,11 +35,11 @@ WAV -> existing stage transcription -> HTML stage page -> local browser.
 
 ## 4. Display
 
-- SVG fretboard with nut, frets, and inlays at 3, 5, 7, 9, 12, 15, 17, 19.
+- SVG fretboard drawn as a flat diagram: nut, frets, and inlays at 3, 5, 7, 9, 12, 15, 17, 19. No wood grain.
 - Selected note marked on the inferred string and fret.
-- Other positions of the same MIDI shown as quieter dots.
+- Other positions of the same MIDI shown as hollow squares.
 - Low-confidence or unplaced notes stay `?` and do not light a fret.
-- ASCII tab, tempo, scale, and note list remain.
+- Tab staff, tempo, scale, and note list remain. The ASCII tab stays in the page as the measured record.
 - Status text: `Live input: waiting for Q Uno`.
 - Choosing a note in the list updates the fretboard. Without script, the first usable note is shown.
 

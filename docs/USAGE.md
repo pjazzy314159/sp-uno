@@ -69,7 +69,7 @@ cargo build --release -p sp-uno-cli
 .\target\release\sp-uno.exe tab-live data\datasets\song-samples\cc0-spanish-chords-14.wav
 ```
 
-Open `sp-uno-tab.html` in the browser to show the tab on this PC screen. The stage page shows the fretboard, tab, tempo, scale, and note list. Choose a note to move the lit fret. The page states `Live input: waiting for Q Uno` until capture exists.
+Open `sp-uno-tab.html` in the browser to show the tab on this PC screen. The stage page shows a graphic fretboard, tab, tempo, scale, and note list. Choose a note to move the lit fret. The page states `Live input: waiting for Q Uno` until capture exists.
 
 Bass prints four tab lines. Piano prints timed note names. Guitar remains the default.
 

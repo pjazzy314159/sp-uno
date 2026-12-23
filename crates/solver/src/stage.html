@@ -6,223 +6,406 @@
 <title>SP-Uno stage</title>
 <style>
 @font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/barlow-400-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("assets/fonts/barlow-500-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("assets/fonts/barlow-600-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("assets/fonts/barlow-condensed-600-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("assets/fonts/barlow-condensed-700-latin.woff2") format("woff2");
+}
+@font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
 }
-@font-face {
-  font-family: "Poppins";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("assets/fonts/poppins-400-latin.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Poppins";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("assets/fonts/poppins-700-latin.woff2") format("woff2");
-}
 :root {
-  --bg: #0f0f23;
-  --surface: #1b1b30;
-  --text: #f8fafc;
-  --muted: #c4c9d4;
-  --line: #3b3a6b;
-  --accent: #22c55e;
+  --void: #090a0b;
+  --face: #101214;
+  --well: #0c0d0f;
+  --bone: #efe8d8;
+  --mute: #b0a89c;
+  --dim: #8a847a;
+  --line: #3a3e42;
+  --amber: #e39a12;
+  --amber-hot: #f0b429;
+  --amber-ink: #1a1204;
+  --focus: #f4efe3;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); }
+html, body { margin: 0; background: var(--void); color: var(--bone); }
 body {
-  font-family: Poppins, sans-serif;
+  font-family: Barlow, "Segoe UI", sans-serif;
+  font-weight: 400;
   min-height: 100vh;
-  padding: 24px 28px 36px;
+  color-scheme: dark;
 }
-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  align-items: end;
-  margin-bottom: 20px;
+.monitor {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: 20px 24px 36px;
 }
-h1 {
+.rail {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px 24px;
+  align-items: baseline;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
   margin: 0;
-  font-size: 40px;
-  letter-spacing: -0.03em;
+  font-family: "Barlow Condensed", Barlow, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.04em;
   line-height: 1;
 }
-.meta, .status, .now, .empty, .when, .conf { color: var(--muted); }
+.sample, .status, .legend dt, .meta, .when, .hz, .conf, .empty { color: var(--mute); }
+.sample, .status { margin: 0; font-size: 14px; font-weight: 500; }
 .status {
-  margin: 0;
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
   white-space: nowrap;
 }
-.neck-wrap {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 16px 16px 8px;
-  margin-bottom: 18px;
+.led {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--amber);
+  background: transparent;
+  flex: none;
 }
-.neck-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--accent);
-}
-.now {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text);
-}
-.neck { width: 100%; height: auto; display: block; }
-.layout {
+.readout {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.7fr);
+  gap: 24px 40px;
+  align-items: end;
+  padding: 18px 0 16px;
 }
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 18px 20px;
-  min-width: 0;
-}
-.panel h2 { margin-bottom: 12px; }
-pre.tab {
+.now-name {
   margin: 0;
-  max-width: 100%;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 26px;
-  line-height: 1.35;
-  overflow-x: auto;
-  white-space: pre;
-}
-.stat {
-  font-size: 26px;
+  font-family: "Barlow Condensed", Barlow, sans-serif;
   font-weight: 700;
-  margin: 0 0 14px;
+  font-size: clamp(88px, 14vw, 148px);
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  color: var(--amber-hot);
+  font-variant-numeric: tabular-nums;
 }
-.notes {
+.now-pos {
+  margin: 10px 0 0;
+  font-family: "Barlow Condensed", Barlow, sans-serif;
+  font-weight: 600;
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.now-sub {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.legends { display: grid; gap: 18px; margin: 0; }
+.legend { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.legend dt { margin: 0 0 4px; font-size: 13px; font-weight: 500; }
+.legend dd {
+  margin: 0;
+  font-family: "Barlow Condensed", Barlow, sans-serif;
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.05;
+}
+.legend .sub {
+  margin-top: 2px;
+  font-family: Barlow, sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--mute);
+}
+.board { background: var(--face); padding: 12px 8px 4px; }
+.board .block-label { margin: 0 8px 8px; }
+.neck-scroll { overflow-x: auto; }
+.neck { display: block; width: 100%; height: auto; }
+.neck .string.is-now { stroke: #fff8ea; }
+.staff-block, .events-block { padding-top: 22px; }
+.block-label {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.staff {
+  margin: 0;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: clamp(18px, 2.2vw, 24px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.staff-names, .staff-row {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr);
+  align-items: center;
+}
+.staff-names { margin-bottom: 8px; }
+.staff-names .lane, .lane {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(52px, 1fr);
+}
+.staff-row { min-height: 34px; }
+.staff-row .sn { color: var(--dim); }
+.lane { position: relative; }
+.staff-row .lane::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: #6a6560;
+}
+.staff-names .cell, .staff-row .cell {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  min-width: 1.5em;
+  padding: 0 7px;
+  text-align: center;
+  background: var(--void);
+  color: var(--bone);
+}
+.staff-names .cell {
+  background: transparent;
+  color: var(--mute);
+  font-size: 0.72em;
+}
+.staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--amber-hot); }
+.events {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .note {
   width: 100%;
-  min-width: 0;
   display: grid;
-  grid-template-columns: 4.5rem 3.5rem 6rem 4.5rem 3.5rem;
-  gap: 10px;
-  align-items: baseline;
+  align-content: start;
+  gap: 2px;
   text-align: left;
   color: inherit;
   background: transparent;
-  border: 1px solid transparent;
-  padding: 8px 6px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  padding: 12px 12px 14px;
   font: inherit;
   cursor: pointer;
 }
-.note:hover, .note[aria-current="true"] {
-  border-color: var(--accent);
+.note .when, .note .hz, .note .pos, .note .conf {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.note:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-::selection { background: #22c55e; color: #0f0f23; }
+.note strong {
+  font-family: "Barlow Condensed", Barlow, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+.note .pos { color: var(--bone); font-weight: 500; }
+.note:hover { background: #141618; }
+.note[aria-current="true"] { background: var(--amber); color: var(--amber-ink); }
+.note[aria-current="true"] .when,
+.note[aria-current="true"] .hz,
+.note[aria-current="true"] .pos,
+.note[aria-current="true"] .conf,
+.note[aria-current="true"] strong { color: var(--amber-ink); }
+.note:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.meta { margin: 28px 0 0; max-width: 68ch; font-size: 14px; line-height: 1.45; }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+::selection { background: var(--amber); color: var(--amber-ink); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  header { flex-direction: column; align-items: start; }
+  .monitor { padding: 16px 16px 28px; }
+  .rail { grid-template-columns: 1fr; gap: 8px; }
+  .status { justify-self: start; white-space: normal; }
+  .readout { grid-template-columns: 1fr; gap: 18px; padding-top: 16px; }
+  .now-name { font-size: clamp(80px, 28vw, 112px); }
+  .legends { grid-template-columns: 1fr 1fr; gap: 16px; }
 }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>SP-Uno stage</h1>
-    <p class="meta">Standard tuning EADGBE. String choice is inferred, not observed. Low confidence stays marked ?.</p>
-  </div>
-  <p class="status">Live input: waiting for Q Uno</p>
-</header>
-<section class="neck-wrap">
-  <div class="neck-head">
-    <h2>Fretboard</h2>
-    <p class="now" id="now">{{NOW}}</p>
-  </div>
-  {{FRETBOARD}}
-</section>
-<main class="layout">
-  <section class="panel">
-    <h2>Tab</h2>
-    <pre class="tab">{{TAB}}</pre>
+<div class="monitor">
+  <header class="rail">
+    <p class="brand">SP-Uno</p>
+    <p class="sample">Sample from WAV</p>
+    <p class="status"><span class="led" aria-hidden="true"></span>Live input: waiting for Q Uno</p>
+  </header>
+  <section class="readout" aria-live="polite">
+    <div>
+      <h1 class="now-name" id="now-name">{{NOW_NAME}}</h1>
+      <p class="now-pos" id="now-pos">{{NOW}}</p>
+      <p class="now-sub" id="now-sub">{{NOW_SUB}}</p>
+    </div>
+    <dl class="legends">
+      <div class="legend">
+        <dt>Tempo</dt>
+        <dd>{{TEMPO}}</dd>
+        <dd class="sub">{{METER}}</dd>
+      </div>
+      <div class="legend">
+        <dt>Scale</dt>
+        <dd>{{SCALE}}</dd>
+        <dd class="sub">{{SCALE_SUB}}</dd>
+      </div>
+    </dl>
   </section>
-  <aside class="panel">
-    <h2>Tempo</h2>
-    <p class="stat">{{TEMPO}}</p>
-    <h2>Scale</h2>
-    <p class="stat">{{SCALE}}</p>
-  </aside>
-  <section class="panel" style="grid-column: 1 / -1;">
-    <h2>Notes</h2>
+  <section class="board" aria-labelledby="board-label">
+    <h2 class="block-label" id="board-label">Fretboard</h2>
+    <div class="neck-scroll" id="neck-scroll">
+      {{FRETBOARD}}
+    </div>
+  </section>
+  <section class="staff-block" aria-labelledby="tab-label">
+    <h2 class="block-label" id="tab-label">Tab</h2>
+    {{STAFF}}
+    <pre class="sr">{{TAB}}</pre>
+  </section>
+  <section class="events-block" aria-labelledby="notes-label">
+    <h2 class="block-label" id="notes-label">Notes</h2>
     {{NOTES}}
   </section>
-</main>
+  <p class="meta">Standard tuning EADGBE. String choice is inferred, not observed. Low confidence stays marked ?.</p>
+  <p class="sr">{{TEMPO_RAW}} {{SCALE_RAW}}</p>
+</div>
 <script type="application/json" id="note-data">{{NOTE_DATA}}</script>
 <script>
 (function () {
   var notes = [];
   try { notes = JSON.parse(document.getElementById("note-data").textContent); } catch (e) { notes = []; }
   var marks = document.getElementById("marks");
-  var now = document.getElementById("now");
+  var nowName = document.getElementById("now-name");
+  var nowPos = document.getElementById("now-pos");
+  var nowSub = document.getElementById("now-sub");
   var buttons = Array.prototype.slice.call(document.querySelectorAll("button.note"));
-  function stringY(s) { return 68 + (s - 1) * 31.2; }
+  var cells = Array.prototype.slice.call(document.querySelectorAll(".staff .cell"));
+  var strings = Array.prototype.slice.call(document.querySelectorAll(".neck .string"));
+  var scroller = document.getElementById("neck-scroll");
+  var current = 0;
+  function stringY(s) { return 58 + (s - 1) * 36; }
   function wireX(fret) {
-    var nut = 80, end = 1036, span = 1 - Math.pow(2, -19 / 12);
+    var nut = 86, end = 1196, span = 1 - Math.pow(2, -19 / 12);
     return nut + (end - nut) * (1 - Math.pow(2, -fret / 12)) / span;
   }
   function dot(s, f) {
     var y = stringY(s);
-    if (f === 0) return [70, y];
+    if (f === 0) return [58, y];
     return [(wireX(f - 1) + wireX(f)) / 2, y];
+  }
+  function square(x, y, size, filled) {
+    var half = size / 2;
+    if (filled) {
+      return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="#e39a12"/>' +
+        '<rect x="' + (x - half - 1.5).toFixed(2) + '" y="' + (y - half - 1.5).toFixed(2) + '" width="' + (size + 3) + '" height="' + (size + 3) + '" fill="none" stroke="#efe8d8" stroke-width="1"/>';
+    }
+    return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="none" stroke="#e39a12" stroke-width="1.4"/>';
   }
   function show(index) {
     var note = notes[index];
     if (!note || !marks) return;
+    current = index;
     buttons.forEach(function (btn, i) {
       btn.setAttribute("aria-current", i === index ? "true" : "false");
     });
+    cells.forEach(function (cell) {
+      cell.classList.toggle("is-now", Number(cell.getAttribute("data-col")) === index);
+    });
+    strings.forEach(function (line) {
+      line.classList.toggle("is-now", note.ok && Number(line.getAttribute("data-string")) === note.string);
+    });
     if (!note.ok) {
       marks.innerHTML = "";
-      if (now) now.textContent = "?";
+      if (nowName) nowName.textContent = "?";
+      if (nowPos) nowPos.textContent = "unplaced";
+      if (nowSub) nowSub.textContent = note.when + " · confidence " + note.conf;
       return;
     }
     var html = "";
     (note.alts || []).forEach(function (alt) {
       if (alt[0] === note.string && alt[1] === note.fret) return;
       var p = dot(alt[0], alt[1]);
-      html += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="7" fill="#22c55e" opacity="0.28"/>';
+      html += square(p[0], p[1], 10, false);
     });
     var c = dot(note.string, note.fret);
-    html += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="15" fill="#22c55e"/>';
-    html += '<text x="' + c[0].toFixed(1) + '" y="' + (c[1] + 4).toFixed(1) + '" text-anchor="middle" fill="#0f0f23" font-size="11" font-weight="700" font-family="Poppins, sans-serif">' + note.name + "</text>";
+    html += square(c[0], c[1], 16, true);
     marks.innerHTML = html;
-    if (now) now.textContent = note.name + "  s" + note.string + " f" + note.fret;
+    if (nowName) nowName.textContent = note.name;
+    if (nowPos) nowPos.textContent = "s" + note.string + "  f" + note.fret;
+    if (nowSub) nowSub.textContent = note.hz + " Hz · " + note.when + " · confidence " + note.conf;
+    if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+      var svg = scroller.querySelector("svg");
+      var scale = svg.getBoundingClientRect().width / 1240;
+      var target = c[0] * scale - scroller.clientWidth / 2;
+      scroller.scrollTo({ left: Math.max(0, target), behavior: "auto" });
+    }
   }
   buttons.forEach(function (btn) {
     btn.addEventListener("click", function () {
       show(Number(btn.getAttribute("data-index")));
+    });
+    btn.addEventListener("keydown", function (ev) {
+      var next = current;
+      if (ev.key === "ArrowRight" || ev.key === "ArrowDown") next = Math.min(notes.length - 1, current + 1);
+      else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") next = Math.max(0, current - 1);
+      else if (ev.key === "Home") next = 0;
+      else if (ev.key === "End") next = notes.length - 1;
+      else return;
+      ev.preventDefault();
+      show(next);
+      buttons[next].focus();
     });
   });
   var start = notes.findIndex(function (n) { return n.ok; });

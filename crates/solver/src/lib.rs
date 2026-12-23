@@ -387,7 +387,7 @@ mod tests {
         assert!(html.contains("inferred"));
         assert!(html.contains("SP-Uno stage"));
         assert!(html.contains("Live input: waiting for Q Uno"));
-        assert!(html.contains("Illustrated guitar fretboard"));
+        assert!(html.contains("Graphic guitar fretboard"));
     }
 
     #[test]
@@ -400,7 +400,7 @@ mod tests {
         }]);
         let html = render_stage_page("e|--0--|", &notes, "120 BPM  4/4", "C major");
         assert!(html.contains("E4"));
-        assert!(html.contains("s1 f0") || html.contains("s1f0"));
+        assert!(html.contains("s1  f0") || html.contains("s1f0"));
         assert!(html.contains("id=\"marks\""));
     }
 }

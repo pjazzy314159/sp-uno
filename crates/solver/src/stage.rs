@@ -1,4 +1,4 @@
-//! Stage page: illustrated fretboard plus tab, tempo, scale, and notes.
+//! Stage page: graphic fretboard plus tab, tempo, scale, and notes.
 
 use sp_uno_proto::{guitar_positions, midi_name, midi_to_hz, TabNote, MAX_FRET};
 
@@ -15,28 +15,74 @@ pub fn render_stage_page(
         .filter(|line| line.contains('|') || line.starts_with("    "))
         .collect::<Vec<_>>()
         .join("\n");
+    let (tempo, meter) = split_tempo(tempo_line);
+    let (scale, scale_sub) = split_scale(scale_line);
     TEMPLATE
         .replace("{{TAB}}", &escape_html(&staff))
-        .replace("{{TEMPO}}", &escape_html(tempo_line))
-        .replace("{{SCALE}}", &escape_html(scale_line))
+        .replace("{{TEMPO}}", &escape_html(&tempo))
+        .replace("{{METER}}", &escape_html(&meter))
+        .replace("{{SCALE}}", &escape_html(&scale))
+        .replace("{{SCALE_SUB}}", &escape_html(&scale_sub))
+        .replace("{{TEMPO_RAW}}", &escape_html(tempo_line))
+        .replace("{{SCALE_RAW}}", &escape_html(scale_line))
+        .replace("{{STAFF}}", &staff_html(notes, &staff))
         .replace("{{NOTES}}", &note_buttons(notes))
         .replace("{{NOTE_DATA}}", &note_json(notes))
         .replace("{{FRETBOARD}}", &fretboard_svg(notes))
         .replace("{{NOW}}", &now_label(notes))
+        .replace("{{NOW_NAME}}", &now_name(notes))
+        .replace("{{NOW_SUB}}", &now_sub(notes))
+}
+
+fn split_tempo(line: &str) -> (String, String) {
+    if let Some((head, tail)) = line.rsplit_once("  ") {
+        if tail.contains('/') {
+            return (head.trim().to_string(), tail.trim().to_string());
+        }
+    }
+    if let Some((head, tail)) = line.rsplit_once(' ') {
+        if tail.contains('/') {
+            return (head.trim().to_string(), tail.trim().to_string());
+        }
+    }
+    (line.to_string(), String::new())
+}
+
+fn split_scale(line: &str) -> (String, String) {
+    if let Some(idx) = line.find("  span ") {
+        let name = line[..idx].trim().to_string();
+        let rest = line[idx..].trim().replace("  ", " · ");
+        return (name, rest);
+    }
+    (line.to_string(), String::new())
+}
+
+fn now_name(notes: &[TabNote]) -> String {
+    match first_playable(notes) {
+        Some(note) => midi_name(note.event.midi),
+        None => "?".to_string(),
+    }
 }
 
 fn now_label(notes: &[TabNote]) -> String {
     match first_playable(notes) {
         Some(note) => {
             let pos = note.pos.expect("playable");
-            format!(
-                "{}  s{} f{}",
-                midi_name(note.event.midi),
-                6 - pos.string,
-                pos.fret
-            )
+            format!("s{}  f{}", 6 - pos.string, pos.fret)
         }
         None => "?".to_string(),
+    }
+}
+
+fn now_sub(notes: &[TabNote]) -> String {
+    match first_playable(notes) {
+        Some(note) => format!(
+            "{:.2} Hz · {:.2}s · confidence {:.2}",
+            midi_to_hz(note.event.midi),
+            note.event.t_on_s,
+            note.event.conf
+        ),
+        None => String::new(),
     }
 }
 
@@ -46,24 +92,67 @@ fn first_playable(notes: &[TabNote]) -> Option<&TabNote> {
         .find(|note| note.event.conf >= 0.5 && note.pos.is_some())
 }
 
+fn playable(note: &TabNote) -> bool {
+    note.event.conf >= 0.5 && note.pos.is_some()
+}
+
+fn staff_html(notes: &[TabNote], ascii: &str) -> String {
+    if notes.is_empty() {
+        return format!("<pre class=\"tab\">{}</pre>", escape_html(ascii));
+    }
+    let labels = ["e", "B", "G", "D", "A", "E"];
+    let mut out = String::from("<div class=\"staff\" id=\"staff\"><div class=\"staff-names\"><span class=\"sn\"></span><div class=\"lane\">");
+    for (i, note) in notes.iter().enumerate() {
+        let name = if playable(note) {
+            midi_name(note.event.midi)
+        } else {
+            "?".to_string()
+        };
+        out.push_str(&format!(
+            "<span class=\"cell\" data-col=\"{i}\">{}</span>",
+            escape_html(&name)
+        ));
+    }
+    out.push_str("</div></div>");
+    for (row, label) in labels.iter().enumerate() {
+        out.push_str(&format!(
+            "<div class=\"staff-row\"><span class=\"sn\">{label}</span><div class=\"lane\">"
+        ));
+        for (i, note) in notes.iter().enumerate() {
+            let cell = match note.pos {
+                Some(pos) if playable(note) && (5 - pos.string) as usize == row => {
+                    pos.fret.to_string()
+                }
+                Some(_) | None if !playable(note) && row == 0 => "?".to_string(),
+                _ => "-".to_string(),
+            };
+            out.push_str(&format!(
+                "<span class=\"cell\" data-col=\"{i}\">{cell}</span>"
+            ));
+        }
+        out.push_str("</div></div>");
+    }
+    out.push_str("</div>");
+    out
+}
+
 fn note_buttons(notes: &[TabNote]) -> String {
     if notes.is_empty() {
         return "<p class=\"empty\">No notes on this pass.</p>".to_string();
     }
-    let mut out = String::from("<ol class=\"notes\">");
+    let mut out = String::from("<ol class=\"events\">");
     for (i, note) in notes.iter().enumerate() {
-        let playable = note.event.conf >= 0.5 && note.pos.is_some();
-        let name = if playable {
+        let name = if playable(note) {
             midi_name(note.event.midi)
         } else {
             "?".to_string()
         };
         let chosen = match note.pos {
-            Some(pos) if playable => format!("s{}f{}", 6 - pos.string, pos.fret),
+            Some(pos) if playable(note) => format!("s{} f{}", 6 - pos.string, pos.fret),
             _ => "?".to_string(),
         };
         out.push_str(&format!(
-            "<li><button type=\"button\" class=\"note\" data-index=\"{i}\"><span class=\"when\">{:.2}s</span><strong>{}</strong><span>{:.2} Hz</span><span>{}</span><span class=\"conf\">{:.2}</span></button></li>",
+            "<li><button type=\"button\" class=\"note\" data-index=\"{i}\"><span class=\"when\">{:.2}s</span><strong>{}</strong><span class=\"hz\">{:.2} Hz</span><span class=\"pos\">{}</span><span class=\"conf\">{:.2}</span></button></li>",
             note.event.t_on_s,
             escape_html(&name),
             midi_to_hz(note.event.midi),
@@ -81,14 +170,13 @@ fn note_json(notes: &[TabNote]) -> String {
         if i > 0 {
             out.push(',');
         }
-        let playable = note.event.conf >= 0.5 && note.pos.is_some();
-        let name = if playable {
+        let name = if playable(note) {
             midi_name(note.event.midi)
         } else {
             "?".to_string()
         };
         let (string, fret) = match note.pos {
-            Some(pos) if playable => (6 - pos.string, pos.fret),
+            Some(pos) if playable(note) => (6 - pos.string, pos.fret),
             _ => (0, 0),
         };
         let alts = guitar_positions(note.event.midi)
@@ -97,8 +185,15 @@ fn note_json(notes: &[TabNote]) -> String {
             .collect::<Vec<_>>()
             .join(",");
         out.push_str(&format!(
-            "{{\"name\":\"{}\",\"string\":{},\"fret\":{},\"ok\":{},\"alts\":[{}]}}",
-            name, string, fret, playable, alts
+            "{{\"name\":\"{}\",\"string\":{},\"fret\":{},\"ok\":{},\"hz\":\"{:.2}\",\"when\":\"{:.2}s\",\"conf\":\"{:.2}\",\"alts\":[{}]}}",
+            name,
+            string,
+            fret,
+            playable(note),
+            midi_to_hz(note.event.midi),
+            note.event.t_on_s,
+            note.event.conf,
+            alts
         ));
     }
     out.push(']');
@@ -107,68 +202,51 @@ fn note_json(notes: &[TabNote]) -> String {
 
 fn fretboard_svg(notes: &[TabNote]) -> String {
     let mut svg = String::from(
-        r##"<svg class="neck" viewBox="0 0 1120 292" role="img" aria-label="Illustrated guitar fretboard, high E at the top">
-<defs>
-  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#5a341c"/>
-    <stop offset="0.45" stop-color="#3b2112"/>
-    <stop offset="1" stop-color="#24140b"/>
-  </linearGradient>
-  <linearGradient id="board" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#6a4326"/>
-    <stop offset="0.18" stop-color="#4a2c18"/>
-    <stop offset="1" stop-color="#2c190e"/>
-  </linearGradient>
-  <linearGradient id="stringHi" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#f4efe4"/>
-    <stop offset="1" stop-color="#b7aa90"/>
-  </linearGradient>
-  <linearGradient id="stringLo" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#d7c39a"/>
-    <stop offset="1" stop-color="#8a7044"/>
-  </linearGradient>
-</defs>
-<rect x="18" y="28" width="1084" height="236" rx="18" fill="#120c09"/>
-<rect x="28" y="38" width="1064" height="216" rx="12" fill="url(#wood)"/>
-<rect x="78" y="48" width="962" height="196" fill="url(#board)"/>
-<rect x="64" y="46" width="16" height="200" rx="2" fill="#efe6d2"/>
-<rect x="1036" y="46" width="10" height="200" fill="#c4b08a"/>
+        r##"<svg class="neck" viewBox="0 0 1240 292" role="img" aria-label="Graphic guitar fretboard, high E at the top">
+<rect x="0" y="0" width="1240" height="292" fill="#101214"/>
+<rect x="86" y="40" width="1110" height="216" fill="#0c0d0f"/>
+<rect x="80" y="40" width="6" height="216" fill="#efe8d8"/>
 "##,
     );
     for fret in 1..=MAX_FRET {
         let x = fret_wire_x(fret);
+        let stroke = if fret == 12 { "#b7b1a6" } else { "#5c6166" };
+        let width = if fret == 12 { 1.6 } else { 1.0 };
         svg.push_str(&format!(
-            "<line x1=\"{x:.1}\" y1=\"48\" x2=\"{x:.1}\" y2=\"244\" stroke=\"#d9c7a2\" stroke-width=\"2.2\"/>"
+            "<line x1=\"{x:.1}\" y1=\"40\" x2=\"{x:.1}\" y2=\"256\" stroke=\"{stroke}\" stroke-width=\"{width}\"/>"
         ));
-        let label_x = (fret_wire_x(fret - 1) + x) * 0.5;
-        svg.push_str(&format!(
-            "<text x=\"{label_x:.1}\" y=\"272\" text-anchor=\"middle\" fill=\"#c4c9d4\" font-size=\"12\" font-family=\"Poppins, sans-serif\">{fret}</text>"
-        ));
+        if matches!(fret, 1 | 3 | 5 | 7 | 9 | 12 | 15 | 17 | 19) {
+            let label_x = (fret_wire_x(fret - 1) + x) * 0.5;
+            let fill = if matches!(fret, 3 | 5 | 7 | 9 | 12 | 15 | 17 | 19) {
+                "#cfc6b6"
+            } else {
+                "#8a847a"
+            };
+            svg.push_str(&format!(
+                "<text x=\"{label_x:.1}\" y=\"276\" text-anchor=\"middle\" fill=\"{fill}\" font-size=\"11\" font-family=\"Barlow, sans-serif\">{fret}</text>"
+            ));
+        }
     }
+    svg.push_str(
+        "<text x=\"58\" y=\"276\" text-anchor=\"middle\" fill=\"#cfc6b6\" font-size=\"11\" font-family=\"Barlow, sans-serif\">0</text>",
+    );
     for fret in [3_u8, 5, 7, 9, 15, 17, 19] {
         let (x, _) = dot_xy(1, fret);
-        svg.push_str(&format!(
-            "<circle cx=\"{x:.1}\" cy=\"146\" r=\"7\" fill=\"#e8d7b0\" opacity=\"0.88\"/>"
-        ));
+        svg.push_str(&diamond(x, 148.0));
     }
     let (x12, _) = dot_xy(1, 12);
-    svg.push_str(&format!(
-        "<circle cx=\"{x12:.1}\" cy=\"118\" r=\"7\" fill=\"#e8d7b0\" opacity=\"0.88\"/><circle cx=\"{x12:.1}\" cy=\"174\" r=\"7\" fill=\"#e8d7b0\" opacity=\"0.88\"/>"
-    ));
+    svg.push_str(&diamond(x12, 112.0));
+    svg.push_str(&diamond(x12, 184.0));
     let labels = ["E", "B", "G", "D", "A", "E"];
     for (i, label) in labels.iter().enumerate() {
         let y = string_y(i as u8 + 1);
-        let width = 1.2 + i as f32 * 0.55;
-        let stroke = if i < 3 {
-            "url(#stringHi)"
-        } else {
-            "url(#stringLo)"
-        };
+        let width = 1.25 + i as f32 * 0.38;
         svg.push_str(&format!(
-            "<line x1=\"52\" y1=\"{y:.1}\" x2=\"1048\" y2=\"{y:.1}\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>"
+            "<line class=\"string\" data-string=\"{}\" x1=\"28\" y1=\"{y:.1}\" x2=\"1212\" y2=\"{y:.1}\" stroke=\"#f4efe3\" stroke-width=\"{width:.2}\"/>",
+            i + 1
         ));
         svg.push_str(&format!(
-            "<text x=\"40\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"13\" font-family=\"Poppins, sans-serif\">{label}</text>",
+            "<text x=\"16\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#efe8d8\" font-size=\"13\" font-weight=\"600\" font-family=\"Barlow, sans-serif\">{label}</text>",
             y + 4.0
         ));
     }
@@ -178,6 +256,16 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
     }
     svg.push_str("</g></svg>");
     svg
+}
+
+fn diamond(x: f32, y: f32) -> String {
+    format!(
+        "<polygon points=\"{x:.2},{:.2} {:.2},{y:.2} {x:.2},{:.2} {:.2},{y:.2}\" fill=\"none\" stroke=\"#7a756c\" stroke-width=\"1.2\"/>",
+        y - 5.0,
+        x + 5.0,
+        y + 5.0,
+        x - 5.0
+    )
 }
 
 fn marks_for(note: &TabNote) -> String {
@@ -190,26 +278,41 @@ fn marks_for(note: &TabNote) -> String {
             continue;
         }
         let (x, y) = dot_xy(display, fret);
-        out.push_str(&format!(
-            "<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"7\" fill=\"#22c55e\" opacity=\"0.28\"/>"
-        ));
+        out.push_str(&square(x, y, 10.0, false));
     }
     let (x, y) = dot_xy(chosen_s, chosen.fret);
-    let name = midi_name(note.event.midi);
-    out.push_str(&format!(
-        "<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"15\" fill=\"#22c55e\"/><text x=\"{x:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#0f0f23\" font-size=\"11\" font-weight=\"700\" font-family=\"Poppins, sans-serif\">{name}</text>",
-        y + 4.0
-    ));
+    out.push_str(&square(x, y, 16.0, true));
     out
 }
 
+fn square(x: f32, y: f32, size: f32, filled: bool) -> String {
+    let half = size / 2.0;
+    if filled {
+        format!(
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{size}\" height=\"{size}\" fill=\"#e39a12\"/><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"none\" stroke=\"#efe8d8\" stroke-width=\"1\"/>",
+            x - half,
+            y - half,
+            x - half - 1.5,
+            y - half - 1.5,
+            size + 3.0,
+            size + 3.0
+        )
+    } else {
+        format!(
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{size}\" height=\"{size}\" fill=\"none\" stroke=\"#e39a12\" stroke-width=\"1.4\"/>",
+            x - half,
+            y - half
+        )
+    }
+}
+
 fn string_y(display_string: u8) -> f32 {
-    68.0 + f32::from(display_string.saturating_sub(1)) * 31.2
+    58.0 + f32::from(display_string.saturating_sub(1)) * 36.0
 }
 
 fn fret_wire_x(fret: u8) -> f32 {
-    let nut = 80.0;
-    let end = 1036.0;
+    let nut = 86.0;
+    let end = 1196.0;
     let scale = end - nut;
     let span = 1.0 - 2f32.powf(-f32::from(MAX_FRET) / 12.0);
     nut + scale * (1.0 - 2f32.powf(-f32::from(fret) / 12.0)) / span
@@ -218,7 +321,7 @@ fn fret_wire_x(fret: u8) -> f32 {
 fn dot_xy(display_string: u8, fret: u8) -> (f32, f32) {
     let y = string_y(display_string);
     if fret == 0 {
-        (70.0, y)
+        (58.0, y)
     } else {
         ((fret_wire_x(fret - 1) + fret_wire_x(fret)) * 0.5, y)
     }

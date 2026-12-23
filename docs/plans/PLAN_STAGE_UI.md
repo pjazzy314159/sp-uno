@@ -1,7 +1,7 @@
 # PLAN_STAGE_UI
 
 **Date:** 2026-12-23
-**Status:** Plan for the professional host stage screen with an illustrated fretboard.
+**Status:** Plan for the professional host stage screen with a graphic fretboard.
 **Language:** English
 
 This plan stands beside `PLAN_UNO.md` and `PLAN_FX_SEPARATE_TAB.md`. It does not change the transcription engine.
@@ -12,10 +12,10 @@ Give the guitarist a stage page whose main picture is the neck. WAV remains the 
 
 ## Screen
 
-- Illustrated SVG fretboard, six strings, high E at the top
+- Graphic SVG fretboard, six strings, high E at the top, no wood grain
 - Selected note lit on the inferred string and fret
-- Alternate positions of the same MIDI shown quieter
-- ASCII tab kept as the measured record
+- Alternate positions of the same MIDI shown as hollow squares
+- Tab staff on the page, with the ASCII tab kept as the measured record
 - Tempo, scale, note list, and confidence
 - `?` kept for weak notes, with no invented fretboard dot
 - A line that string choice is inferred
