@@ -1,6 +1,6 @@
 # Spec: Stage Practice UI
 
-**Status:** Approved. Production React Stage Practice UI implemented with mock data.
+**Status:** Approved. Production React Stage Practice UI implemented with mock data. Visual polish is specified in `docs/specs/39-stage-practice-polish.md`.
 **Related:** `docs/plans/PLAN_STAGE_PRACTICE_UI.md`, epic 39
 **Updated:** 2026-12-24
 
