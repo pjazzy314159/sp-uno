@@ -16,4 +16,4 @@ Visual direction approved on 2026-12-24. Transport follows the tablature in norm
 | 39-10 | [39-10-settings.md](39-10-settings.md) | done | 5270603 | visual QA stage-settings, 0 findings |
 | 39-11 | [39-11-developer.md](39-11-developer.md) | done | d2bda8e | visual QA stage-developer, Developer pressed |
 | 39-12 | [39-12-responsive-a11y.md](39-12-responsive-a11y.md) | done | 01e0cb1 | visual QA stage-a11y, 0 findings |
-| 39-13 | [39-13-regression.md](39-13-regression.md) | done | b4d1b75 | cargo gates, stage HTML fallback, React QA |
+| 39-13 | [39-13-regression.md](39-13-regression.md) | done | 937d92a | cargo gates, stage HTML fallback, React QA |
