@@ -7,6 +7,8 @@ describe("scaleAt", () => {
   it("stays incomplete before three pitch classes", () => {
     const scale = scaleAt(MOCK_SESSION.notes, 0.5)
     assert.equal(scale.name, "incomplete")
+    assert.equal(scale.heardCount, 2)
+    assert.equal(scale.steps.length, 0)
   })
 
   it("names a scale after three pitch classes", () => {

@@ -58,6 +58,7 @@ export type ScaleMatch = {
   steps: number[]
   leftover: string[]
   label: string
+  heardCount: number
 }
 
 export type TabCell = {

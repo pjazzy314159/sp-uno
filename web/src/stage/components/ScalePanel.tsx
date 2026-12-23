@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { playTone } from "../audio.ts"
 import { PITCH_CLASS_NAMES } from "../constants.ts"
 import { midiToHz } from "../guitar.ts"
@@ -12,8 +13,9 @@ type ScalePanelProps = {
 }
 
 export function ScalePanel({ scale, boxLo, boxHi, nextLo }: ScalePanelProps) {
+  const pending = scale.steps.length === 0
   const playScale = () => {
-    if (scale.steps.length === 0) {
+    if (pending) {
       return
     }
     const rootMidi = 52 + scale.root
@@ -24,34 +26,42 @@ export function ScalePanel({ scale, boxLo, boxHi, nextLo }: ScalePanelProps) {
     })
   }
 
+  if (pending) {
+    return (
+      <section aria-label="Scale">
+        <h2 className="text-base font-semibold">Scale pending</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Heard {scale.heardCount} of 3 pitch classes. The scale stays unnamed
+          until three different notes are played.
+        </p>
+      </section>
+    )
+  }
+
   return (
-    <section
-      className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      aria-label="Scale"
-      tabIndex={0}
-      onClick={playScale}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault()
-          playScale()
-        }
-      }}
-    >
-      <h2 className="text-base font-semibold">
-        {scale.steps.length === 0 ? "Scale incomplete" : scale.name}
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        {scale.steps.length === 0
-          ? "Need three pitch classes before the scale is named."
-          : `Tonic ${PITCH_CLASS_NAMES[scale.root]} · ${scale.label} · box frets ${boxLo}-${boxHi}`}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <section aria-label="Scale">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">{scale.name}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Root {PITCH_CLASS_NAMES[scale.root]} · hand frets {boxLo}-{boxHi}
+            {nextLo !== null && nextLo !== boxLo
+              ? ` · next box ${nextLo}-${nextLo + 4}`
+              : ""}
+          </p>
+        </div>
+        <Button type="button" variant="outline" size="lg" onClick={playScale}>
+          Hear scale
+        </Button>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
         {scale.steps.map((step) => {
           const pc = (scale.root + step) % 12
+          const root = step === 0
           return (
             <span
               key={`${pc}-${step}`}
-              className={`min-w-8 rounded-lg border px-2 py-1 text-center font-mono text-sm ${step === 0 ? "border-primary text-primary" : "border-border"}`}
+              className={`min-w-10 rounded-lg px-2 py-1 text-center font-mono text-sm ${root ? "bg-primary text-primary-foreground" : "bg-card text-foreground"}`}
             >
               {PITCH_CLASS_NAMES[pc]} {scaleDegree(step)}
             </span>
@@ -63,14 +73,6 @@ export function ScalePanel({ scale, boxLo, boxHi, nextLo }: ScalePanelProps) {
           Outside the scale: {scale.leftover.join(", ")}
         </p>
       ) : null}
-      {nextLo !== null && nextLo !== boxLo ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          Next box frets {nextLo}-{nextLo + 4}
-        </p>
-      ) : null}
-      <p className="mt-2 text-sm text-muted-foreground">
-        Scale follows the notes already played. Click the card to hear local reference tones.
-      </p>
     </section>
   )
 }

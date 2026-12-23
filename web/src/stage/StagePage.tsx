@@ -104,7 +104,7 @@ export function StagePage() {
                 item.names.some((cell) => cell.noteIndex === currentIndex),
               ) ?? tabLines[0]
             downloadTabLine({
-              scaleName: scale.steps.length === 0 ? "Scale incomplete" : scale.name,
+              scaleName: scale.steps.length === 0 ? "Scale pending" : scale.name,
               scaleDesc:
                 scale.steps.length === 0
                   ? "Need three pitch classes before the scale is named."

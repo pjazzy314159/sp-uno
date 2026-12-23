@@ -48,7 +48,14 @@ export function scaleAt(notes: StageNote[], timeS: number): ScaleMatch {
     }
   }
   if (classes.length < 3) {
-    return { name: "incomplete", root: 0, steps: [], leftover: [], label: "" }
+    return {
+      name: "incomplete",
+      root: 0,
+      steps: [],
+      leftover: [],
+      label: "",
+      heardCount: classes.length,
+    }
   }
 
   let tonic = 0
@@ -69,6 +76,7 @@ export function scaleAt(notes: StageNote[], timeS: number): ScaleMatch {
     steps: [],
     leftover: [],
     label: "",
+    heardCount: classes.length,
     left: 99,
     cover: -1,
     tonic: false,
@@ -104,6 +112,7 @@ export function scaleAt(notes: StageNote[], timeS: number): ScaleMatch {
           steps,
           leftover,
           label,
+          heardCount: classes.length,
           left,
           cover,
           tonic: tonicHit,
@@ -118,6 +127,7 @@ export function scaleAt(notes: StageNote[], timeS: number): ScaleMatch {
     steps: best.steps,
     leftover: best.leftover,
     label: best.label,
+    heardCount: classes.length,
   }
 }
 
