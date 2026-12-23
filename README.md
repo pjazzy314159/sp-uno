@@ -75,7 +75,7 @@ Stage screen:
 .\target\release\sp-uno.exe stage-live 8766
 ```
 
-The stage page uses a warm dark palette. A scale card above the neck names the scale, lists its notes, and follows the notes up to the playhead. The fretboard draws one moving frame around the current hand box and marks the scale notes inside it. Tab lines wrap, bar lines follow the chosen meter, and the page scrolls vertically with the playhead. Play, seek, loop, loop bar, count-in, and speed sit on the bottom bar. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
+The stage page uses a warm dark palette. A scale card above the neck names the scale, lists its notes, and follows the notes up to the playhead. Click the card to hear the scale. The fretboard draws one moving frame around the current hand box, marks the scale notes inside it, and hints the next box. Mirror, capo, and tuning sit above the neck. Tab lines wrap, bar lines follow the chosen meter, and the page scrolls vertically with the playhead. Play, seek, loop, loop bar, count-in, practice mute, and speed sit on the bottom bar. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
 
 Mix path, after conditioning and DSP separation:
 

@@ -71,6 +71,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .staff-row .cell.bar-b, .staff-names .cell.bar-b { background: var(--bar); }
 .staff-row .cell.bar-edge, .staff-names .cell.bar-edge { box-shadow: inset 2px 0 0 var(--brass); }
 .staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--brass-hot); font-weight: 600; }
+.staff-row .cell.weak, .staff-names .cell.weak { opacity: 0.55; }
+.staff-row .cell.hidden-fret, .staff-names .cell.hidden-fret { color: var(--dim); }
+.setup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0 0; }
+.setup label { font-size: 12px; color: var(--mute); display: flex; gap: 4px; align-items: center; }
+.setup select, .setup input { font: inherit; color: var(--ink); background: var(--face); border: 1px solid var(--line); padding: 4px 6px; }
 .playhead {
   position: absolute; top: 0; width: 2px; background: var(--brass-hot); pointer-events: none; z-index: 3;
 }
@@ -114,9 +119,33 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <header class="rail">
     <p class="brand">SP-Uno</p>
     <button type="button" class="ctrl" id="tune-toggle" aria-pressed="false">Tune</button>
+    <button type="button" class="ctrl" id="mirror" aria-pressed="false">Mirror</button>
     <button type="button" class="ctrl" id="dev-toggle" aria-pressed="false">Developer</button>
     <p class="status" id="status"><span class="led" aria-hidden="true"></span><span id="status-text">Live input: waiting for Q Uno</span></p>
   </header>
+  <div class="setup">
+    <label>Tuning
+      <select id="tuning" aria-label="Tuning">
+        <option value="standard" selected>Standard</option>
+        <option value="dropd">Drop D</option>
+        <option value="dadgad">DADGAD</option>
+      </select>
+    </label>
+    <label>Capo
+      <select id="capo" aria-label="Capo">
+        <option value="0" selected>0</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+      </select>
+    </label>
+    <button type="button" class="ctrl" id="practice" aria-pressed="false">Practice</button>
+    <button type="button" class="ctrl" id="save-line">Save line</button>
+  </div>
   <section class="readout" aria-live="polite">
     <div>
       <h1 class="now-name" id="now-name">{{NOW_NAME}}</h1>
@@ -128,7 +157,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       <div class="beats" id="beats" aria-hidden="true"></div>
     </div>
   </section>
-  <section class="scale-card" id="scale-card" aria-label="Scale">
+  <section class="scale-card" id="scale-card" aria-label="Scale" tabindex="0">
     <p class="scale-name" id="scale-name">{{SCALE}}</p>
     <p class="scale-desc" id="scale-desc">Scale follows the notes already played.</p>
     <div class="scale-notes" id="scale-notes"></div>
@@ -241,11 +270,50 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   var scaleLeft = document.getElementById("scale-left");
   var lastBoxLo = 0;
   var DEG = {0:"1",1:"b2",2:"2",3:"b3",4:"3",5:"4",6:"b5",7:"5",8:"b6",9:"6",10:"b7",11:"7"};
+  var TUNINGS = {
+    standard: [40, 45, 50, 55, 59, 64],
+    dropd: [38, 45, 50, 55, 59, 64],
+    dadgad: [38, 45, 50, 55, 57, 62]
+  };
+  var mirrorOn = false;
+  var practiceOn = false;
+  var practiceBarSeen = -1;
+  var revealed = {};
+  var capo = 0;
+  var tuningName = "standard";
+  function openMidi() {
+    var base = TUNINGS[tuningName] || TUNINGS.standard;
+    return base.map(function (m) { return m + capo; });
+  }
+  function displayPos(note) {
+    if (!note || !note.ok) return null;
+    var opens = openMidi();
+    var best = null;
+    for (var s = 0; s < 6; s++) {
+      var fret = note.midi - opens[s];
+      if (fret < 0 || fret > 19) continue;
+      var display = 6 - s;
+      if (!best || Math.abs(fret - (note.fret || 0)) < Math.abs(best.fret - (note.fret || 0))) {
+        best = { string: display, fret: fret };
+      }
+    }
+    return best;
+  }
+  function confOf(note) {
+    var c = Number(note && note.conf);
+    return isFinite(c) ? c : 0;
+  }
+  function practiceBar(t) {
+    return practiceOn ? barIndex(t) : -1;
+  }
   function ctx() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     return audioCtx;
   }
-  function stringY(s) { return 42 + (s - 1) * 24; }
+  function stringY(s) {
+    var row = mirrorOn ? 7 - s : s;
+    return 42 + (row - 1) * 24;
+  }
   function wireX(fret) {
     var nut = 86, end = 1196, span = 1 - Math.pow(2, -19 / 12);
     return nut + (end - nut) * (1 - Math.pow(2, -fret / 12)) / span;
@@ -300,7 +368,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       staffWindow.insertAdjacentHTML("afterbegin", '<div class="staff" id="staff"></div>');
       staff = document.getElementById("staff");
     }
-    var labels = ["e", "B", "G", "D", "A", "E"];
+    var labels = mirrorOn ? ["E", "A", "D", "G", "B", "e"] : ["e", "B", "G", "D", "A", "E"];
     var starts = lineBreaks();
     var html = "";
     starts.forEach(function (start, li) {
@@ -308,16 +376,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       html += '<div class="staff-line" data-line="' + li + '">';
       html += '<div class="staff-names"><span class="sn"></span><div class="lane">';
       for (var i = start; i < end; i++) {
-        html += cellHtml(i, notes[i].ok ? notes[i].name : "?");
+        html += cellHtml(i, displayPos(notes[i]) ? notes[i].name : "?");
       }
       html += "</div></div>";
       labels.forEach(function (label, row) {
         html += '<div class="staff-row"><span class="sn">' + label + '</span><div class="lane">';
         for (var j = start; j < end; j++) {
           var n = notes[j];
+          var pos = displayPos(n);
+          var rowString = mirrorOn ? 6 - row : row + 1;
           var cell = "-";
-          if (!n.ok && row === 0) cell = "?";
-          else if (n.ok && n.string === row + 1) cell = String(n.fret);
+          var hide = practiceOn && barIndex(n.t_on_s) === practiceBar(nowTime()) && !revealed[j];
+          if (!pos && row === 0) cell = "?";
+          else if (pos && pos.string === rowString) cell = hide ? "·" : String(pos.fret);
           html += cellHtml(j, cell);
         }
         html += "</div></div>";
@@ -330,8 +401,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       cell.addEventListener("click", function () {
         var i = Number(cell.getAttribute("data-col"));
         if (!notes[i] || liveOn) return;
+        if (practiceOn) revealed[i] = true;
         audio.currentTime = notes[i].t_on_s;
         follow = true;
+        rebuildStaff();
         tick();
       });
     });
@@ -339,8 +412,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   function cellHtml(i, text) {
     var bar = notes[i] ? barIndex(notes[i].t_on_s) : 0;
     var edge = i === 0 || (notes[i] && notes[i - 1] && bar !== barIndex(notes[i - 1].t_on_s));
-    var cls = "cell" + (bar % 2 ? " bar-b" : "") + (edge ? " bar-edge" : "");
-    return '<span class="' + cls + '" data-col="' + i + '" style="width:' + colWidth(i) + 'px">' + text + "</span>";
+    var weak = notes[i] && displayPos(notes[i]) && confOf(notes[i]) < 0.85;
+    var hide = practiceOn && notes[i] && barIndex(notes[i].t_on_s) === practiceBar(nowTime()) && !revealed[i];
+    var fade = notes[i] ? Math.max(0.45, Math.min(1, confOf(notes[i]))) : 1;
+    var cls = "cell" + (bar % 2 ? " bar-b" : "") + (edge ? " bar-edge" : "") + (weak ? " weak" : "") + (hide ? " hidden-fret" : "");
+    return '<span class="' + cls + '" data-col="' + i + '" style="width:' + colWidth(i) + 'px;opacity:' + fade.toFixed(2) + '">' + text + "</span>";
   }
   var TEMPLATES = [
     ["major", [0, 2, 4, 5, 7, 9, 11]],
@@ -401,6 +477,63 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var right = wireX(Math.min(19, boxHi)) + 4;
     return '<rect class="scale-frame" x="' + left.toFixed(1) + '" y="30" width="' + (right - left).toFixed(1) + '" height="140" fill="#14110e" fill-opacity="0.55" stroke="#d4a054" stroke-width="1.6"/>';
   }
+  function frameHint(boxLo, boxHi) {
+    var left = boxLo === 0 ? 40 : wireX(boxLo - 1) - 4;
+    var right = wireX(Math.min(19, boxHi)) + 4;
+    return '<rect class="scale-frame next-frame" x="' + left.toFixed(1) + '" y="32" width="' + (right - left).toFixed(1) + '" height="136" fill="none" stroke="#d4a054" stroke-dasharray="5 4" stroke-width="1.2"/>';
+  }
+  function nextBoxLo(from, boxLo) {
+    for (var i = from + 1; i < Math.min(notes.length, from + 6); i++) {
+      var pos = displayPos(notes[i]);
+      if (!pos || pos.fret === 0) continue;
+      if (pos.fret < boxLo || pos.fret > boxLo + 4) return Math.max(0, pos.fret - 4);
+    }
+    return null;
+  }
+  function midiHz(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  function playScaleCard() {
+    var scale = scaleAt(nowTime());
+    if (!scale.steps || !scale.steps.length) return;
+    var rootMidi = 52 + scale.root;
+    scale.steps.forEach(function (step, i) {
+      setTimeout(function () { tone(midiHz(rootMidi + step)); }, i * 280);
+    });
+  }
+  function saveLine() {
+    var line = document.querySelector(".staff-line .cell.is-now");
+    line = line ? line.closest(".staff-line") : document.querySelector(".staff-line");
+    var canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 280;
+    var g = canvas.getContext("2d");
+    g.fillStyle = "#1a1612";
+    g.fillRect(0, 0, 720, 280);
+    g.fillStyle = "#f3ead8";
+    g.font = "20px Barlow, sans-serif";
+    g.fillText(document.getElementById("scale-name").textContent || "Scale", 16, 32);
+    g.fillStyle = "#b7aa96";
+    g.font = "13px Barlow, sans-serif";
+    g.fillText(document.getElementById("scale-desc").textContent || "", 16, 54);
+    var notesText = Array.prototype.map.call(document.querySelectorAll("#scale-notes span"), function (el) { return el.textContent; }).join("   ");
+    g.fillStyle = "#e0b15a";
+    g.fillText(notesText, 16, 78);
+    g.fillStyle = "#f3ead8";
+    g.font = "14px JetBrains Mono, monospace";
+    if (line) {
+      var rows = line.querySelectorAll(".staff-row");
+      rows.forEach(function (row, i) {
+        var label = row.querySelector(".sn");
+        var cells = Array.prototype.map.call(row.querySelectorAll(".cell"), function (c) { return c.textContent; }).join(" ");
+        g.fillText((label ? label.textContent : "") + "  " + cells, 16, 120 + i * 22);
+      });
+    }
+    var a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "sp-uno-tab-line.png";
+    a.click();
+  }
   function paintScaleCard(scale, boxLo, boxHi) {
     if (scaleName) scaleName.textContent = scale.name;
     if (!scale.steps || !scale.steps.length) {
@@ -435,16 +568,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     if (note.fret > 0) lastBoxLo = Math.max(0, note.fret - 4);
     var boxLo = lastBoxLo;
     var boxHi = boxLo + 4;
-    var opens = [64, 59, 55, 50, 45, 40];
+    var opens = openMidi().slice().reverse();
+    var shown = displayPos(note) || { string: note.string, fret: note.fret };
     paintScaleCard(scale, boxLo, boxHi);
     if (scale.steps && scale.steps.length) {
       html += frameRect(boxLo, boxHi);
+      var nextBox = nextBoxLo(lastPlaced, boxLo);
+      if (nextBox !== null && nextBox !== boxLo) html += frameHint(nextBox, nextBox + 4);
       for (var s = 1; s <= 6; s++) {
         for (var f = boxLo; f <= boxHi; f++) {
           var midi = opens[s - 1] + f;
           var rel = ((midi % 12) + 12 - scale.root) % 12;
           if (scale.steps.indexOf(rel) < 0) continue;
-          if (s === note.string && f === note.fret) continue;
+          if (s === shown.string && f === shown.fret) continue;
           var p = dot(s, f);
           if (rel === 0) {
             html += '<circle cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="5.4" fill="none" stroke="#d4a054" stroke-width="1.4"/>';
@@ -455,8 +591,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       }
     }
     var next = notes[lastPlaced + 1];
-    if (next && next.ok) {
-      var g = dot(next.string, next.fret);
+    var nextPos = displayPos(next);
+    if (nextPos) {
+      var g = dot(nextPos.string, nextPos.fret);
       html += '<circle cx="' + g[0].toFixed(2) + '" cy="' + g[1].toFixed(2) + '" r="7" fill="none" stroke="#d4a054" stroke-opacity="0.4" stroke-width="1.4"/>';
     }
     (note.alts || []).forEach(function (alt) {
@@ -464,7 +601,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       var p = dot(alt[0], alt[1]);
       html += square(p[0], p[1], 8, false);
     });
-    var c = dot(note.string, note.fret);
+    var c = dot(shown.string, shown.fret);
     html += square(c[0], c[1], 14, true);
     marks.innerHTML = html;
   }
@@ -487,7 +624,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     }
     paintNeck(note);
     if (nowName) nowName.textContent = note.name;
-    if (nowPos) nowPos.textContent = "s" + note.string + "  f" + note.fret;
+    var shownNow = displayPos(note);
+    if (nowPos) nowPos.textContent = shownNow ? "s" + shownNow.string + "  f" + shownNow.fret : "?";
     if (nowSub) nowSub.textContent = note.hz + " Hz · " + note.when + " · confidence " + note.conf;
   }
   function noteAt(t) {
@@ -554,6 +692,14 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var d = duration();
     if (timeEl) timeEl.textContent = t.toFixed(2) + " / " + (isFinite(d) ? d.toFixed(2) : "0.00");
     if (!seeking && d > 0) seek.value = String(Math.round((t / d) * 1000));
+    if (!liveOn) audio.muted = practiceOn && barIndex(t) % 2 === 1;
+    if (practiceOn && !liveOn) {
+      var pb = barIndex(t);
+      if (pb !== practiceBarSeen) {
+        practiceBarSeen = pb;
+        rebuildStaff();
+      }
+    }
     if (!liveOn && d > 0) {
       if (loopBarOn) {
         var start = barIndex(t) * barSec();
@@ -787,6 +933,41 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   document.getElementById("tempo-down").addEventListener("click", function () { setBpm(bpm - 1); });
   document.getElementById("tempo-up").addEventListener("click", function () { setBpm(bpm + 1); });
   metroBtn.addEventListener("click", function () { if (metroOn) stopMetro(); else startMetro(); });
+  document.getElementById("mirror").addEventListener("click", function () {
+    mirrorOn = !mirrorOn;
+    this.setAttribute("aria-pressed", mirrorOn ? "true" : "false");
+    rebuildStaff();
+    if (current >= 0) show(current);
+    tick();
+  });
+  document.getElementById("tuning").addEventListener("change", function () {
+    tuningName = this.value;
+    rebuildStaff();
+    if (current >= 0) show(current);
+    tick();
+  });
+  document.getElementById("capo").addEventListener("change", function () {
+    capo = Number(this.value) || 0;
+    rebuildStaff();
+    if (current >= 0) show(current);
+    tick();
+  });
+  document.getElementById("practice").addEventListener("click", function () {
+    practiceOn = !practiceOn;
+    revealed = {};
+    this.setAttribute("aria-pressed", practiceOn ? "true" : "false");
+    if (!practiceOn) audio.muted = false;
+    rebuildStaff();
+    tick();
+  });
+  document.getElementById("save-line").addEventListener("click", saveLine);
+  document.getElementById("scale-card").addEventListener("click", playScaleCard);
+  document.getElementById("scale-card").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      playScaleCard();
+    }
+  });
   document.getElementById("tune-toggle").addEventListener("click", function () {
     var panel = document.getElementById("tune-panel");
     var open = panel.classList.toggle("open");

@@ -629,6 +629,11 @@ mod tests {
         assert!(html.contains("id=\"scale-card\""));
         assert!(html.contains("id=\"scale-notes\""));
         assert!(html.contains("id=\"loop-bar\""));
+        assert!(html.contains("id=\"mirror\""));
+        assert!(html.contains("id=\"capo\""));
+        assert!(html.contains("id=\"tuning\""));
+        assert!(html.contains("id=\"practice\""));
+        assert!(html.contains("id=\"save-line\""));
         assert!(!html.contains("#f4efe4"));
     }
 
