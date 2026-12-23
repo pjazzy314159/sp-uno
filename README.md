@@ -78,7 +78,7 @@ npm run lint
 npm run build
 ```
 
-Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. Product pages are not in this shell yet.
+Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is a labeled mock Stage Practice prototype. It is not connected to the Rust engine. The generated `sp-uno stage` HTML remains the fallback.
 
 ```text
 cd web

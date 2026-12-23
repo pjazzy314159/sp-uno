@@ -1,5 +1,7 @@
+import { StagePrototype } from "./prototype/StagePrototype"
+
 function App() {
-  return <main className="min-h-svh bg-background text-foreground" />
+  return <StagePrototype />
 }
 
 export default App
