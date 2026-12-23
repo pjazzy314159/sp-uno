@@ -23,11 +23,24 @@ export function downloadTabLine(options: {
   context.fillText(options.scaleDesc || "", 16, 54)
   context.fillStyle = "#3B82F6"
   context.fillText(options.scaleNotes, 16, 78)
-  context.fillStyle = "#FAFAFA"
   context.font = "14px Geist Mono, monospace"
   options.line?.rows.forEach((row, index) => {
-    const cells = row.cells.map((cell) => cell.text).join(" ")
-    context.fillText(`${row.label}  ${cells}`, 16, 120 + index * 22)
+    const y = 128 + index * 22
+    context.strokeStyle = "#737373"
+    context.beginPath()
+    context.moveTo(40, y - 4)
+    context.lineTo(700, y - 4)
+    context.stroke()
+    context.fillStyle = "#A3A3A3"
+    context.fillText(row.label, 16, y)
+    context.fillStyle = "#FAFAFA"
+    row.cells.forEach((cell, cellIndex) => {
+      const text = cell.text === "-" ? "" : cell.text
+      if (!text) {
+        return
+      }
+      context.fillText(text, 52 + cellIndex * 36, y)
+    })
   })
   const link = document.createElement("a")
   link.href = canvas.toDataURL("image/png")

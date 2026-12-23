@@ -77,4 +77,5 @@ export type TabLine = {
   startIndex: number
   names: TabCell[]
   rows: TabRow[]
+  barBefore: boolean[]
 }

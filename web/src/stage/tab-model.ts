@@ -1,5 +1,6 @@
-import { TAB_COLUMNS } from "./constants.ts"
+import { TAB_BAR_WRAP_MIN, TAB_COLUMNS } from "./constants.ts"
 import { displayPosition, displayRow, stringLabels } from "./guitar.ts"
+import { barIndexAt } from "./playback-clock.ts"
 import type { StageNote, TabCell, TabLine, TuningId } from "./types.ts"
 
 export function wrapTabLines(noteCount: number, columns = TAB_COLUMNS): number[] {
@@ -9,6 +10,57 @@ export function wrapTabLines(noteCount: number, columns = TAB_COLUMNS): number[]
   const starts: number[] = []
   for (let start = 0; start < noteCount; start += columns) {
     starts.push(start)
+  }
+  return starts
+}
+
+export function wrapTabStarts(
+  notes: StageNote[],
+  options: {
+    columns?: number
+    bpm: number
+    beatsPerBar: number
+    beatUnit: number
+    barWrapMin?: number
+  },
+): number[] {
+  const columns = options.columns ?? TAB_COLUMNS
+  const barWrapMin = options.barWrapMin ?? TAB_BAR_WRAP_MIN
+  if (notes.length === 0) {
+    return []
+  }
+  const starts = [0]
+  let used = 0
+  let lineStartBar = barIndexAt(
+    notes[0].t_on_s,
+    options.bpm,
+    options.beatsPerBar,
+    options.beatUnit,
+  )
+  for (let index = 0; index < notes.length; index += 1) {
+    const bar = barIndexAt(
+      notes[index].t_on_s,
+      options.bpm,
+      options.beatsPerBar,
+      options.beatUnit,
+    )
+    const newBar =
+      index > 0 &&
+      bar !==
+        barIndexAt(
+          notes[index - 1].t_on_s,
+          options.bpm,
+          options.beatsPerBar,
+          options.beatUnit,
+        )
+    const overflow = used >= columns
+    const barWrap = newBar && bar > lineStartBar && used >= barWrapMin
+    if (index > 0 && (overflow || barWrap)) {
+      starts.push(index)
+      used = 0
+      lineStartBar = bar
+    }
+    used += 1
   }
   return starts
 }
@@ -31,12 +83,26 @@ export function buildTabLines(options: {
   capo: number
   practice: boolean
   mutedIndexes: ReadonlySet<number>
+  bpm: number
+  beatsPerBar: number
+  beatUnit: number
 }): TabLine[] {
-  const { notes, currentIndex, mirror, tuningId, capo, practice, mutedIndexes } =
-    options
+  const {
+    notes,
+    currentIndex,
+    mirror,
+    tuningId,
+    capo,
+    practice,
+    mutedIndexes,
+    bpm,
+    beatsPerBar,
+    beatUnit,
+  } = options
   const labels = stringLabels(mirror)
-  return wrapTabLines(notes.length).map((startIndex) => {
-    const slice = notes.slice(startIndex, startIndex + TAB_COLUMNS)
+  return wrapTabStarts(notes, { bpm, beatsPerBar, beatUnit }).map((startIndex, lineIndex, starts) => {
+    const endIndex = starts[lineIndex + 1] ?? notes.length
+    const slice = notes.slice(startIndex, endIndex)
     const names = slice.map((note, offset) => {
       const noteIndex = startIndex + offset
       const muted = practice && mutedIndexes.has(noteIndex)
@@ -62,7 +128,18 @@ export function buildTabLines(options: {
       })
       return { label, cells }
     })
-    return { startIndex, names, rows }
+    const barBefore = slice.map((note, offset) => {
+      const noteIndex = startIndex + offset
+      if (noteIndex === 0) {
+        return false
+      }
+      const previous = notes[noteIndex - 1]
+      return (
+        barIndexAt(note.t_on_s, bpm, beatsPerBar, beatUnit) !==
+        barIndexAt(previous.t_on_s, bpm, beatsPerBar, beatUnit)
+      )
+    })
+    return { startIndex, names, rows, barBefore }
   })
 }
 

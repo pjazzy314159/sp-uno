@@ -1,8 +1,25 @@
-import type { TabLine } from "../types.ts"
+import type { TabCell, TabLine } from "../types.ts"
 
 type TabViewerProps = {
   lines: TabLine[]
   currentIndex: number
+}
+
+function staffText(cell: TabCell): string {
+  return cell.text === "-" ? "" : cell.text
+}
+
+function columnClass(cell: TabCell, barBefore: boolean): string {
+  const parts = ["relative flex h-8 items-center justify-center"]
+  if (barBefore) {
+    parts.push("border-l border-foreground/35")
+  }
+  if (cell.current) {
+    parts.push("text-primary")
+  } else if (cell.weak || cell.muted) {
+    parts.push("text-muted-foreground")
+  }
+  return parts.join(" ")
 }
 
 export function TabViewer({ lines, currentIndex }: TabViewerProps) {
@@ -10,46 +27,48 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
     return (
       <section aria-label="Tab">
         <h2 className="mb-2 text-base font-semibold">Tab</h2>
-        <p className="text-sm text-muted-foreground">
-          No notes on this pass.
-        </p>
+        <p className="text-sm text-muted-foreground">No notes on this pass.</p>
       </section>
     )
   }
 
   return (
     <section aria-label="Tab">
-      <h2 className="mb-3 text-base font-semibold">Tab</h2>
-      <div className="space-y-4">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold">Tab</h2>
+        <p className="text-sm text-muted-foreground">High E on top unless mirrored</p>
+      </div>
+      <div className="space-y-5">
         {lines.map((line) => {
           const currentOffset = line.names.findIndex(
             (cell) => cell.noteIndex === currentIndex,
           )
+          const columns = line.names.length
           return (
             <div
               key={line.startIndex}
-              className="relative overflow-x-auto bg-card px-3 py-3 font-mono text-base"
+              className="relative overflow-x-auto bg-card px-3 py-3"
             >
               {currentOffset >= 0 ? (
                 <div
                   className="pointer-events-none absolute top-3 bottom-3 w-0.5 bg-primary"
                   style={{
-                    left: `calc(2.5rem + (${currentOffset} + 0.5) * ((100% - 2.5rem) / ${line.names.length}))`,
+                    left: `calc(2.25rem + (${currentOffset} + 0.5) * ((100% - 2.75rem) / ${columns}))`,
                   }}
                   aria-hidden="true"
                 />
               ) : null}
               <div
-                className="grid items-center gap-y-1"
+                className="grid items-end"
                 style={{
-                  gridTemplateColumns: `1.5rem repeat(${line.names.length}, minmax(1.75rem, 1fr))`,
+                  gridTemplateColumns: `1.75rem repeat(${columns}, minmax(1.85rem, 1fr))`,
                 }}
               >
-                <span className="text-muted-foreground" />
+                <span />
                 {line.names.map((cell) => (
                   <span
                     key={`name-${cell.noteIndex}`}
-                    className={`text-center ${cell.current ? "font-semibold text-primary" : cell.weak ? "text-muted-foreground" : ""}`}
+                    className={`pb-1 text-center font-mono text-sm ${cell.current ? "font-semibold text-primary" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
                   >
                     {cell.text}
                   </span>
@@ -58,18 +77,26 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
               {line.rows.map((row) => (
                 <div
                   key={`${line.startIndex}-${row.label}`}
-                  className="grid items-center gap-y-1"
+                  className="relative grid items-center"
                   style={{
-                    gridTemplateColumns: `1.5rem repeat(${row.cells.length}, minmax(1.75rem, 1fr))`,
+                    gridTemplateColumns: `1.75rem repeat(${row.cells.length}, minmax(1.85rem, 1fr))`,
                   }}
                 >
-                  <span className="text-muted-foreground">{row.label}</span>
-                  {row.cells.map((cell) => (
+                  <span className="font-mono text-sm text-muted-foreground">{row.label}</span>
+                  <div
+                    className="pointer-events-none absolute top-1/2 right-0 left-7 h-px bg-muted-foreground/70"
+                    aria-hidden="true"
+                  />
+                  {row.cells.map((cell, offset) => (
                     <span
                       key={`${row.label}-${cell.noteIndex}`}
-                      className={`text-center ${cell.current ? "font-semibold text-primary" : ""} ${cell.muted ? "text-muted-foreground" : ""}`}
+                      className={columnClass(cell, line.barBefore[offset] ?? false)}
                     >
-                      {cell.text}
+                      <span
+                        className={`relative z-10 min-w-4 bg-card px-1 text-center font-mono text-base leading-none ${cell.current ? "font-semibold" : ""}`}
+                      >
+                        {staffText(cell)}
+                      </span>
                     </span>
                   ))}
                 </div>

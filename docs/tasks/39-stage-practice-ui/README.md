@@ -20,7 +20,7 @@ Visual direction approved on 2026-12-24. Transport follows the tablature in norm
 | 39-14 | [39-14-polish-spec.md](39-14-polish-spec.md) | done | | polish spec and task plan |
 | 39-15 | [39-15-visual-system.md](39-15-visual-system.md) | done | | visual system |
 | 39-16 | [39-16-header-settings.md](39-16-header-settings.md) | done |  | header and settings |
-| 39-17 | [39-17-tab-staff.md](39-17-tab-staff.md) | pending | | tablature staff |
+| 39-17 | [39-17-tab-staff.md](39-17-tab-staff.md) | done | | tablature staff |
 | 39-18 | [39-18-fretboard-clarity.md](39-18-fretboard-clarity.md) | pending | | fretboard clarity |
 | 39-19 | [39-19-scale-panel.md](39-19-scale-panel.md) | pending | | scale states |
 | 39-20 | [39-20-transport-groups.md](39-20-transport-groups.md) | pending | | transport groups |

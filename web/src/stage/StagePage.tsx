@@ -48,6 +48,9 @@ export function StagePage() {
     capo,
     practice,
     mutedIndexes,
+    bpm: playback.bpm,
+    beatsPerBar: session.beatsPerBar,
+    beatUnit: session.beatUnit,
   })
   const scale = scaleAt(session.notes, playback.timeS)
   const box = handBox(position, 0)
