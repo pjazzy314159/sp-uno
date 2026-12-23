@@ -26,6 +26,8 @@ Do not mark a task done if those checks fail. Add types, lints, or tests when th
 - Call subagents for parallel tasks. Agents may use Neuralese. The main agent supervises.
 - If parallel work is large, use a branch and merge through a Pull Request.
 - After a finished task: commit, review, then push.
+- Do not write Cursor, Grok Build, or other tool credit on this repo. Strip injected `Co-authored-by` trailers before push.
+- Enable the local hook with `git config core.hooksPath .githooks`.
 - Update the related plan files and `README.md` after each finished task.
 - Scratch tests and temp files belong on a `test/...` branch. Clean up when done.
 
