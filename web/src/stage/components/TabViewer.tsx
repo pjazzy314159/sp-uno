@@ -1,4 +1,6 @@
 import type { TabCell, TabLine } from "../types.ts"
+import { TAB_COLUMNS } from "../constants.ts"
+import { tabPlayheadLeft, tabStaffGridTemplate } from "../tab-layout.ts"
 
 type TabViewerProps = {
   lines: TabLine[]
@@ -32,6 +34,8 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
     )
   }
 
+  const gridStyle = { gridTemplateColumns: tabStaffGridTemplate() }
+
   return (
     <section aria-label="Tab">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -43,7 +47,6 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
           const currentOffset = line.names.findIndex(
             (cell) => cell.noteIndex === currentIndex,
           )
-          const columns = line.names.length
           return (
             <div
               key={line.startIndex}
@@ -52,18 +55,11 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
               {currentOffset >= 0 ? (
                 <div
                   className="pointer-events-none absolute top-3 bottom-3 w-0.5 bg-primary"
-                  style={{
-                    left: `calc(2.25rem + (${currentOffset} + 0.5) * ((100% - 2.75rem) / ${columns}))`,
-                  }}
+                  style={{ left: tabPlayheadLeft(currentOffset) }}
                   aria-hidden="true"
                 />
               ) : null}
-              <div
-                className="grid items-end"
-                style={{
-                  gridTemplateColumns: `1.75rem repeat(${columns}, minmax(1.85rem, 1fr))`,
-                }}
-              >
+              <div className="grid items-end" style={gridStyle}>
                 <span />
                 {line.names.map((cell) => (
                   <span
@@ -73,14 +69,15 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                     {cell.text}
                   </span>
                 ))}
+                {Array.from({ length: TAB_COLUMNS - line.names.length }, (_, index) => (
+                  <span key={`name-pad-${line.startIndex}-${index}`} />
+                ))}
               </div>
               {line.rows.map((row) => (
                 <div
                   key={`${line.startIndex}-${row.label}`}
                   className="relative grid items-center"
-                  style={{
-                    gridTemplateColumns: `1.75rem repeat(${row.cells.length}, minmax(1.85rem, 1fr))`,
-                  }}
+                  style={gridStyle}
                 >
                   <span className="font-mono text-sm text-muted-foreground">{row.label}</span>
                   <div
@@ -98,6 +95,12 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                         {staffText(cell)}
                       </span>
                     </span>
+                  ))}
+                  {Array.from({ length: TAB_COLUMNS - row.cells.length }, (_, index) => (
+                    <span
+                      key={`${row.label}-pad-${line.startIndex}-${index}`}
+                      className="relative h-8"
+                    />
                   ))}
                 </div>
               ))}

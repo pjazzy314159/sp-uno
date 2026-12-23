@@ -24,6 +24,7 @@ Render real guitar tablature: six continuous string lines, fret numbers on the l
 - Current column uses the accent. Playhead crosses the staff.
 - Bar edges appear when consecutive notes cross a bar computed from BPM and meter.
 - Wrap at 8 columns, and at a bar boundary once a line holds 4 notes.
+- Every staff line keeps the same eight-column measure. A short line leaves empty string.
 - No invented stems, flags, or durations.
 - Tab type stays Geist Mono and readable on mobile.
 - Page does not overflow. Tab may scroll inside its own region if needed.

@@ -1,6 +1,6 @@
 # Spec: Stage Practice UI polish
 
-**Status:** Approved for implementation
+**Status:** Implemented. Mock data remains labeled. Engine wiring stays later.
 **Related:** `docs/specs/39-stage-practice-ui.md`, epic 39, PR #4
 **Updated:** 2026-12-24
 
@@ -69,6 +69,7 @@ Bar lines use note `t_on_s`, session BPM, and meter. They do not invent stems, f
 - Current column uses the accent. Playhead crosses the staff.
 - Bar edges appear when consecutive notes cross a bar from BPM and meter.
 - Wrap at 8 columns, and also at a bar boundary once a line already holds 4 notes.
+- Keep the same eight-column measure on every staff line. A short last line leaves empty string, it does not stretch the remaining notes.
 - Do not invent rhythmic stems or beams.
 
 ### Fretboard
@@ -127,11 +128,11 @@ Treat 1440x900, 1280x800, 768x1024, and 390x844 as distinct layouts. Mobile keep
 
 ## 7. Test plan
 
-- [ ] Unit: tab wrap, bar edges, weak notes, scale pending count, fretboard min width.
-- [ ] From `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-- [ ] Visual QA at four viewports after each UI task.
-- [ ] Manual screenshot review at four viewports. A zero-finding report is not enough.
-- [ ] Rust engine and generated HTML stay unchanged.
+- [x] Unit: tab wrap, bar edges, weak notes, scale pending count, fretboard min width, eight-column staff measure.
+- [x] From `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+- [x] Visual QA at four viewports after each UI task.
+- [x] Manual screenshot review at four viewports. A zero-finding report is not enough.
+- [x] Rust engine and generated HTML stay unchanged.
 
 ## 8. Checklist before code
 
