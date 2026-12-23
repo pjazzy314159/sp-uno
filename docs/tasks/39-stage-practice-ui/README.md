@@ -25,4 +25,4 @@ Visual direction approved on 2026-12-24. Transport follows the tablature in norm
 | 39-19 | [39-19-scale-panel.md](39-19-scale-panel.md) | done | 0240bda | visual QA stage-polish-scale, 0 findings |
 | 39-20 | [39-20-transport-groups.md](39-20-transport-groups.md) | done | 26bcdec | visual QA stage-polish-transport, Play to Pause |
 | 39-21 | [39-21-polish-responsive.md](39-21-polish-responsive.md) | done | a9d2dcb | four-viewport screenshot review |
-| 39-22 | [39-22-polish-docs.md](39-22-polish-docs.md) | done | ca165c9 | docs, cargo gates, HTML fallback, PR update |
+| 39-22 | [39-22-polish-docs.md](39-22-polish-docs.md) | done | 8b0ebde | docs, cargo gates, HTML fallback, PR update |
