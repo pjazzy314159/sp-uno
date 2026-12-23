@@ -1,7 +1,7 @@
-import { StagePrototype } from "./prototype/StagePrototype"
+import { StagePage } from "./stage/StagePage.tsx"
 
 function App() {
-  return <StagePrototype />
+  return <StagePage />
 }
 
 export default App
