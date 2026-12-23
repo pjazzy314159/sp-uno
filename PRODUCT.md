@@ -22,7 +22,7 @@ Turn guitar audio into readable tablature, with note names, fret candidates, tem
 
 ## Stack
 
-Existing host path writes one HTML file from `sp-uno stage`. This pass keeps that path and upgrades the page.
+Existing host path writes one HTML file from `sp-uno stage`. The React shell in `web/` is the later host UI. Visual rules for that shell live in `style.md`.
 
 ## Constraints
 

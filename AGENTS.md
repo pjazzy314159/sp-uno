@@ -6,6 +6,8 @@ Read `docs/internal/PROCESS.md` before starting work. That file is gitignored an
 
 Stack: native Rust workspace. Host first, then the same binary on Arduino UNO Q.
 
+Host web UI: React, Vite, Tailwind CSS, Lucide, and shadcn/ui in `web/`. Read `style.md` before creating or editing any UI component. Prefer existing shadcn/ui primitives. Build one section at a time, then check layout, spacing, and small-screen wrap.
+
 Talk to the user in Vietnamese. Write repo files in English.
 
 ## Verify
@@ -16,6 +18,13 @@ From repo root, after native code changes:
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+```
+
+From `web/`, after UI code changes:
+
+```text
+npm run lint
+npm run build
 ```
 
 Do not mark a task done if those checks fail. Add types, lints, or tests when they can prove the change.

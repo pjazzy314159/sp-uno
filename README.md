@@ -20,6 +20,8 @@ A pass on the UNO Q is not a pass of the product gates.
 | `docs/specs/` | Implementation contracts |
 | `docs/USAGE.md` | Display examples and host commands |
 | `crates/` | Rust workspace |
+| `web/` | React + Vite host UI shell |
+| `style.md` | Web UI visual lock |
 
 ## Host build
 
@@ -64,6 +66,19 @@ Show the tab on this PC screen:
 
 Unit tests use synthetic plucks generated in process. Real guitar WAVs stay local unless the license allows redistribution. Dataset audio under `data/datasets/` is gitignored.
 
+## Web shell
+
+From `web/`:
+
+```text
+npm install
+npm run dev
+npm run lint
+npm run build
+```
+
+Read `style.md` before changing a UI component. Product pages are not in this shell yet.
+
 ## Process
 
 Each numbered task has a spec. Quality gates are `cargo fmt`, `cargo clippy`, and `cargo test`. Scratch work lives on a `test/...` branch.
@@ -75,7 +90,7 @@ Stage screen:
 .\target\release\sp-uno.exe stage-live 8766
 ```
 
-The stage page uses a warm dark palette. A scale card above the neck names the scale, lists its notes, and follows the notes up to the playhead. Click the card to hear the scale. The fretboard draws one moving frame around the current hand box, marks the scale notes inside it, and hints the next box. Mirror, capo, and tuning sit above the neck. Tab lines wrap, bar lines follow the chosen meter, and the page scrolls vertically with the playhead. Play, seek, loop, loop bar, count-in, practice mute, and speed sit on the bottom bar. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
+The generated stage page uses a warm dark palette. A later React shell lives in `web/` and follows `style.md`. A scale card above the neck names the scale, lists its notes, and follows the notes up to the playhead. Click the card to hear the scale. The fretboard draws one moving frame around the current hand box, marks the scale notes inside it, and hints the next box. Mirror, capo, and tuning sit above the neck. Tab lines wrap, bar lines follow the chosen meter, and the page scrolls vertically with the playhead. Play, seek, loop, loop bar, count-in, practice mute, and speed sit on the bottom bar. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
 
 Mix path, after conditioning and DSP separation:
 

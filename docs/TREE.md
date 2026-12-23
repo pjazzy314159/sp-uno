@@ -13,6 +13,8 @@ SP-Uno/
     solver/      fingering, scale, tab
     score/       F1
     cli/         transcribe, separate, tab-live, stage
+  web/           React + Vite host UI shell
+  style.md       web UI visual lock
   docs/
     ARCHITECTURE.md
     SYSTEM_DESIGN.md

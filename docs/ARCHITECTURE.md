@@ -49,6 +49,10 @@ Hop-order path: the same chain runs as hops arrive. Live capture is later.
 | `sp-uno-score` | F1, R |
 | `sp-uno-cli` | `transcribe`, `score`, `display`, `stage`, `separate`, `tab-live` |
 
+## Host UI
+
+`sp-uno stage` still writes one HTML file. `web/` holds the React, Vite, Tailwind, Lucide, and shadcn/ui shell. Visual rules for that shell are in `style.md`.
+
 ## Out of the product binary
 
 Neural stem weights, Basic Pitch, sqlite, stem models with unclear licenses, hex capture, Python transcription.
