@@ -75,7 +75,7 @@ Stage screen:
 .\target\release\sp-uno.exe stage-live 8766
 ```
 
-The stage page is a compact vertical layout. The scale follows the notes up to the playhead, the fretboard marks that scale in the current hand box, and fingering stays in that box when another string can play the same pitch. Tab lines wrap, and the page scrolls vertically with the playhead. Play, seek, loop, and speed sit on the bottom bar. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
+The stage page uses a vanilla paper palette. The scale follows the notes up to the playhead, and the fretboard draws a moving scale frame around the current hand box. Tab lines wrap, bar lines follow the chosen meter, and the page scrolls vertically with the playhead. Play, seek, loop, loop bar, count-in, and speed sit on the bottom bar. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
 
 Mix path, after conditioning and DSP separation:
 

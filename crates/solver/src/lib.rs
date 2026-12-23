@@ -624,6 +624,37 @@ mod tests {
         assert!(html.contains("id=\"staff-window\""));
         assert!(html.contains("staff-line"));
         assert!(html.contains("\"midi\":"));
+        assert!(html.contains("#f4efe4"));
+        assert!(html.contains("id=\"loop-bar\""));
+    }
+
+    #[test]
+    fn stage_page_meter_trials_differ() {
+        let notes = finger(&[sp_uno_proto::NoteEvent {
+            t_on_s: 0.0,
+            dur_s: 0.4,
+            midi: 64,
+            conf: 1.0,
+        }]);
+        let a = render_stage_page(
+            "e|--0--|",
+            &notes,
+            "152 BPM  3/4",
+            "E minor pentatonic",
+            "a.wav",
+        );
+        let b = render_stage_page(
+            "e|--0--|",
+            &notes,
+            "152 BPM  6/8",
+            "E minor pentatonic",
+            "b.wav",
+        );
+        assert!(a.contains("3/4"));
+        assert!(a.contains("data-frame=\"rect\""));
+        assert!(b.contains("6/8"));
+        assert!(b.contains("data-frame=\"stair\""));
+        assert!(a.contains("scale-frame") || a.contains("frameRect"));
     }
 
     #[test]

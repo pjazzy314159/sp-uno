@@ -12,54 +12,60 @@
 @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/barlow-condensed-700-latin.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
 :root {
-  --void: #090a0b; --face: #101214; --bone: #efe8d8; --mute: #b0a89c; --dim: #8a847a;
-  --line: #3a3e42; --amber: #e39a12; --amber-hot: #f0b429; --amber-ink: #1a1204; --focus: #f4efe3;
+  --paper: #f4efe4; --face: #e7dcc8; --ink: #2b241c; --mute: #6a5f52; --dim: #8a7b68;
+  --line: #d4c6b0; --caramel: #9a4e0c; --caramel-hot: #b45c12; --focus: #2b241c; --bar: #efe6d6;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--void); color: var(--bone); }
-body { font-family: Barlow, "Segoe UI", sans-serif; min-height: 100vh; color-scheme: dark; padding-bottom: 92px; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body { font-family: Barlow, "Segoe UI", sans-serif; min-height: 100vh; color-scheme: light; padding-bottom: 108px; }
 .monitor { width: min(720px, 100%); margin: 0 auto; padding: 10px 12px 16px; }
-.stage-top { position: sticky; top: 0; z-index: 6; background: var(--void); padding-bottom: 6px; }
+.stage-top { position: sticky; top: 0; z-index: 6; background: var(--paper); padding-bottom: 6px; }
 .rail { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .brand { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 18px; }
 .status, .scale-line, .hint, .when, .hz, .conf, .time { color: var(--mute); }
 .status { margin: 0 0 0 auto; font-size: 12px; display: flex; align-items: center; gap: 6px; }
-.led { width: 8px; height: 8px; border: 1.5px solid var(--amber); flex: none; }
+.led { width: 8px; height: 8px; border: 1.5px solid var(--caramel); flex: none; }
 button.ctrl, .tune button, .player button, .player select {
-  font: inherit; font-size: 13px; color: var(--bone); background: transparent; border: 1px solid var(--line); padding: 4px 8px; cursor: pointer;
+  font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 6px 10px; cursor: pointer;
 }
+#play { min-width: 4.6em; font-weight: 600; }
 button.ctrl[aria-pressed="true"], .tune button[aria-pressed="true"], .player button[aria-pressed="true"] {
-  background: var(--amber); color: var(--amber-ink); border-color: var(--amber);
+  background: var(--caramel); color: #f4efe4; border-color: var(--caramel);
 }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .readout { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: end; padding: 8px 0 6px; }
-.now-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 32px; line-height: 0.9; color: var(--amber-hot); }
-.now-pos { margin: 2px 0 0; font-size: 13px; }
+.now-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 34px; line-height: 0.9; color: var(--caramel); }
+.now-pos { margin: 2px 0 0; font-size: 14px; }
 .now-sub { display: none; }
-.scale-line, .hint { margin: 2px 0 0; font-size: 12px; }
+.scale-line, .hint { margin: 2px 0 0; font-size: 13px; }
 .board { background: var(--face); padding: 6px 6px 2px; }
-.neck { display: block; width: 100%; height: auto; max-height: 132px; }
-.neck .string.is-now { stroke: #fff8ea; }
+.neck { display: block; width: 100%; height: auto; max-height: 148px; }
+.neck .string.is-now { stroke: #9a4e0c; }
+.beats { display: flex; gap: 6px; padding: 6px 0 0; }
+.beats i { width: 8px; height: 8px; border: 1.5px solid var(--caramel); display: block; }
+.beats i.on { background: var(--caramel); }
 .staff-block { padding-top: 10px; }
 .block-label { margin: 0 0 6px; font-size: 12px; color: var(--mute); }
 .staff-window { overflow: visible; position: relative; }
-.staff { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 15px; line-height: 1; position: relative; }
-.staff-line { position: relative; margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid #24272b; }
-.staff-names, .staff-row { display: grid; grid-template-columns: 1.4em max-content; align-items: center; }
+.staff { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 17px; line-height: 1; position: relative; }
+.staff-line { position: relative; margin: 0 0 12px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.staff-names, .staff-row { display: grid; grid-template-columns: 1.5em max-content; align-items: center; }
 .staff-names { margin-bottom: 4px; }
 .lane { display: grid; grid-auto-flow: column; position: relative; }
-.staff-row { min-height: 22px; }
+.staff-row { min-height: 24px; }
 .staff-names .sn, .staff-row .sn {
-  position: sticky; left: 0; z-index: 4; background: var(--void); color: var(--dim);
+  position: sticky; left: 0; z-index: 4; background: var(--paper); color: var(--dim);
 }
-.staff-row .lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #6a6560; }
+.staff-row .lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #b7aa96; }
 .staff-names .cell, .staff-row .cell {
-  position: relative; z-index: 1; justify-self: center; min-width: 1.4em; padding: 0 4px; text-align: center; background: var(--void); color: var(--bone); cursor: pointer;
+  position: relative; z-index: 1; justify-self: center; min-width: 1.5em; padding: 0 4px; text-align: center; background: var(--paper); color: var(--ink); cursor: pointer;
 }
-.staff-names .cell { background: transparent; color: var(--mute); font-size: 11px; }
-.staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--amber-hot); }
+.staff-names .cell { background: transparent; color: var(--mute); font-size: 12px; }
+.staff-row .cell.bar-b, .staff-names .cell.bar-b { background: var(--bar); }
+.staff-row .cell.bar-edge, .staff-names .cell.bar-edge { box-shadow: inset 2px 0 0 var(--caramel); }
+.staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--caramel); font-weight: 600; }
 .playhead {
-  position: absolute; top: 0; width: 2px; background: var(--amber-hot); pointer-events: none; z-index: 3;
+  position: absolute; top: 0; width: 2px; background: var(--caramel); pointer-events: none; z-index: 3;
 }
 .tune { display: none; gap: 6px; flex-wrap: wrap; padding: 8px 0 0; }
 .tune.open { display: flex; }
@@ -72,7 +78,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .player {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
   display: grid; grid-template-columns: auto 1fr auto; gap: 10px 14px; align-items: center;
-  padding: 10px 16px 12px; background: #0d0e10; border-top: 1px solid var(--line);
+  padding: 10px 16px 12px; background: #efe6d6; border-top: 1px solid var(--line);
 }
 .seek-wrap { display: grid; gap: 4px; }
 .seek-wrap input[type="range"] { width: 100%; }
@@ -86,12 +92,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .player { grid-template-columns: 1fr; padding: 8px 10px 10px; }
   .status { margin-left: 0; }
   .readout { grid-template-columns: 1fr; }
-  body { padding-bottom: 148px; }
+  body { padding-bottom: 156px; }
 }
 @media (max-width: 420px) {
-  .now-name { font-size: 28px; }
-  .neck { max-height: 112px; }
-  .staff { font-size: 14px; }
+  .now-name { font-size: 30px; }
+  .neck { max-height: 124px; }
+  .staff { font-size: 16px; }
 }
 </style>
 </head>
@@ -112,10 +118,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     </div>
     <div>
       <p class="scale-line">{{SCALE}} · {{SCALE_SUB}}</p>
-      <p class="hint">{{METER}}</p>
+      <p class="hint" id="meter-line">{{METER}}</p>
+      <div class="beats" id="beats" aria-hidden="true"></div>
     </div>
   </section>
-  <section class="board" aria-label="Fretboard">
+  <section class="board" aria-label="Fretboard" data-frame="{{FRAME}}">
     <div class="neck-scroll" id="neck-scroll">{{FRETBOARD}}</div>
   </section>
   </div>
@@ -155,6 +162,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <div class="player-side">
     <span class="time" id="time">0.00 / 0.00</span>
     <button type="button" class="ctrl" id="loop" aria-pressed="false">Loop</button>
+    <button type="button" class="ctrl" id="loop-bar" aria-pressed="false">Loop bar</button>
     <select id="speed" aria-label="Speed">
       <option value="0.75">0.75x</option>
       <option value="1" selected>1x</option>
@@ -192,23 +200,32 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   var metroBtn = document.getElementById("metro");
   var liveBtn = document.getElementById("live");
   var statusText = document.getElementById("status-text");
+  var beatsEl = document.getElementById("beats");
+  var board = document.querySelector(".board");
   var bpm = {{BPM}};
+  var beatsPerBar = {{BEATS}};
+  var beatUnit = {{BEAT_UNIT}};
+  var frameStyle = (board && board.getAttribute("data-frame")) || "rect";
   var current = -1;
   var lastPlaced = -1;
   var follow = true;
   var seeking = false;
   var loopOn = false;
+  var loopBarOn = false;
   var metroOn = false;
   var metroTimer = null;
+  var metroBeat = 0;
   var audioCtx = null;
   var liveOn = false;
   var liveStream = null;
   var liveNode = null;
   var liveBuf = [];
   var liveCount = 0;
+  var countTimer = null;
   var PX = 140;
   var scaleLine = document.querySelector(".scale-line");
   var lastBoxLo = 0;
+  var DEG = {0:"1",1:"b2",2:"2",3:"b3",4:"3",5:"4",6:"b5",7:"5",8:"b6",9:"6",10:"b7",11:"7"};
   function ctx() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     return audioCtx;
@@ -226,25 +243,37 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   function square(x, y, size, filled) {
     var half = size / 2;
     if (filled) {
-      return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="#e39a12"/>' +
-        '<rect x="' + (x - half - 1.5).toFixed(2) + '" y="' + (y - half - 1.5).toFixed(2) + '" width="' + (size + 3) + '" height="' + (size + 3) + '" fill="none" stroke="#efe8d8" stroke-width="1"/>';
+      return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="#9a4e0c"/>' +
+        '<rect x="' + (x - half - 1.5).toFixed(2) + '" y="' + (y - half - 1.5).toFixed(2) + '" width="' + (size + 3) + '" height="' + (size + 3) + '" fill="none" stroke="#2b241c" stroke-width="1"/>';
     }
-    return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="none" stroke="#e39a12" stroke-width="1.4"/>';
+    return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="none" stroke="#9a4e0c" stroke-width="1.4"/>';
   }
+  function beatSec() {
+    var unit = beatUnit === 8 ? 0.5 : 1;
+    return (60 / Math.max(40, bpm)) * unit;
+  }
+  function barSec() { return beatSec() * Math.max(1, beatsPerBar); }
+  function barIndex(t) { return Math.floor(Math.max(0, t) / barSec()); }
   function colWidth(i) {
     var a = notes[i] ? notes[i].t_on_s : 0;
     var b = notes[i + 1] ? notes[i + 1].t_on_s : a + 0.45;
-    return Math.max(40, (b - a) * PX);
+    return Math.max(42, (b - a) * PX);
   }
   function lineBreaks() {
     var width = Math.max(220, (staffWindow && staffWindow.clientWidth) || window.innerWidth) - 28;
     var lines = [0];
     var used = 0;
+    var lineStartBar = notes[0] ? barIndex(notes[0].t_on_s) : 0;
     notes.forEach(function (n, i) {
       var w = colWidth(i);
-      if (i > 0 && used + w > width) {
+      var bar = barIndex(n.t_on_s);
+      var newBar = i > 0 && bar !== barIndex(notes[i - 1].t_on_s);
+      var overflow = i > 0 && used + w > width;
+      var barWrap = newBar && bar > lineStartBar && used > width * 0.45;
+      if (overflow || barWrap) {
         lines.push(i);
         used = 0;
+        lineStartBar = bar;
       }
       used += w;
     });
@@ -264,7 +293,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       html += '<div class="staff-line" data-line="' + li + '">';
       html += '<div class="staff-names"><span class="sn"></span><div class="lane">';
       for (var i = start; i < end; i++) {
-        html += '<span class="cell" data-col="' + i + '" style="width:' + colWidth(i) + 'px">' + (notes[i].ok ? notes[i].name : "?") + "</span>";
+        html += cellHtml(i, notes[i].ok ? notes[i].name : "?");
       }
       html += "</div></div>";
       labels.forEach(function (label, row) {
@@ -274,7 +303,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
           var cell = "-";
           if (!n.ok && row === 0) cell = "?";
           else if (n.ok && n.string === row + 1) cell = String(n.fret);
-          html += '<span class="cell" data-col="' + j + '" style="width:' + colWidth(j) + 'px">' + cell + "</span>";
+          html += cellHtml(j, cell);
         }
         html += "</div></div>";
       });
@@ -291,6 +320,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         tick();
       });
     });
+  }
+  function cellHtml(i, text) {
+    var bar = notes[i] ? barIndex(notes[i].t_on_s) : 0;
+    var edge = i === 0 || (notes[i] && notes[i - 1] && bar !== barIndex(notes[i - 1].t_on_s));
+    var cls = "cell" + (bar % 2 ? " bar-b" : "") + (edge ? " bar-edge" : "");
+    return '<span class="' + cls + '" data-col="' + i + '" style="width:' + colWidth(i) + 'px">' + text + "</span>";
   }
   var TEMPLATES = [
     ["major", [0, 2, 4, 5, 7, 9, 11]],
@@ -342,6 +377,30 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     }
     return best;
   }
+  function frameRect(boxLo, boxHi) {
+    var left = boxLo === 0 ? 40 : wireX(boxLo - 1) - 4;
+    var right = wireX(Math.min(19, boxHi)) + 4;
+    return '<rect class="scale-frame" x="' + left.toFixed(1) + '" y="30" width="' + (right - left).toFixed(1) + '" height="140" fill="none" stroke="#9a4e0c" stroke-width="2"/>';
+  }
+  function frameStair(boxLo, boxHi, scale) {
+    var html = "";
+    var opens = [64, 59, 55, 50, 45, 40];
+    for (var s = 1; s <= 6; s++) {
+      var frets = [];
+      for (var f = boxLo; f <= boxHi; f++) {
+        var rel = ((opens[s - 1] + f) % 12 + 12 - scale.root) % 12;
+        if (scale.steps.indexOf(rel) >= 0) frets.push(f);
+      }
+      if (!frets.length) continue;
+      var a = Math.min.apply(null, frets);
+      var b = Math.max.apply(null, frets);
+      var left = a === 0 ? 46 : wireX(a - 1);
+      var right = wireX(Math.max(1, b));
+      var y = stringY(s);
+      html += '<rect class="scale-frame" x="' + left.toFixed(1) + '" y="' + (y - 9).toFixed(1) + '" width="' + Math.max(10, right - left).toFixed(1) + '" height="18" fill="none" stroke="#9a4e0c" stroke-width="1.6"/>';
+    }
+    return html;
+  }
   function paintNeck(note) {
     if (!note || !note.ok || !marks) return;
     lastPlaced = notes.indexOf(note);
@@ -355,6 +414,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var boxHi = boxLo + 4;
     var opens = [64, 59, 55, 50, 45, 40];
     if (scale.steps && scale.steps.length) {
+      html += frameStyle === "stair" ? frameStair(boxLo, boxHi, scale) : frameRect(boxLo, boxHi);
+      var wide = (wireX(Math.min(19, boxHi)) - (boxLo === 0 ? 40 : wireX(Math.max(0, boxLo - 1)))) > 90;
       for (var s = 1; s <= 6; s++) {
         for (var f = boxLo; f <= boxHi; f++) {
           var midi = opens[s - 1] + f;
@@ -362,9 +423,21 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
           if (scale.steps.indexOf(rel) < 0) continue;
           if (s === note.string && f === note.fret) continue;
           var p = dot(s, f);
-          html += '<rect x="' + (p[0] - 2.2).toFixed(2) + '" y="' + (p[1] - 2.2).toFixed(2) + '" width="4.4" height="4.4" fill="#8a847a"/>';
+          if (rel === 0) {
+            html += '<circle cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="5.2" fill="none" stroke="#9a4e0c" stroke-width="1.3"/>';
+          } else {
+            html += '<rect x="' + (p[0] - 2.4).toFixed(2) + '" y="' + (p[1] - 2.4).toFixed(2) + '" width="4.8" height="4.8" fill="#6a5f52"/>';
+          }
+          if (wide) {
+            html += '<text x="' + (p[0] + 6).toFixed(1) + '" y="' + (p[1] - 5).toFixed(1) + '" fill="#6a5f52" font-size="8" font-family="Barlow, sans-serif">' + (DEG[rel] || "") + "</text>";
+          }
         }
       }
+    }
+    var next = notes[lastPlaced + 1];
+    if (next && next.ok) {
+      var g = dot(next.string, next.fret);
+      html += '<rect x="' + (g[0] - 6).toFixed(2) + '" y="' + (g[1] - 6).toFixed(2) + '" width="12" height="12" fill="none" stroke="#9a4e0c" stroke-opacity="0.35" stroke-width="1.4"/>';
     }
     (note.alts || []).forEach(function (alt) {
       if (alt[0] === note.string && alt[1] === note.fret) return;
@@ -437,6 +510,18 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       pos.line.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }
+  function paintBeats(t) {
+    if (!beatsEl) return;
+    var n = Math.max(1, beatsPerBar);
+    if (beatsEl.childNodes.length !== n) {
+      beatsEl.innerHTML = "";
+      for (var i = 0; i < n; i++) beatsEl.appendChild(document.createElement("i"));
+    }
+    var beat = Math.floor((Math.max(0, t) % barSec()) / beatSec()) % n;
+    Array.prototype.forEach.call(beatsEl.children, function (el, i) {
+      el.classList.toggle("on", i === beat);
+    });
+  }
   function duration() {
     if (liveOn && notes.length) return notes[notes.length - 1].t_on_s + 0.45;
     return audio.duration || 0;
@@ -450,15 +535,21 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var d = duration();
     if (timeEl) timeEl.textContent = t.toFixed(2) + " / " + (isFinite(d) ? d.toFixed(2) : "0.00");
     if (!seeking && d > 0) seek.value = String(Math.round((t / d) * 1000));
-    if (loopOn && !liveOn && d > 0) {
-      var a = (Number(loopA.value) / 1000) * d;
-      var b = (Number(loopB.value) / 1000) * d;
-      if (b > a && t >= b) audio.currentTime = a;
+    if (!liveOn && d > 0) {
+      if (loopBarOn) {
+        var start = barIndex(t) * barSec();
+        if (t >= start + barSec() - 0.02) audio.currentTime = start;
+      } else if (loopOn) {
+        var a = (Number(loopA.value) / 1000) * d;
+        var b = (Number(loopB.value) / 1000) * d;
+        if (b > a && t >= b) audio.currentTime = a;
+      }
     }
     var idx = noteAt(t);
     if (idx < 0 && audio.paused && t < 0.05) idx = notes.findIndex(function (n) { return n.ok; });
     if (idx !== current) show(idx);
     if (scaleLine) scaleLine.textContent = scaleAt(t).name;
+    paintBeats(t);
     var pos = playheadPos(t);
     playhead.hidden = false;
     playhead.style.left = pos.x + "px";
@@ -470,25 +561,34 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   function setBpm(next) {
     bpm = Math.max(40, Math.min(240, next));
     if (tempoVal) tempoVal.textContent = bpm + " BPM";
+    rebuildStaff();
     if (metroOn) startMetro();
   }
-  function click() {
+  function click(accent) {
     var ac = ctx();
     var osc = ac.createOscillator();
     var gain = ac.createGain();
-    osc.frequency.value = 1000;
-    gain.gain.value = 0.04;
+    osc.frequency.value = accent ? 1400 : 1000;
+    gain.gain.value = accent ? 0.07 : 0.04;
     osc.connect(gain);
     gain.connect(ac.destination);
     osc.start();
     osc.stop(ac.currentTime + 0.04);
   }
+  function metroAccent(beat) {
+    if (beat === 0) return true;
+    return beatUnit === 8 && beat === 3;
+  }
   function startMetro() {
     stopMetro();
     metroOn = true;
+    metroBeat = 0;
     metroBtn.setAttribute("aria-pressed", "true");
-    click();
-    metroTimer = setInterval(click, 60000 / bpm);
+    click(true);
+    metroTimer = setInterval(function () {
+      metroBeat = (metroBeat + 1) % Math.max(1, beatsPerBar);
+      click(metroAccent(metroBeat));
+    }, beatSec() * 1000);
   }
   function stopMetro() {
     metroOn = false;
@@ -520,6 +620,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         if (data && data.notes) {
           notes = data.notes;
           rebuildStaff();
+          var last = notes.length - 1;
+          if (last >= 0) show(last);
         }
       })
       .catch(function () {});
@@ -596,14 +698,39 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     liveStream = null;
     statusText.textContent = "Live input: waiting for Q Uno";
   }
+  function beginPlay() {
+    follow = true;
+    audio.play();
+    playBtn.textContent = "Pause";
+    requestAnimationFrame(tick);
+  }
+  function countInThenPlay() {
+    if (countTimer) return;
+    var left = Math.max(1, beatsPerBar);
+    playBtn.textContent = String(left);
+    click(true);
+    countTimer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(countTimer);
+        countTimer = null;
+        beginPlay();
+        return;
+      }
+      playBtn.textContent = String(left);
+      click(metroAccent(beatsPerBar - left));
+    }, beatSec() * 1000);
+  }
   playBtn.addEventListener("click", function () {
     if (liveOn) stopLive();
-    if (audio.paused) {
-      follow = true;
-      audio.play();
-      playBtn.textContent = "Pause";
-      requestAnimationFrame(tick);
-    } else {
+    if (countTimer) {
+      clearInterval(countTimer);
+      countTimer = null;
+      playBtn.textContent = "Play";
+      return;
+    }
+    if (audio.paused) countInThenPlay();
+    else {
       audio.pause();
       playBtn.textContent = "Play";
       tick();
@@ -624,6 +751,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   document.getElementById("loop").addEventListener("click", function () {
     loopOn = !loopOn;
     this.setAttribute("aria-pressed", loopOn ? "true" : "false");
+  });
+  document.getElementById("loop-bar").addEventListener("click", function () {
+    loopBarOn = !loopBarOn;
+    this.setAttribute("aria-pressed", loopBarOn ? "true" : "false");
   });
   liveBtn.addEventListener("click", function () {
     if (liveOn) stopLive(); else startLive();

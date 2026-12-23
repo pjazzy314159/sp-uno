@@ -42,3 +42,4 @@ Guitar audio to tab. Host first, then UNO Q. Spec before code. Quality gates are
 | 31 | [tasks/31-stage-demo.md](tasks/31-stage-demo.md) | done |
 | 32 | [tasks/32-stage-player.md](tasks/32-stage-player.md) | done |
 | 33 | [tasks/33-scale-layout.md](tasks/33-scale-layout.md) | done |
+| 34 | [tasks/34-scale-frame.md](tasks/34-scale-frame.md) | done |
