@@ -624,8 +624,12 @@ mod tests {
         assert!(html.contains("id=\"staff-window\""));
         assert!(html.contains("staff-line"));
         assert!(html.contains("\"midi\":"));
-        assert!(html.contains("#f4efe4"));
+        assert!(html.contains("#1a1612"));
+        assert!(!html.contains("background: var(--paper); color: var(--ink); }\nbody { font-family: Barlow, \"Segoe UI\", sans-serif; min-height: 100vh; color-scheme: light;"));
+        assert!(html.contains("id=\"scale-card\""));
+        assert!(html.contains("id=\"scale-notes\""));
         assert!(html.contains("id=\"loop-bar\""));
+        assert!(!html.contains("#f4efe4"));
     }
 
     #[test]
@@ -653,8 +657,9 @@ mod tests {
         assert!(a.contains("3/4"));
         assert!(a.contains("data-frame=\"rect\""));
         assert!(b.contains("6/8"));
-        assert!(b.contains("data-frame=\"stair\""));
+        assert!(b.contains("data-frame=\"rect\""));
         assert!(a.contains("scale-frame") || a.contains("frameRect"));
+        assert!(a.contains("id=\"scale-card\""));
     }
 
     #[test]

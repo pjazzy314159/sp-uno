@@ -12,38 +12,45 @@
 @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/barlow-condensed-700-latin.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
 :root {
-  --paper: #f4efe4; --face: #e7dcc8; --ink: #2b241c; --mute: #6a5f52; --dim: #8a7b68;
-  --line: #d4c6b0; --caramel: #9a4e0c; --caramel-hot: #b45c12; --focus: #2b241c; --bar: #efe6d6;
+  --paper: #1a1612; --face: #241f1a; --ink: #f3ead8; --mute: #b7aa96; --dim: #8f8374;
+  --line: #3a332c; --brass: #d4a054; --brass-hot: #e0b15a; --focus: #f3ead8; --bar: #211c17;
+  --frame: #14110e;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); }
-body { font-family: Barlow, "Segoe UI", sans-serif; min-height: 100vh; color-scheme: light; padding-bottom: 108px; }
+body { font-family: Barlow, "Segoe UI", sans-serif; min-height: 100vh; color-scheme: dark; padding-bottom: 108px; }
 .monitor { width: min(720px, 100%); margin: 0 auto; padding: 10px 12px 16px; }
 .stage-top { position: sticky; top: 0; z-index: 6; background: var(--paper); padding-bottom: 6px; }
 .rail { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .brand { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 18px; }
 .status, .scale-line, .hint, .when, .hz, .conf, .time { color: var(--mute); }
 .status { margin: 0 0 0 auto; font-size: 12px; display: flex; align-items: center; gap: 6px; }
-.led { width: 8px; height: 8px; border: 1.5px solid var(--caramel); flex: none; }
+.led { width: 8px; height: 8px; border: 1.5px solid var(--brass); flex: none; }
 button.ctrl, .tune button, .player button, .player select {
-  font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 6px 10px; cursor: pointer;
+  font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 8px 12px; min-height: 36px; cursor: pointer;
 }
 #play { min-width: 4.6em; font-weight: 600; }
 button.ctrl[aria-pressed="true"], .tune button[aria-pressed="true"], .player button[aria-pressed="true"] {
-  background: var(--caramel); color: #f4efe4; border-color: var(--caramel);
+  background: var(--brass); color: #1a1612; border-color: var(--brass);
 }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .readout { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: end; padding: 8px 0 6px; }
-.now-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 34px; line-height: 0.9; color: var(--caramel); }
+.now-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; font-size: 34px; line-height: 0.9; color: var(--brass-hot); }
 .now-pos { margin: 2px 0 0; font-size: 14px; }
 .now-sub { display: none; }
 .scale-line, .hint { margin: 2px 0 0; font-size: 13px; }
-.board { background: var(--face); padding: 6px 6px 2px; }
+.scale-card { margin: 8px 0 8px; padding: 8px 10px; background: var(--face); border: 1px solid var(--line); }
+.scale-name { margin: 0; font-family: "Barlow Condensed", Barlow, sans-serif; font-size: 20px; font-weight: 700; color: var(--ink); }
+.scale-desc, .scale-left { margin: 2px 0 0; font-size: 12px; color: var(--mute); }
+.scale-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.scale-notes span { min-width: 1.8em; padding: 2px 6px; border: 1px solid var(--line); text-align: center; font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--ink); }
+.scale-notes span.tonic { border-color: var(--brass); color: var(--brass-hot); }
+.board { background: var(--face); padding: 10px 10px 8px; }
 .neck { display: block; width: 100%; height: auto; max-height: 148px; }
-.neck .string.is-now { stroke: #9a4e0c; }
+.neck .string.is-now { stroke: #e0b15a; }
 .beats { display: flex; gap: 6px; padding: 6px 0 0; }
-.beats i { width: 8px; height: 8px; border: 1.5px solid var(--caramel); display: block; }
-.beats i.on { background: var(--caramel); }
+.beats i { width: 8px; height: 8px; border: 1.5px solid var(--brass); display: block; }
+.beats i.on { background: var(--brass); }
 .staff-block { padding-top: 10px; }
 .block-label { margin: 0 0 6px; font-size: 12px; color: var(--mute); }
 .staff-window { overflow: visible; position: relative; }
@@ -56,16 +63,16 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .staff-names .sn, .staff-row .sn {
   position: sticky; left: 0; z-index: 4; background: var(--paper); color: var(--dim);
 }
-.staff-row .lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #b7aa96; }
+.staff-row .lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #5a5046; }
 .staff-names .cell, .staff-row .cell {
   position: relative; z-index: 1; justify-self: center; min-width: 1.5em; padding: 0 4px; text-align: center; background: var(--paper); color: var(--ink); cursor: pointer;
 }
 .staff-names .cell { background: transparent; color: var(--mute); font-size: 12px; }
 .staff-row .cell.bar-b, .staff-names .cell.bar-b { background: var(--bar); }
-.staff-row .cell.bar-edge, .staff-names .cell.bar-edge { box-shadow: inset 2px 0 0 var(--caramel); }
-.staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--caramel); font-weight: 600; }
+.staff-row .cell.bar-edge, .staff-names .cell.bar-edge { box-shadow: inset 2px 0 0 var(--brass); }
+.staff-row .cell.is-now, .staff-names .cell.is-now { color: var(--brass-hot); font-weight: 600; }
 .playhead {
-  position: absolute; top: 0; width: 2px; background: var(--caramel); pointer-events: none; z-index: 3;
+  position: absolute; top: 0; width: 2px; background: var(--brass-hot); pointer-events: none; z-index: 3;
 }
 .tune { display: none; gap: 6px; flex-wrap: wrap; padding: 8px 0 0; }
 .tune.open { display: flex; }
@@ -78,7 +85,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .player {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
   display: grid; grid-template-columns: auto 1fr auto; gap: 10px 14px; align-items: center;
-  padding: 10px 16px 12px; background: #efe6d6; border-top: 1px solid var(--line);
+  padding: 10px 16px 12px; background: #211c17; border-top: 1px solid var(--line);
 }
 .seek-wrap { display: grid; gap: 4px; }
 .seek-wrap input[type="range"] { width: 100%; }
@@ -117,12 +124,17 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       <p class="now-sub" id="now-sub">{{NOW_SUB}}</p>
     </div>
     <div>
-      <p class="scale-line">{{SCALE}} · {{SCALE_SUB}}</p>
       <p class="hint" id="meter-line">{{METER}}</p>
       <div class="beats" id="beats" aria-hidden="true"></div>
     </div>
   </section>
-  <section class="board" aria-label="Fretboard" data-frame="{{FRAME}}">
+  <section class="scale-card" id="scale-card" aria-label="Scale">
+    <p class="scale-name" id="scale-name">{{SCALE}}</p>
+    <p class="scale-desc" id="scale-desc">Scale follows the notes already played.</p>
+    <div class="scale-notes" id="scale-notes"></div>
+    <p class="scale-left" id="scale-left"></p>
+  </section>
+  <section class="board" aria-label="Fretboard" data-frame="rect">
     <div class="neck-scroll" id="neck-scroll">{{FRETBOARD}}</div>
   </section>
   </div>
@@ -223,7 +235,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   var liveCount = 0;
   var countTimer = null;
   var PX = 140;
-  var scaleLine = document.querySelector(".scale-line");
+  var scaleName = document.getElementById("scale-name");
+  var scaleDesc = document.getElementById("scale-desc");
+  var scaleNotes = document.getElementById("scale-notes");
+  var scaleLeft = document.getElementById("scale-left");
   var lastBoxLo = 0;
   var DEG = {0:"1",1:"b2",2:"2",3:"b3",4:"3",5:"4",6:"b5",7:"5",8:"b6",9:"6",10:"b7",11:"7"};
   function ctx() {
@@ -243,10 +258,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   function square(x, y, size, filled) {
     var half = size / 2;
     if (filled) {
-      return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="#9a4e0c"/>' +
-        '<rect x="' + (x - half - 1.5).toFixed(2) + '" y="' + (y - half - 1.5).toFixed(2) + '" width="' + (size + 3) + '" height="' + (size + 3) + '" fill="none" stroke="#2b241c" stroke-width="1"/>';
+      return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="#e0b15a"/>' +
+        '<rect x="' + (x - half - 1.5).toFixed(2) + '" y="' + (y - half - 1.5).toFixed(2) + '" width="' + (size + 3) + '" height="' + (size + 3) + '" fill="none" stroke="#f3ead8" stroke-width="1"/>';
     }
-    return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="none" stroke="#9a4e0c" stroke-width="1.4"/>';
+    return '<rect x="' + (x - half).toFixed(2) + '" y="' + (y - half).toFixed(2) + '" width="' + size + '" height="' + size + '" fill="none" stroke="#d4a054" stroke-width="1.4"/>';
   }
   function beatSec() {
     var unit = beatUnit === 8 ? 0.5 : 1;
@@ -348,22 +363,26 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       counts[pc] += 1;
       if (n.midi < lowest) lowest = n.midi;
     });
-    if (classes.length < 3) return { name: "incomplete", root: 0, steps: [] };
+    if (classes.length < 3) return { name: "incomplete", root: 0, steps: [], leftover: [], label: "" };
     var tonic = 0;
     var bestN = 0;
     counts.forEach(function (c, pc) {
       if (c > bestN) { bestN = c; tonic = pc; }
     });
     if (bestN <= 1) tonic = lowest % 12;
-    var best = { name: "unknown", root: 0, steps: [], left: 99, cover: -1, tonic: false };
+    var best = { name: "unknown", root: 0, steps: [], leftover: [], left: 99, cover: -1, tonic: false, label: "" };
     for (var root = 0; root < 12; root++) {
       TEMPLATES.forEach(function (tpl) {
         var hit = 0;
         var left = 0;
+        var leftover = [];
         classes.forEach(function (pc) {
           var rel = (pc + 12 - root) % 12;
           if (tpl[1].indexOf(rel) >= 0) hit += 1;
-          else left += 1;
+          else {
+            left += 1;
+            leftover.push(PC_NAMES[pc]);
+          }
         });
         var cover = hit / tpl[1].length;
         var tonicHit = root === tonic;
@@ -371,7 +390,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
           || (left === best.left && cover > best.cover + 0.0001)
           || (left === best.left && Math.abs(cover - best.cover) <= 0.0001 && tonicHit && !best.tonic);
         if (better) {
-          best = { name: PC_NAMES[root] + " " + tpl[0], root: root, steps: tpl[1], left: left, cover: cover, tonic: tonicHit };
+          best = { name: PC_NAMES[root] + " " + tpl[0], root: root, steps: tpl[1], leftover: leftover, left: left, cover: cover, tonic: tonicHit, label: tpl[0] };
         }
       });
     }
@@ -380,26 +399,30 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   function frameRect(boxLo, boxHi) {
     var left = boxLo === 0 ? 40 : wireX(boxLo - 1) - 4;
     var right = wireX(Math.min(19, boxHi)) + 4;
-    return '<rect class="scale-frame" x="' + left.toFixed(1) + '" y="30" width="' + (right - left).toFixed(1) + '" height="140" fill="none" stroke="#9a4e0c" stroke-width="2"/>';
+    return '<rect class="scale-frame" x="' + left.toFixed(1) + '" y="30" width="' + (right - left).toFixed(1) + '" height="140" fill="#14110e" fill-opacity="0.55" stroke="#d4a054" stroke-width="1.6"/>';
   }
-  function frameStair(boxLo, boxHi, scale) {
-    var html = "";
-    var opens = [64, 59, 55, 50, 45, 40];
-    for (var s = 1; s <= 6; s++) {
-      var frets = [];
-      for (var f = boxLo; f <= boxHi; f++) {
-        var rel = ((opens[s - 1] + f) % 12 + 12 - scale.root) % 12;
-        if (scale.steps.indexOf(rel) >= 0) frets.push(f);
-      }
-      if (!frets.length) continue;
-      var a = Math.min.apply(null, frets);
-      var b = Math.max.apply(null, frets);
-      var left = a === 0 ? 46 : wireX(a - 1);
-      var right = wireX(Math.max(1, b));
-      var y = stringY(s);
-      html += '<rect class="scale-frame" x="' + left.toFixed(1) + '" y="' + (y - 9).toFixed(1) + '" width="' + Math.max(10, right - left).toFixed(1) + '" height="18" fill="none" stroke="#9a4e0c" stroke-width="1.6"/>';
+  function paintScaleCard(scale, boxLo, boxHi) {
+    if (scaleName) scaleName.textContent = scale.name;
+    if (!scale.steps || !scale.steps.length) {
+      if (scaleDesc) scaleDesc.textContent = "Need three pitch classes before the scale is named.";
+      if (scaleNotes) scaleNotes.innerHTML = "";
+      if (scaleLeft) scaleLeft.textContent = "";
+      return;
     }
-    return html;
+    if (scaleDesc) {
+      scaleDesc.textContent = "Tonic " + PC_NAMES[scale.root] + " · " + scale.label + " · box frets " + boxLo + "-" + boxHi;
+    }
+    if (scaleNotes) {
+      var html = "";
+      scale.steps.forEach(function (step) {
+        var pc = (scale.root + step) % 12;
+        html += '<span class="' + (step === 0 ? "tonic" : "") + '">' + PC_NAMES[pc] + " " + (DEG[step] || "") + "</span>";
+      });
+      scaleNotes.innerHTML = html;
+    }
+    if (scaleLeft) {
+      scaleLeft.textContent = scale.leftover && scale.leftover.length ? "Outside the scale: " + scale.leftover.join(", ") : "";
+    }
   }
   function paintNeck(note) {
     if (!note || !note.ok || !marks) return;
@@ -413,9 +436,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var boxLo = lastBoxLo;
     var boxHi = boxLo + 4;
     var opens = [64, 59, 55, 50, 45, 40];
+    paintScaleCard(scale, boxLo, boxHi);
     if (scale.steps && scale.steps.length) {
-      html += frameStyle === "stair" ? frameStair(boxLo, boxHi, scale) : frameRect(boxLo, boxHi);
-      var wide = (wireX(Math.min(19, boxHi)) - (boxLo === 0 ? 40 : wireX(Math.max(0, boxLo - 1)))) > 90;
+      html += frameRect(boxLo, boxHi);
       for (var s = 1; s <= 6; s++) {
         for (var f = boxLo; f <= boxHi; f++) {
           var midi = opens[s - 1] + f;
@@ -424,12 +447,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
           if (s === note.string && f === note.fret) continue;
           var p = dot(s, f);
           if (rel === 0) {
-            html += '<circle cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="5.2" fill="none" stroke="#9a4e0c" stroke-width="1.3"/>';
+            html += '<circle cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="5.4" fill="none" stroke="#d4a054" stroke-width="1.4"/>';
           } else {
-            html += '<rect x="' + (p[0] - 2.4).toFixed(2) + '" y="' + (p[1] - 2.4).toFixed(2) + '" width="4.8" height="4.8" fill="#6a5f52"/>';
-          }
-          if (wide) {
-            html += '<text x="' + (p[0] + 6).toFixed(1) + '" y="' + (p[1] - 5).toFixed(1) + '" fill="#6a5f52" font-size="8" font-family="Barlow, sans-serif">' + (DEG[rel] || "") + "</text>";
+            html += '<circle cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="3.2" fill="#f3ead8"/>';
           }
         }
       }
@@ -437,7 +457,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var next = notes[lastPlaced + 1];
     if (next && next.ok) {
       var g = dot(next.string, next.fret);
-      html += '<rect x="' + (g[0] - 6).toFixed(2) + '" y="' + (g[1] - 6).toFixed(2) + '" width="12" height="12" fill="none" stroke="#9a4e0c" stroke-opacity="0.35" stroke-width="1.4"/>';
+      html += '<circle cx="' + g[0].toFixed(2) + '" cy="' + g[1].toFixed(2) + '" r="7" fill="none" stroke="#d4a054" stroke-opacity="0.4" stroke-width="1.4"/>';
     }
     (note.alts || []).forEach(function (alt) {
       if (alt[0] === note.string && alt[1] === note.fret) return;
@@ -447,7 +467,6 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var c = dot(note.string, note.fret);
     html += square(c[0], c[1], 14, true);
     marks.innerHTML = html;
-    if (scaleLine) scaleLine.textContent = scale.name;
   }
   function show(index) {
     current = index;
@@ -548,7 +567,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     var idx = noteAt(t);
     if (idx < 0 && audio.paused && t < 0.05) idx = notes.findIndex(function (n) { return n.ok; });
     if (idx !== current) show(idx);
-    if (scaleLine) scaleLine.textContent = scaleAt(t).name;
+    var liveScale = scaleAt(t);
+    paintScaleCard(liveScale, lastBoxLo, lastBoxLo + 4);
     paintBeats(t);
     var pos = playheadPos(t);
     playhead.hidden = false;

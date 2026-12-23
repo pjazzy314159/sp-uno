@@ -24,7 +24,7 @@ pub fn render_stage_page(
     };
     let (scale, scale_sub) = split_scale(scale_line);
     let (beats, beat_unit) = parse_meter_pair(&meter);
-    let frame = if beat_unit == 8 { "stair" } else { "rect" };
+    let frame = "rect";
     TEMPLATE
         .replace("{{TAB}}", &escape_html(&staff))
         .replace("{{BPM}}", &format!("{:.0}", parse_bpm(tempo_line)))
@@ -249,14 +249,14 @@ fn note_json(notes: &[TabNote]) -> String {
 fn fretboard_svg(notes: &[TabNote]) -> String {
     let mut svg = String::from(
         r##"<svg class="neck" viewBox="0 0 1240 196" role="img" aria-label="Graphic guitar fretboard, high E at the top">
-<rect x="0" y="0" width="1240" height="196" fill="#e7dcc8"/>
-<rect x="86" y="28" width="1110" height="144" fill="#efe6d4"/>
-<rect x="80" y="28" width="6" height="144" fill="#2b241c"/>
+<rect x="0" y="0" width="1240" height="196" fill="#241f1a"/>
+<rect x="86" y="28" width="1110" height="144" fill="#1c1814"/>
+<rect x="80" y="28" width="6" height="144" fill="#f3ead8"/>
 "##,
     );
     for fret in 1..=MAX_FRET {
         let x = fret_wire_x(fret);
-        let stroke = if fret == 12 { "#6a5f52" } else { "#b7aa96" };
+        let stroke = if fret == 12 { "#b7aa96" } else { "#5a5046" };
         let width = if fret == 12 { 1.6 } else { 1.0 };
         svg.push_str(&format!(
             "<line x1=\"{x:.1}\" y1=\"28\" x2=\"{x:.1}\" y2=\"172\" stroke=\"{stroke}\" stroke-width=\"{width}\"/>"
@@ -264,9 +264,9 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
         if matches!(fret, 1 | 3 | 5 | 7 | 9 | 12 | 15 | 17 | 19) {
             let label_x = (fret_wire_x(fret - 1) + x) * 0.5;
             let fill = if matches!(fret, 3 | 5 | 7 | 9 | 12 | 15 | 17 | 19) {
-                "#2b241c"
+                "#f3ead8"
             } else {
-                "#6a5f52"
+                "#b7aa96"
             };
             svg.push_str(&format!(
                 "<text x=\"{label_x:.1}\" y=\"188\" text-anchor=\"middle\" fill=\"{fill}\" font-size=\"11\" font-family=\"Barlow, sans-serif\">{fret}</text>"
@@ -274,7 +274,7 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
         }
     }
     svg.push_str(
-        "<text x=\"58\" y=\"188\" text-anchor=\"middle\" fill=\"#2b241c\" font-size=\"11\" font-family=\"Barlow, sans-serif\">0</text>",
+        "<text x=\"58\" y=\"188\" text-anchor=\"middle\" fill=\"#f3ead8\" font-size=\"11\" font-family=\"Barlow, sans-serif\">0</text>",
     );
     for fret in [3_u8, 5, 7, 9, 15, 17, 19] {
         let (x, _) = dot_xy(1, fret);
@@ -288,11 +288,11 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
         let y = string_y(i as u8 + 1);
         let width = 1.25 + i as f32 * 0.38;
         svg.push_str(&format!(
-            "<line class=\"string\" data-string=\"{}\" x1=\"28\" y1=\"{y:.1}\" x2=\"1212\" y2=\"{y:.1}\" stroke=\"#3a3128\" stroke-width=\"{width:.2}\"/>",
+            "<line class=\"string\" data-string=\"{}\" x1=\"28\" y1=\"{y:.1}\" x2=\"1212\" y2=\"{y:.1}\" stroke=\"#cbbba4\" stroke-width=\"{width:.2}\"/>",
             i + 1
         ));
         svg.push_str(&format!(
-            "<text x=\"16\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#2b241c\" font-size=\"13\" font-weight=\"600\" font-family=\"Barlow, sans-serif\">{label}</text>",
+            "<text x=\"16\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#f3ead8\" font-size=\"13\" font-weight=\"600\" font-family=\"Barlow, sans-serif\">{label}</text>",
             y + 4.0
         ));
     }
@@ -306,7 +306,7 @@ fn fretboard_svg(notes: &[TabNote]) -> String {
 
 fn diamond(x: f32, y: f32) -> String {
     format!(
-        "<polygon points=\"{x:.2},{:.2} {:.2},{y:.2} {x:.2},{:.2} {:.2},{y:.2}\" fill=\"none\" stroke=\"#8a7b68\" stroke-width=\"1.2\"/>",
+        "<polygon points=\"{x:.2},{:.2} {:.2},{y:.2} {x:.2},{:.2} {:.2},{y:.2}\" fill=\"none\" stroke=\"#8f8374\" stroke-width=\"1.2\"/>",
         y - 5.0,
         x + 5.0,
         y + 5.0,
@@ -335,7 +335,7 @@ fn square(x: f32, y: f32, size: f32, filled: bool) -> String {
     let half = size / 2.0;
     if filled {
         format!(
-            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{size}\" height=\"{size}\" fill=\"#9a4e0c\"/><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"none\" stroke=\"#2b241c\" stroke-width=\"1\"/>",
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{size}\" height=\"{size}\" fill=\"#e0b15a\"/><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"none\" stroke=\"#f3ead8\" stroke-width=\"1\"/>",
             x - half,
             y - half,
             x - half - 1.5,
@@ -345,7 +345,7 @@ fn square(x: f32, y: f32, size: f32, filled: bool) -> String {
         )
     } else {
         format!(
-            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{size}\" height=\"{size}\" fill=\"none\" stroke=\"#9a4e0c\" stroke-width=\"1.4\"/>",
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{size}\" height=\"{size}\" fill=\"none\" stroke=\"#d4a054\" stroke-width=\"1.4\"/>",
             x - half,
             y - half
         )

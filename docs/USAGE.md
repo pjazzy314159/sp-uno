@@ -73,7 +73,7 @@ cargo build --release -p sp-uno-cli
 .\target\release\sp-uno.exe tab-live data\datasets\song-samples\cc0-spanish-chords-14.wav
 ```
 
-Open `http://127.0.0.1:8766/sp-uno-meter-34.html` or `http://127.0.0.1:8766/sp-uno-meter-68.html` after `stage-live`. That server supports audio seek. The page uses a vanilla paper palette. The scale name follows the notes already played, the neck draws a scale frame, tab lines wrap on bar ends, and the playhead moves the page vertically. Play counts in one bar, then starts. Loop bar repeats the current bar. Live uses the browser mic and prints `Live input: browser mic. Q Uno jack not connected.` Developer Mode holds the note list, Hz, confidence, and ASCII tab.
+Open `http://127.0.0.1:8766/sp-uno-meter-34.html` or `http://127.0.0.1:8766/sp-uno-meter-68.html` after `stage-live`. That server supports audio seek. The page uses a warm dark palette. A scale card above the neck names the scale and lists its notes. The neck draws one scale frame, tab lines wrap on bar ends, and the playhead moves the page vertically. Play counts in one bar, then starts. Loop bar repeats the current bar. Live uses the browser mic and prints `Live input: browser mic. Q Uno jack not connected.` Developer Mode holds the note list, Hz, confidence, and ASCII tab.
 
 Bass prints four tab lines. Piano prints timed note names. Guitar remains the default.
 
