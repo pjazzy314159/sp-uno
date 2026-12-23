@@ -5,12 +5,12 @@ import { NowReadout } from "./components/NowReadout.tsx"
 import { PracticeHeader } from "./components/PracticeHeader.tsx"
 import { PracticeLayout } from "./components/PracticeLayout.tsx"
 import { loadMockSession } from "./engine-boundary.ts"
-import { displayPosition, TUNING_LABELS } from "./guitar.ts"
+import { displayPosition, guitarPositions, TUNING_LABELS } from "./guitar.ts"
 import { buildTabLines } from "./tab-model.ts"
 import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
+import { ScalePanel } from "./components/ScalePanel.tsx"
 import { TabViewer } from "./components/TabViewer.tsx"
-import { guitarPositions } from "./guitar.ts"
-import { handBox, scaleAt } from "./scale.ts"
+import { handBox, nextBoxLo, scaleAt } from "./scale.ts"
 
 export function StagePage() {
   const session = useMemo(() => loadMockSession(), [])
@@ -32,6 +32,11 @@ export function StagePage() {
     practice: false,
     mutedIndexes: new Set(),
   })
+  const scale = scaleAt(session.notes, current?.t_on_s ?? 0)
+  const box = handBox(position, 0)
+  const alts = current?.ok
+    ? guitarPositions(current.midi, session.tuningId, session.capo)
+    : []
 
   return (
     <PracticeLayout
@@ -69,12 +74,17 @@ export function StagePage() {
         </section>
       }
       fretboard={
-        <section
-          className="mt-4 rounded-lg border border-border p-3"
-          aria-label="Fretboard"
-        >
-          <h2 className="text-base font-semibold">Fretboard</h2>
-        </section>
+        <GuitarFretboard
+          mirror={mirror}
+          tuningId={session.tuningId}
+          capo={session.capo}
+          current={position}
+          alts={alts}
+          scale={scale}
+          boxLo={box.lo}
+          boxHi={box.hi}
+          nextLo={null}
+        />
       }
       tab={<TabViewer lines={tabLines} currentIndex={currentIndex} />}
       developer={
