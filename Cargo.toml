@@ -4,6 +4,8 @@ members = [
   "crates/proto",
   "crates/audio",
   "crates/dsp",
+  "crates/fx",
+  "crates/separate",
   "crates/solver",
   "crates/score",
   "crates/cli",

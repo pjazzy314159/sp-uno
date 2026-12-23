@@ -79,6 +79,10 @@ impl Transcriber {
         true
     }
 
+    pub fn notes(&self) -> &[NoteEvent] {
+        &self.notes
+    }
+
     pub fn finish(mut self) -> Vec<NoteEvent> {
         self.flush_segment(true);
         self.notes
@@ -302,6 +306,25 @@ mod tests {
         }
         let notes = transcribe(&buf, PitchMethod::Pyin);
         assert!(notes.len() >= 2, "got {} notes", notes.len());
+    }
+
+    #[test]
+    fn hop_order_matches_file_path() {
+        let (buf, _) = synth_pluck(40, 0.5, 0.05, 0.7);
+        let file_notes = transcribe(&buf, PitchMethod::Pyin);
+        let mut engine = Transcriber::prepare(PitchMethod::Pyin, buf.len());
+        let mut offset = 0usize;
+        while offset < buf.len() {
+            let end = (offset + HOP).min(buf.len());
+            assert!(engine.process_hop(&buf[offset..end]));
+            offset = end;
+        }
+        let hop_notes = engine.finish();
+        assert_eq!(hop_notes.len(), file_notes.len());
+        for (a, b) in hop_notes.iter().zip(file_notes.iter()) {
+            assert_eq!(a.midi, b.midi);
+            assert!((a.t_on_s - b.t_on_s).abs() < 1e-4);
+        }
     }
 
     #[test]

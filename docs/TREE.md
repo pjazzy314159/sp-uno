@@ -1,0 +1,28 @@
+# Folder tree
+
+**Date:** 2026-12-23
+
+```text
+SP-Uno/
+  crates/
+    proto/       shared types, 48 kHz, hop 480, f32
+    audio/       WAV decode, ring, fixtures
+    fx/          conditioner for effected guitar
+    separate/    DSP stem split
+    dsp/         onset, pitch, tracker
+    solver/      fingering, scale, tab
+    score/       F1
+    cli/         transcribe, separate, tab-live, stage
+  docs/
+    ARCHITECTURE.md
+    SYSTEM_DESIGN.md
+    TREE.md
+    plans/
+    specs/
+    research/    gitignored research notes
+    measurements/
+    tasks/
+  data/datasets/ gitignored local audio
+```
+
+`fx` and `separate` are separate crates so the current tracker stays unchanged. The CLI chooses the clean path or the stem path.

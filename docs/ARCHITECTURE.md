@@ -12,28 +12,29 @@
 ```mermaid
 flowchart TB
   src[WavSourceOrLaterAlsa] --> ring[SpscRing]
-  ring --> worker[WorkerChain]
+  ring --> fx[FxConditioner]
+  fx --> sep[DspSeparator]
+  sep --> worker[Tracker]
   worker --> notes[NoteEvents]
   notes --> finger[ViterbiFingering]
   finger --> tab[AsciiTab]
   notes --> score[F1_R_RSS]
 ```
 
-File path: one process. The MVP loads the WAV, copies hops through the ring, then `Transcriber::process_hop()` consumes those hops. Live capture is later. The same source builds on Windows and as an aarch64 Linux binary for the UNO Q.
+File path: one process. Clean DI can go straight to the tracker. Mix files go through `sp-uno-fx` and `sp-uno-separate` first.
 
-Live path, only at U4: a capture thread copies ALSA periods into the ring and never runs onset or pitch.
-
-Worker `prepare()` allocates FFT plans, windows, and YIN buffers. `process_hop()` does not allocate.
+Hop-order path: the same chain runs as hops arrive. Live capture is later.
 
 ## Fixed chain
 
-1. Decode to mono f32. Resample to 48 kHz only if needed.
-2. High-pass near 40 Hz.
-3. SuperFlux onset.
-4. Settle delay, then pYIN. YIN is the fallback.
-5. Note event: start, duration, MIDI, confidence.
-6. Viterbi fingering for guitar or bass. Piano skips fingering.
-7. Guitar tab, bass tab, or piano note names.
+1. Decode to mono f32. Resample to 48 kHz only if needed. PCM 24-bit is supported.
+2. Optional FX conditioner and DSP separation.
+3. High-pass near 40 Hz inside the tracker.
+4. SuperFlux onset.
+5. Settle delay, then pYIN. YIN is the fallback.
+6. Note event: start, duration, MIDI, confidence.
+7. Viterbi fingering for guitar or bass. Piano skips fingering.
+8. Guitar tab, bass tab, or piano note names.
 
 ## Crates
 
@@ -41,15 +42,17 @@ Worker `prepare()` allocates FFT plans, windows, and YIN buffers. `process_hop()
 |---|---|
 | `sp-uno-proto` | `NoteEvent`, `TabPos`, tuning, signal constants |
 | `sp-uno-audio` | WAV source, SPSC ring, synthetic fixtures |
+| `sp-uno-fx` | Band limit, HPSS harmonic mask, spectral gate |
+| `sp-uno-separate` | Guitar, bass, and percussive stems |
 | `sp-uno-dsp` | High-pass, SuperFlux, pYIN/YIN, note tracker |
 | `sp-uno-solver` | Viterbi fingering |
 | `sp-uno-score` | F1, R |
-| `sp-uno-cli` | `sp-uno transcribe`, `sp-uno score`, `sp-uno display`, and `sp-uno stage` |
+| `sp-uno-cli` | `transcribe`, `score`, `display`, `stage`, `separate`, `tab-live` |
 
-## Out of the MVP binary
+## Out of the product binary
 
-`ort`, Basic Pitch, sqlite, DRM UI, stem separation, FretNet, hex capture, Python transcription.
+Neural stem weights, Basic Pitch, sqlite, stem models with unclear licenses, hex capture, Python transcription.
 
 ## Memory
 
-Hop buffers are fixed. A 10 s mono f32 segment is 48000 * 10 * 4 = 1.92 MB if held whole. The streaming path keeps hop windows, not the whole clip, except for short unit-test buffers.
+Hop buffers are fixed. HPSS for a file may hold one spectrogram of that file. The tracker still consumes hops.

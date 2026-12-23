@@ -155,6 +155,33 @@ mod tests {
     }
 
     #[test]
+    fn wav_reads_pcm24() {
+        let dir = env::temp_dir();
+        let path = dir.join("sp_uno_pcm24.wav");
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"RIFF");
+        bytes.extend_from_slice(&40u32.to_le_bytes());
+        bytes.extend_from_slice(b"WAVE");
+        bytes.extend_from_slice(b"fmt ");
+        bytes.extend_from_slice(&16u32.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&SAMPLE_RATE.to_le_bytes());
+        bytes.extend_from_slice(&(SAMPLE_RATE * 3).to_le_bytes());
+        bytes.extend_from_slice(&3u16.to_le_bytes());
+        bytes.extend_from_slice(&24u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&6u32.to_le_bytes());
+        bytes.extend_from_slice(&[0x00, 0x00, 0x40, 0x00, 0x00, 0xC0]);
+        std::fs::write(&path, bytes).unwrap();
+        let loaded = read_wav_mono_48k(&path).unwrap();
+        assert_eq!(loaded.len(), 2);
+        assert!(loaded[0] > 0.4 && loaded[0] < 0.6);
+        assert!(loaded[1] < -0.4 && loaded[1] > -0.6);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
     fn synth_pluck_has_energy() {
         let (buf, note) = synth_pluck(40, 0.4, 0.1, 0.6);
         assert_eq!(note.midi, 40);

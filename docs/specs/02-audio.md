@@ -2,7 +2,7 @@
 
 **Status:** Approved
 **Related:** `docs/plans/PLAN_UNO.md`, task 02 / 03
-**Updated:** 2026-12-22
+**Updated:** 2026-12-23
 
 ## 1. Goal
 
@@ -22,7 +22,7 @@ The MVP file path may load the decoded clip, then copy it through the ring in ho
 | Hop | 480 samples |
 | Dtype | f32 |
 | Ring capacity | 16384 samples, power of two |
-| WAV | PCM 16-bit, PCM 32-bit, or IEEE float 32-bit, mono or stereo |
+| WAV | PCM 16-bit, PCM 24-bit, PCM 32-bit, or IEEE float 32-bit, mono or stereo |
 
 Stereo is mixed to mono by average. Other sample rates are linearly resampled to 48 kHz.
 

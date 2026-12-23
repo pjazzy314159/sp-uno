@@ -4,10 +4,11 @@ use std::path::Path;
 use std::process;
 use std::time::Instant;
 
-use sp_uno_audio::{read_wav_mono_48k, write_u1_fixtures, SpscRing};
+use sp_uno_audio::{read_wav_mono_48k, write_u1_fixtures, write_wav_mono_i16, SpscRing};
 use sp_uno_dsp::{estimate_tempo, parse_meter, PitchMethod, Transcriber};
 use sp_uno_proto::{Instrument, HOP};
 use sp_uno_score::{parse_labels, score};
+use sp_uno_separate::{bleed, separate};
 use sp_uno_solver::{
     advise_scale, finger, finger_bass, render_bass_tab, render_piano, render_screen_html,
     render_stage_html, render_tab,
@@ -66,6 +67,15 @@ fn main() {
                 }
             }
             stage_cmd(Path::new(&wav), Path::new(&out), bpm, meter);
+        }
+        "separate" => {
+            let wav = args.next().unwrap_or_else(|| usage_and_exit());
+            let out = args.next().unwrap_or_else(|| usage_and_exit());
+            separate_cmd(Path::new(&wav), Path::new(&out));
+        }
+        "tab-live" => {
+            let wav = args.next().unwrap_or_else(|| usage_and_exit());
+            tab_live_cmd(Path::new(&wav));
         }
         "score" => {
             let wav = args.next().unwrap_or_else(|| usage_and_exit());
@@ -190,6 +200,88 @@ fn stage_cmd(wav: &Path, out: &Path, bpm: Option<f32>, meter: (u8, u8)) {
     println!("wrote: {}", out.display());
 }
 
+fn separate_cmd(wav: &Path, out_dir: &Path) {
+    let samples = load_through_ring(wav);
+    let stems = separate(&samples);
+    let stats = bleed(&samples, &stems);
+    fs::create_dir_all(out_dir).unwrap_or_else(|e| fail(&e.to_string()));
+    write_wav_mono_i16(
+        &out_dir.join("guitar.wav"),
+        &stems.guitar,
+        sp_uno_proto::SAMPLE_RATE,
+    )
+    .unwrap_or_else(|e| fail(&e.to_string()));
+    write_wav_mono_i16(
+        &out_dir.join("bass.wav"),
+        &stems.bass,
+        sp_uno_proto::SAMPLE_RATE,
+    )
+    .unwrap_or_else(|e| fail(&e.to_string()));
+    write_wav_mono_i16(
+        &out_dir.join("perc.wav"),
+        &stems.perc,
+        sp_uno_proto::SAMPLE_RATE,
+    )
+    .unwrap_or_else(|e| fail(&e.to_string()));
+    println!("guitar_share: {:.3}", stats.guitar_share);
+    println!("perc_in_guitar: {:.3}", stats.perc_in_guitar);
+}
+
+fn tab_live_cmd(wav: &Path) {
+    let samples = load_through_ring(wav);
+    let t0 = Instant::now();
+    let stems = separate(&samples);
+    let mut ring = SpscRing::with_capacity(16384);
+    let mut hop = [0.0f32; HOP];
+    let mut engine =
+        Transcriber::prepare_for(PitchMethod::Pyin, Instrument::Guitar, stems.guitar.len());
+    let mut printed = 0usize;
+    let mut offset = 0usize;
+    while offset < stems.guitar.len() {
+        let end = (offset + HOP).min(stems.guitar.len());
+        let chunk = &stems.guitar[offset..end];
+        let mut written = 0usize;
+        while written < chunk.len() {
+            written += ring.push_slice(&chunk[written..]);
+            let n = ring.pop_slice(&mut hop);
+            if n > 0 && engine.process_hop(&hop[..n]) {
+                printed = print_new_notes(engine.notes(), printed);
+            }
+        }
+        offset = end;
+    }
+    while ring.available() > 0 {
+        let n = ring.pop_slice(&mut hop);
+        if n > 0 && engine.process_hop(&hop[..n]) {
+            printed = print_new_notes(engine.notes(), printed);
+        }
+    }
+    let notes = engine.finish();
+    let _ = print_new_notes(&notes, printed);
+    let elapsed = t0.elapsed().as_secs_f32();
+    let rendered = render_tab(&finger(&notes));
+    println!("{rendered}");
+    println!("notes: {}", notes.len());
+    println!("latency_s: {:.3}", elapsed);
+    let file_notes = transcribe_hops(&stems.guitar, PitchMethod::Pyin, Instrument::Guitar);
+    let same = notes.len() == file_notes.len()
+        && notes
+            .iter()
+            .zip(file_notes.iter())
+            .all(|(a, b)| a.midi == b.midi && (a.t_on_s - b.t_on_s).abs() < 1e-4);
+    println!("match_file_path: {same}");
+}
+
+fn print_new_notes(notes: &[sp_uno_proto::NoteEvent], printed: usize) -> usize {
+    for note in notes.iter().skip(printed) {
+        println!(
+            "live: t={:.3} midi={} conf={:.3}",
+            note.t_on_s, note.midi, note.conf
+        );
+    }
+    notes.len()
+}
+
 fn score_cmd(wav: &Path, labels_path: &Path) {
     let samples = load_through_ring(wav);
     let csv = fs::read_to_string(labels_path).unwrap_or_else(|e| fail(&e.to_string()));
@@ -217,6 +309,8 @@ fn usage_and_exit() -> ! {
     eprintln!("  sp-uno transcribe <clip.wav> [guitar|bass|piano] [pyin|yin]");
     eprintln!("  sp-uno display <clip.wav> <out.html> [guitar|bass|piano]");
     eprintln!("  sp-uno stage <clip.wav> <out.html> [--bpm N] [--meter 4/4]");
+    eprintln!("  sp-uno separate <clip.wav> <out_dir>");
+    eprintln!("  sp-uno tab-live <clip.wav>");
     eprintln!("  sp-uno score <clip.wav> <clip.labels.csv>");
     eprintln!("  sp-uno write-u1-fixtures <dir>");
     process::exit(2);

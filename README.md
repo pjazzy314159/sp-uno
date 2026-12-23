@@ -14,6 +14,8 @@ A pass on the UNO Q is not a pass of the product gates.
 | `docs/plans/` | Product and MVP plans |
 | `docs/research/` | Literature and architecture notes |
 | `docs/ARCHITECTURE.md` | Crate map and runtime rules |
+| `docs/SYSTEM_DESIGN.md` | File path and hop-order path |
+| `docs/TREE.md` | Folder tree and crate split |
 | `docs/TASK_OVERALL.md` | Numbered task index |
 | `docs/specs/` | Implementation contracts |
 | `docs/USAGE.md` | Display examples and host commands |
@@ -71,3 +73,12 @@ Stage screen:
 ```text
 .\target\release\sp-uno.exe stage path\to\clip.wav sp-uno-tab.html --bpm 120 --meter 4/4
 ```
+
+Mix path, after conditioning and DSP separation:
+
+```text
+.\target\release\sp-uno.exe separate path\to\clip.wav path\to\stems
+.\target\release\sp-uno.exe tab-live path\to\clip.wav
+```
+
+The clean DI path stays on `transcribe` and `score`. Full-mix tabs are measurements, not a pass.

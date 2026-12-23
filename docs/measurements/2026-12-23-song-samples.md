@@ -26,6 +26,6 @@ No hand labels exist for these files, so F1 was not scored.
 ## Fix plan
 
 1. Keep mono guitar as the current gate. Do not treat full-mix note counts as a pass.
-2. Add 24-bit WAV decode.
+2. Add 24-bit WAV decode. This landed in the FX/separation pass.
 3. Keep unplaceable notes as `?` or `pos none`.
 4. Chord and full-mix transcription stay later work.

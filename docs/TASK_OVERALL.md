@@ -35,3 +35,6 @@ Guitar audio to tab. Host first, then UNO Q. Spec before code. Quality gates are
 | 24 | [tasks/24-scale.md](tasks/24-scale.md) | done |
 | 25 | [tasks/25-stage.md](tasks/25-stage.md) | done |
 | 26 | [tasks/26-song-samples.md](tasks/26-song-samples.md) | ran on copyright-free replacements |
+| 27 | [tasks/27-fx.md](tasks/27-fx.md) | done |
+| 28 | [tasks/28-separate.md](tasks/28-separate.md) | measured on copyright-free mixes |
+| 29 | [tasks/29-realtime-tab.md](tasks/29-realtime-tab.md) | done |

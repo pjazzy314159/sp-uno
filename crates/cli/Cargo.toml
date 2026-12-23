@@ -11,6 +11,8 @@ path = "src/main.rs"
 [dependencies]
 sp-uno-audio = { path = "../audio" }
 sp-uno-dsp = { path = "../dsp" }
+sp-uno-fx = { path = "../fx" }
+sp-uno-separate = { path = "../separate" }
 sp-uno-proto = { path = "../proto" }
 sp-uno-score = { path = "../score" }
 sp-uno-solver = { path = "../solver" }

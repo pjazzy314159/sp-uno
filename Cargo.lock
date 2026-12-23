@@ -80,8 +80,10 @@ version = "0.1.0"
 dependencies = [
  "sp-uno-audio",
  "sp-uno-dsp",
+ "sp-uno-fx",
  "sp-uno-proto",
  "sp-uno-score",
+ "sp-uno-separate",
  "sp-uno-solver",
 ]
 
@@ -96,6 +98,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sp-uno-fx"
+version = "0.1.0"
+dependencies = [
+ "realfft",
+ "rustfft",
+ "sp-uno-proto",
+]
+
+[[package]]
 name = "sp-uno-proto"
 version = "0.1.0"
 
@@ -103,6 +114,14 @@ version = "0.1.0"
 name = "sp-uno-score"
 version = "0.1.0"
 dependencies = [
+ "sp-uno-proto",
+]
+
+[[package]]
+name = "sp-uno-separate"
+version = "0.1.0"
+dependencies = [
+ "sp-uno-fx",
  "sp-uno-proto",
 ]
 
