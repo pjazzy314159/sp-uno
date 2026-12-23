@@ -94,10 +94,8 @@ export function StagePage() {
         <PracticeSettings
           tuningId={tuningId}
           capo={capo}
-          practice={practice}
           onTuning={setTuningId}
           onCapo={setCapo}
-          onPracticeToggle={() => setPractice((value) => !value)}
           onSaveLine={() => {
             const line =
               tabLines.find((item) =>
@@ -164,6 +162,7 @@ export function StagePage() {
           meter={session.meter}
           metro={playback.metro}
           live={live}
+          practice={practice}
           onPlayToggle={playback.togglePlay}
           onSeek={playback.seekRatio}
           onLoopToggle={() => playback.setLoop((value) => !value)}
@@ -174,6 +173,7 @@ export function StagePage() {
           onBpm={playback.setBpm}
           onMetroToggle={() => playback.setMetro((value) => !value)}
           onLiveToggle={() => setLive((value) => !value)}
+          onPracticeToggle={() => setPractice((value) => !value)}
         />
       }
     />

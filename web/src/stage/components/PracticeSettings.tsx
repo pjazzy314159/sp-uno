@@ -5,10 +5,8 @@ import type { TuningId } from "../types.ts"
 type PracticeSettingsProps = {
   tuningId: TuningId
   capo: number
-  practice: boolean
   onTuning: (tuningId: TuningId) => void
   onCapo: (capo: number) => void
-  onPracticeToggle: () => void
   onSaveLine: () => void
 }
 
@@ -18,10 +16,8 @@ const selectClass =
 export function PracticeSettings({
   tuningId,
   capo,
-  practice,
   onTuning,
   onCapo,
-  onPracticeToggle,
   onSaveLine,
 }: PracticeSettingsProps) {
   return (
@@ -59,16 +55,6 @@ export function PracticeSettings({
           ))}
         </select>
       </label>
-      <Button
-        id="practice"
-        type="button"
-        variant={practice ? "default" : "outline"}
-        size="lg"
-        aria-pressed={practice}
-        onClick={onPracticeToggle}
-      >
-        Practice mute
-      </Button>
       <Button id="save-line" type="button" variant="outline" size="lg" onClick={onSaveLine}>
         Save line
       </Button>

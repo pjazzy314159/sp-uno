@@ -6,7 +6,7 @@
     { "name": "tablet", "width": 768, "height": 1024 },
     { "name": "mobile", "width": 390, "height": 844 }
   ],
-  "maxTabStops": 40,
+  "maxTabStops": 48,
   "minControlSize": 32,
   "contrast": {
     "bodyMin": 4.5
