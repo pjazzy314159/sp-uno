@@ -69,10 +69,10 @@ export function StagePage() {
       }
       header={
         <PracticeHeader
-          tuneOpen={tuneOpen}
+          tunerOpen={tuneOpen}
           mirror={mirror}
           developerOpen={devOpen}
-          onTuneToggle={() => setTuneOpen((value) => !value)}
+          onTunerToggle={() => setTuneOpen((value) => !value)}
           onMirrorToggle={() => setMirror((value) => !value)}
           onDeveloperToggle={() => setDevOpen((value) => !value)}
         />

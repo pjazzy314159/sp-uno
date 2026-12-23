@@ -20,7 +20,7 @@ export function DeveloperPanel({
   }
 
   return (
-    <section id="dev-panel" className="mt-4 rounded-lg border border-border p-3">
+    <section id="dev-panel" className="border-b border-border py-3">
       <h2 className="text-base font-semibold">Developer</h2>
       {notes.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">No notes on this pass.</p>

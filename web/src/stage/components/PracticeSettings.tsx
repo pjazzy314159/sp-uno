@@ -12,6 +12,9 @@ type PracticeSettingsProps = {
   onSaveLine: () => void
 }
 
+const selectClass =
+  "min-h-9 min-w-32 rounded-lg border border-border bg-background px-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+
 export function PracticeSettings({
   tuningId,
   capo,
@@ -22,17 +25,20 @@ export function PracticeSettings({
   onSaveLine,
 }: PracticeSettingsProps) {
   return (
-    <section className="flex flex-wrap items-end gap-3 border-t border-border pt-4" aria-label="Practice settings">
+    <section
+      className="flex flex-wrap items-end gap-3 border-t border-border pt-4"
+      aria-label="Instrument settings"
+    >
       <label className="flex flex-col gap-1 text-sm">
-        Tuning
+        Instrument tuning
         <select
           id="tuning"
-          aria-label="Tuning"
-          className="min-h-9 min-w-28 rounded-lg border border-border bg-background px-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label="Instrument tuning"
+          className={selectClass}
           value={tuningId}
           onChange={(event) => onTuning(event.target.value as TuningId)}
         >
-          <option value="standard">Standard</option>
+          <option value="standard">Standard EADGBE</option>
           <option value="dropd">Drop D</option>
           <option value="dadgad">DADGAD</option>
         </select>
@@ -42,13 +48,13 @@ export function PracticeSettings({
         <select
           id="capo"
           aria-label="Capo"
-          className="min-h-9 min-w-28 rounded-lg border border-border bg-background px-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={`${selectClass} min-w-20`}
           value={String(capo)}
           onChange={(event) => onCapo(Number(event.target.value))}
         >
           {Array.from({ length: CAPO_MAX - CAPO_MIN + 1 }, (_, capoValue) => (
             <option key={capoValue} value={capoValue}>
-              {capoValue}
+              {capoValue === 0 ? "None" : `Fret ${capoValue}`}
             </option>
           ))}
         </select>
@@ -61,7 +67,7 @@ export function PracticeSettings({
         aria-pressed={practice}
         onClick={onPracticeToggle}
       >
-        Practice
+        Practice mute
       </Button>
       <Button id="save-line" type="button" variant="outline" size="lg" onClick={onSaveLine}>
         Save line

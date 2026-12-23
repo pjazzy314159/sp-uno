@@ -1,34 +1,38 @@
 import { Button } from "@/components/ui/button"
 
 type PracticeHeaderProps = {
-  tuneOpen: boolean
+  tunerOpen: boolean
   mirror: boolean
   developerOpen: boolean
-  onTuneToggle: () => void
+  onTunerToggle: () => void
   onMirrorToggle: () => void
   onDeveloperToggle: () => void
 }
 
 export function PracticeHeader({
-  tuneOpen,
+  tunerOpen,
   mirror,
   developerOpen,
-  onTuneToggle,
+  onTunerToggle,
   onMirrorToggle,
   onDeveloperToggle,
 }: PracticeHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-      <p className="mr-auto text-base font-semibold tracking-tight">SP-Uno</p>
+    <header className="flex flex-wrap items-center gap-2 border-b border-border py-3">
+      <div className="mr-auto">
+        <p className="text-base font-semibold tracking-tight">SP-Uno</p>
+        <p className="text-sm text-muted-foreground">Stage practice</p>
+      </div>
       <Button
         id="tune-toggle"
         type="button"
-        variant={tuneOpen ? "default" : "outline"}
+        variant={tunerOpen ? "default" : "outline"}
         size="lg"
-        aria-pressed={tuneOpen}
-        onClick={onTuneToggle}
+        aria-pressed={tunerOpen}
+        aria-controls="tune-panel"
+        onClick={onTunerToggle}
       >
-        Tune
+        Tuner
       </Button>
       <Button
         id="mirror"
@@ -46,6 +50,7 @@ export function PracticeHeader({
         variant={developerOpen ? "default" : "outline"}
         size="lg"
         aria-pressed={developerOpen}
+        aria-controls="dev-panel"
         onClick={onDeveloperToggle}
       >
         Developer

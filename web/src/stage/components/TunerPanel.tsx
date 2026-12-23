@@ -15,12 +15,17 @@ export function TunerPanel({ open, tuningId, capo }: TunerPanelProps) {
   }
   const opens = openMidi(tuningId, capo)
   return (
-    <section id="tune-panel" className="mt-4 rounded-lg border border-border p-3" aria-label="Tuner">
-      <h2 className="text-base font-semibold">Tuner</h2>
-      <p className="text-sm text-muted-foreground">
-        Reference tones for open strings. Local synthesis, not engine audio.
+    <section
+      id="tune-panel"
+      className="border-b border-border py-3"
+      aria-label="Tuner"
+    >
+      <h2 className="text-base font-semibold">Open-string tuner</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Reference tones for the current instrument tuning and capo. Local
+        synthesis, not engine audio.
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {opens.map((midi) => (
           <Button
             key={midi}
