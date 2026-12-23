@@ -8,9 +8,9 @@ type TabViewerProps = {
 export function TabViewer({ lines, currentIndex }: TabViewerProps) {
   if (lines.length === 0) {
     return (
-      <section className="mt-4" aria-label="Tab">
+      <section aria-label="Tab">
         <h2 className="mb-2 text-base font-semibold">Tab</h2>
-        <p className="rounded-lg border border-border p-3 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           No notes on this pass.
         </p>
       </section>
@@ -18,9 +18,9 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
   }
 
   return (
-    <section className="mt-4" aria-label="Tab">
-      <h2 className="mb-2 text-base font-semibold">Tab</h2>
-      <div className="space-y-3">
+    <section aria-label="Tab">
+      <h2 className="mb-3 text-base font-semibold">Tab</h2>
+      <div className="space-y-4">
         {lines.map((line) => {
           const currentOffset = line.names.findIndex(
             (cell) => cell.noteIndex === currentIndex,
@@ -28,7 +28,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
           return (
             <div
               key={line.startIndex}
-              className="relative overflow-x-auto rounded-lg border border-border p-3 font-mono text-base"
+              className="relative overflow-x-auto bg-card px-3 py-3 font-mono text-base"
             >
               {currentOffset >= 0 ? (
                 <div

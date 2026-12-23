@@ -31,7 +31,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run visual-qa -- --url http://127.0.0.1:5175/ --name stage-polish-fretboard
+npm run visual-qa -- --url http://127.0.0.1:5174/ --name stage-polish-fretboard
 ```
 
 Inspect desktop and mobile screenshots. Confirm the mobile neck is not a miniature.

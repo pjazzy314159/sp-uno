@@ -26,7 +26,7 @@ export function ScalePanel({ scale, boxLo, boxHi, nextLo }: ScalePanelProps) {
 
   return (
     <section
-      className="rounded-lg border border-border p-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       aria-label="Scale"
       tabIndex={0}
       onClick={playScale}

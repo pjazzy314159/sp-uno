@@ -6,7 +6,6 @@ type PracticeSettingsProps = {
   tuningId: TuningId
   capo: number
   practice: boolean
-  liveStatus: string
   onTuning: (tuningId: TuningId) => void
   onCapo: (capo: number) => void
   onPracticeToggle: () => void
@@ -17,14 +16,13 @@ export function PracticeSettings({
   tuningId,
   capo,
   practice,
-  liveStatus,
   onTuning,
   onCapo,
   onPracticeToggle,
   onSaveLine,
 }: PracticeSettingsProps) {
   return (
-    <section className="mt-4 flex flex-wrap items-end gap-3" aria-label="Practice settings">
+    <section className="flex flex-wrap items-end gap-3 border-t border-border pt-4" aria-label="Practice settings">
       <label className="flex flex-col gap-1 text-sm">
         Tuning
         <select
@@ -68,7 +66,6 @@ export function PracticeSettings({
       <Button id="save-line" type="button" variant="outline" size="lg" onClick={onSaveLine}>
         Save line
       </Button>
-      <p className="text-sm text-muted-foreground">{liveStatus}</p>
     </section>
   )
 }

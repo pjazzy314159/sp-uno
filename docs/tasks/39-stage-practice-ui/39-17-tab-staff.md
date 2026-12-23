@@ -35,7 +35,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run visual-qa -- --url http://127.0.0.1:5175/ --name stage-polish-tab
+npm run visual-qa -- --url http://127.0.0.1:5174/ --name stage-polish-tab
 ```
 
 Inspect the four baseline screenshots. Confirm the staff reads as tablature.

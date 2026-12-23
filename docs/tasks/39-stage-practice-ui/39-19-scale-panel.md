@@ -30,7 +30,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run visual-qa -- --url http://127.0.0.1:5175/ --name stage-polish-scale
+npm run visual-qa -- --url http://127.0.0.1:5174/ --name stage-polish-scale
 ```
 
 Inspect the four baseline screenshots for both pending and named states if playback can reach them.

@@ -31,7 +31,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run visual-qa -- --url http://127.0.0.1:5175/ --name stage-polish-transport
+npm run visual-qa -- --url http://127.0.0.1:5174/ --name stage-polish-transport
 ```
 
 Play must still reach Pause after count-in. Inspect mobile wrapping.

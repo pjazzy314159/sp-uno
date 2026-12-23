@@ -68,7 +68,7 @@ export function GuitarFretboard({
   const nextFrame = nextLo === null ? null : boxRect(nextLo, nextLo + 4)
 
   return (
-    <section className="mt-4 overflow-x-auto rounded-lg border border-border p-3" aria-label="Fretboard">
+    <section className="overflow-x-auto" aria-label="Fretboard">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="h-auto min-h-32 w-full"

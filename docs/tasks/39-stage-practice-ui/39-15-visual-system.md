@@ -1,6 +1,6 @@
 # Task 39-15 — Visual system and page rhythm
 
-**Status:** pending
+**Status:** done
 **Depends on:** 39-14
 **Spec:** `docs/specs/39-stage-practice-polish.md`
 
@@ -32,7 +32,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run visual-qa -- --url http://127.0.0.1:5175/ --name stage-polish-system
+npm run visual-qa -- --url http://127.0.0.1:5174/ --name stage-polish-system
 ```
 
 Inspect the four baseline screenshots.

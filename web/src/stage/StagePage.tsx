@@ -62,7 +62,7 @@ export function StagePage() {
   return (
     <PracticeLayout
       banner={
-        <p className="mb-3 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
+        <p className="mb-3 text-sm text-muted-foreground">
           Mock data only. Not connected to the Rust engine. Playback uses a mock
           clock until engine integration.
         </p>
@@ -84,6 +84,7 @@ export function StagePage() {
           bpm={playback.bpm}
           meter={session.meter}
           tuningLabel={`${TUNING_LABELS[tuningId]}${capo > 0 ? ` · capo ${capo}` : ""}`}
+          liveStatus={liveStatus}
         />
       }
       settings={
@@ -91,7 +92,6 @@ export function StagePage() {
           tuningId={tuningId}
           capo={capo}
           practice={practice}
-          liveStatus={liveStatus}
           onTuning={setTuningId}
           onCapo={setCapo}
           onPracticeToggle={() => setPractice((value) => !value)}

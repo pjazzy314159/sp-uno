@@ -19,7 +19,7 @@ export function PracticeHeader({
 }: PracticeHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-      <p className="mr-auto text-base font-semibold">SP-Uno</p>
+      <p className="mr-auto text-base font-semibold tracking-tight">SP-Uno</p>
       <Button
         id="tune-toggle"
         type="button"
