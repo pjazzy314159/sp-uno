@@ -182,9 +182,14 @@ pub fn render_tab(notes: &[TabNote]) -> String {
         let hz = midi_to_hz(note.event.midi);
         let positions = guitar_positions(note.event.midi)
             .iter()
-            .map(|(string, fret)| format!("s{}f{}", string + 1, fret))
+            .map(|(string, fret)| format!("s{}f{}", 6 - string, fret))
             .collect::<Vec<_>>()
             .join(",");
+        let positions = if positions.is_empty() {
+            "none".to_string()
+        } else {
+            positions
+        };
         out.push_str(&format!(
             "{} {:.2}Hz pos {}\n",
             midi_name(note.event.midi),
@@ -355,6 +360,14 @@ mod tests {
         let pos = guitar_positions(40);
         assert!(pos.contains(&(0, 0)));
         assert!((midi_to_hz(40) - 82.41).abs() < 0.02);
+        let notes = finger(&[NoteEvent {
+            t_on_s: 0.0,
+            dur_s: 0.4,
+            midi: 40,
+            conf: 1.0,
+        }]);
+        let text = render_tab(&notes);
+        assert!(text.contains("E2 82.41Hz pos s6f0"));
     }
 
     #[test]

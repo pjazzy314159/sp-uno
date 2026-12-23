@@ -34,4 +34,4 @@ Guitar audio to tab. Host first, then UNO Q. Spec before code. Quality gates are
 | 23 | [tasks/23-tempo.md](tasks/23-tempo.md) | done |
 | 24 | [tasks/24-scale.md](tasks/24-scale.md) | done |
 | 25 | [tasks/25-stage.md](tasks/25-stage.md) | done |
-| 26 | [tasks/26-song-samples.md](tasks/26-song-samples.md) | blocked, WAVs not supplied |
+| 26 | [tasks/26-song-samples.md](tasks/26-song-samples.md) | ran on copyright-free replacements |

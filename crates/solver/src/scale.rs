@@ -33,7 +33,7 @@ pub fn advise_scale(notes: &[NoteEvent], tabbed: &[TabNote]) -> ScaleAdvice {
         .map(|n| {
             let opts = guitar_positions(n.midi)
                 .iter()
-                .map(|(s, f)| format!("s{}f{}", s + 1, f))
+                .map(|(s, f)| format!("s{}f{}", 6 - s, f))
                 .collect::<Vec<_>>()
                 .join("/");
             format!("{} {}", midi_name(n.midi), opts)
