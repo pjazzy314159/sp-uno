@@ -1,6 +1,6 @@
 # Task 39-18 — Fretboard clarity
 
-**Status:** pending
+**Status:** done
 **Depends on:** 39-15
 **Spec:** `docs/specs/39-stage-practice-polish.md`
 
