@@ -37,6 +37,9 @@ export function StagePage() {
   const alts = current?.ok
     ? guitarPositions(current.midi, session.tuningId, session.capo)
     : []
+  const upcomingBox = nextBoxLo(session.notes, currentIndex, box.lo, (note) =>
+    displayPosition(note, session.tuningId, session.capo),
+  )
 
   return (
     <PracticeLayout
@@ -66,12 +69,12 @@ export function StagePage() {
         />
       }
       scale={
-        <section className="rounded-lg border border-border p-3" aria-label="Scale">
-          <h2 className="text-base font-semibold">Scale</h2>
-          <p className="text-sm text-muted-foreground">
-            Scale follows the notes already played.
-          </p>
-        </section>
+        <ScalePanel
+          scale={scale}
+          boxLo={box.lo}
+          boxHi={box.hi}
+          nextLo={upcomingBox}
+        />
       }
       fretboard={
         <GuitarFretboard
@@ -83,7 +86,7 @@ export function StagePage() {
           scale={scale}
           boxLo={box.lo}
           boxHi={box.hi}
-          nextLo={null}
+          nextLo={upcomingBox}
         />
       }
       tab={<TabViewer lines={tabLines} currentIndex={currentIndex} />}
