@@ -1,16 +1,22 @@
 import { useMemo, useState } from "react"
+import { PITCH_CLASS_NAMES } from "./constants.ts"
+import { DeveloperPanel } from "./components/DeveloperPanel.tsx"
 import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
 import { NowReadout } from "./components/NowReadout.tsx"
 import { PracticeHeader } from "./components/PracticeHeader.tsx"
 import { PracticeLayout } from "./components/PracticeLayout.tsx"
+import { PracticeSettings } from "./components/PracticeSettings.tsx"
 import { ScalePanel } from "./components/ScalePanel.tsx"
 import { TabViewer } from "./components/TabViewer.tsx"
 import { TransportBar } from "./components/TransportBar.tsx"
+import { TunerPanel } from "./components/TunerPanel.tsx"
 import { loadMockSession } from "./engine-boundary.ts"
 import { displayPosition, guitarPositions, TUNING_LABELS } from "./guitar.ts"
-import { noteIndexAt } from "./playback-clock.ts"
-import { handBox, nextBoxLo, scaleAt } from "./scale.ts"
+import { mutedPracticeIndexes, noteIndexAt } from "./playback-clock.ts"
+import { downloadTabLine } from "./save-line.ts"
+import { handBox, nextBoxLo, scaleAt, scaleDegree } from "./scale.ts"
 import { buildTabLines } from "./tab-model.ts"
+import type { TuningId } from "./types.ts"
 import { usePlayback } from "./use-playback.ts"
 
 export function StagePage() {
@@ -20,28 +26,38 @@ export function StagePage() {
   const [tuneOpen, setTuneOpen] = useState(false)
   const [mirror, setMirror] = useState(false)
   const [live, setLive] = useState(false)
+  const [practice, setPractice] = useState(false)
+  const [tuningId, setTuningId] = useState<TuningId>(session.tuningId)
+  const [capo, setCapo] = useState(session.capo)
   const currentIndex = noteIndexAt(session.notes, playback.timeS)
   const current = currentIndex >= 0 ? session.notes[currentIndex] : null
-  const position = current
-    ? displayPosition(current, session.tuningId, session.capo)
-    : null
+  const position = current ? displayPosition(current, tuningId, capo) : null
+  const mutedIndexes = practice
+    ? mutedPracticeIndexes(
+        session.notes,
+        playback.bpm,
+        session.beatsPerBar,
+        session.beatUnit,
+      )
+    : new Set<number>()
   const tabLines = buildTabLines({
     notes: session.notes,
     currentIndex,
     mirror,
-    tuningId: session.tuningId,
-    capo: session.capo,
-    practice: false,
-    mutedIndexes: new Set(),
+    tuningId,
+    capo,
+    practice,
+    mutedIndexes,
   })
   const scale = scaleAt(session.notes, playback.timeS)
   const box = handBox(position, 0)
-  const alts = current?.ok
-    ? guitarPositions(current.midi, session.tuningId, session.capo)
-    : []
+  const alts = current?.ok ? guitarPositions(current.midi, tuningId, capo) : []
   const upcomingBox = nextBoxLo(session.notes, currentIndex, box.lo, (note) =>
-    displayPosition(note, session.tuningId, session.capo),
+    displayPosition(note, tuningId, capo),
   )
+  const liveStatus = live
+    ? "Live input: React hops are not connected. Q Uno jack not connected. Use the generated stage HTML for live hops."
+    : "Live input: waiting for Q Uno"
 
   return (
     <PracticeLayout
@@ -67,7 +83,35 @@ export function StagePage() {
           position={position}
           bpm={playback.bpm}
           meter={session.meter}
-          tuningLabel={TUNING_LABELS[session.tuningId]}
+          tuningLabel={`${TUNING_LABELS[tuningId]}${capo > 0 ? ` · capo ${capo}` : ""}`}
+        />
+      }
+      settings={
+        <PracticeSettings
+          tuningId={tuningId}
+          capo={capo}
+          practice={practice}
+          liveStatus={liveStatus}
+          onTuning={setTuningId}
+          onCapo={setCapo}
+          onPracticeToggle={() => setPractice((value) => !value)}
+          onSaveLine={() => {
+            const line =
+              tabLines.find((item) =>
+                item.names.some((cell) => cell.noteIndex === currentIndex),
+              ) ?? tabLines[0]
+            downloadTabLine({
+              scaleName: scale.steps.length === 0 ? "Scale incomplete" : scale.name,
+              scaleDesc:
+                scale.steps.length === 0
+                  ? "Need three pitch classes before the scale is named."
+                  : `Tonic ${PITCH_CLASS_NAMES[scale.root]} · box frets ${box.lo}-${box.hi}`,
+              scaleNotes: scale.steps
+                .map((step) => `${PITCH_CLASS_NAMES[(scale.root + step) % 12]} ${scaleDegree(step)}`)
+                .join("   "),
+              line,
+            })
+          }}
         />
       }
       scale={
@@ -81,8 +125,8 @@ export function StagePage() {
       fretboard={
         <GuitarFretboard
           mirror={mirror}
-          tuningId={session.tuningId}
-          capo={session.capo}
+          tuningId={tuningId}
+          capo={capo}
           current={position}
           alts={alts}
           scale={scale}
@@ -92,12 +136,15 @@ export function StagePage() {
         />
       }
       tab={<TabViewer lines={tabLines} currentIndex={currentIndex} />}
+      tuner={<TunerPanel open={tuneOpen} tuningId={tuningId} capo={capo} />}
       developer={
-        devOpen ? (
-          <section id="dev-panel" className="mt-4 rounded-lg border border-border p-3">
-            <h2 className="text-base font-semibold">Developer</h2>
-          </section>
-        ) : null
+        <DeveloperPanel
+          open={devOpen}
+          notes={session.notes}
+          asciiTab={session.asciiTab}
+          meter={session.meter}
+          bpm={playback.bpm}
+        />
       }
       transport={
         <TransportBar
