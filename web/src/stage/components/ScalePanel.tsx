@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { playTone } from "../audio.ts"
 import { PITCH_CLASS_NAMES } from "../constants.ts"
 import { midiToHz } from "../guitar.ts"
-import { scaleDegree } from "../scale.ts"
+import { scaleDegree, scalePlaybackMidis } from "../scale.ts"
 import type { ScaleMatch } from "../types.ts"
 
 type ScalePanelProps = {
@@ -18,10 +18,9 @@ export function ScalePanel({ scale, boxLo, boxHi, nextLo }: ScalePanelProps) {
     if (pending) {
       return
     }
-    const rootMidi = 52 + scale.root
-    scale.steps.forEach((step, index) => {
+    scalePlaybackMidis(scale.root, scale.steps).forEach((midi, index) => {
       window.setTimeout(() => {
-        playTone(midiToHz(rootMidi + step))
+        playTone(midiToHz(midi))
       }, index * 280)
     })
   }

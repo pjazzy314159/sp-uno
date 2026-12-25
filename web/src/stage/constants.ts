@@ -12,6 +12,8 @@ export const CAPO_MIN = 0
 export const CAPO_MAX = 7
 export const HAND_BOX_FRETS = 4
 export const STRING_COUNT = 6
+/** C-based MIDI for Hear scale. MIDI 48 is C3. MIDI 52 is E3. */
+export const SCALE_PLAYBACK_C3_MIDI = 48
 
 export const STRING_LABELS_HIGH_TO_LOW = ["e", "B", "G", "D", "A", "E"] as const
 

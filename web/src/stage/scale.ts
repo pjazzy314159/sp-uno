@@ -1,4 +1,4 @@
-import { HAND_BOX_FRETS, PITCH_CLASS_NAMES } from "./constants.ts"
+import { HAND_BOX_FRETS, PITCH_CLASS_NAMES, SCALE_PLAYBACK_C3_MIDI } from "./constants.ts"
 import type { DisplayPosition, ScaleMatch, StageNote } from "./types.ts"
 
 const TEMPLATES: Array<[string, number[]]> = [
@@ -161,4 +161,9 @@ export function nextBoxLo(
 
 export function scalePitchClasses(scale: ScaleMatch): number[] {
   return scale.steps.map((step) => (scale.root + step) % 12)
+}
+
+export function scalePlaybackMidis(root: number, steps: readonly number[]): number[] {
+  const rootMidi = SCALE_PLAYBACK_C3_MIDI + root
+  return steps.map((step) => rootMidi + step)
 }
