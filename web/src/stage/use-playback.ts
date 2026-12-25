@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { playClick } from "./audio.ts"
 import {
+  applyPlaybackRate,
+  clampTime,
+  loopBounds,
+  wrapAudioLoop,
+} from "./audio-playback.ts"
+import {
   advanceClock,
   barIndexAt,
   barSeconds,
@@ -11,9 +17,11 @@ import {
 import type { PlaybackSpeed, StageSession } from "./types.ts"
 
 export function usePlayback(session: StageSession) {
-  const durationS = sessionDuration(session.notes)
+  const engine = session.source === "engine" && Boolean(session.audioUrl)
+  const fallbackDuration = session.durationS > 0 ? session.durationS : sessionDuration(session.notes)
+  const [durationS, setDurationS] = useState(fallbackDuration)
   const [bpm, setBpmState] = useState(session.bpm)
-  const [speed, setSpeed] = useState<PlaybackSpeed>(1)
+  const [speed, setSpeedState] = useState<PlaybackSpeed>(1)
   const [timeS, setTimeS] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [countLeft, setCountLeft] = useState<number | null>(null)
@@ -22,10 +30,17 @@ export function usePlayback(session: StageSession) {
   const [loopStart, setLoopStart] = useState(0)
   const [loopEnd, setLoopEnd] = useState(1)
   const [metro, setMetro] = useState(false)
+  const [audioState, setAudioState] = useState<"idle" | "loading" | "ready" | "error">(
+    engine ? "loading" : "idle",
+  )
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const [preservesPitch, setPreservesPitch] = useState(false)
   const frame = useRef<number | null>(null)
   const lastStamp = useRef<number | null>(null)
   const countTimer = useRef<number | null>(null)
   const metroTimer = useRef<number | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const lastBeat = useRef<number>(-1)
 
   const stopCount = () => {
     if (countTimer.current !== null) {
@@ -49,8 +64,49 @@ export function usePlayback(session: StageSession) {
       if (frame.current !== null) {
         window.cancelAnimationFrame(frame.current)
       }
+      audioRef.current?.pause()
     }
   }, [])
+
+  useEffect(() => {
+    if (!engine || !session.audioUrl) {
+      return
+    }
+    const audio = new Audio(session.audioUrl)
+    audio.preload = "auto"
+    audioRef.current = audio
+    const onReady = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setDurationS(audio.duration)
+      }
+      setAudioState("ready")
+    }
+    const onError = () => {
+      setAudioState("error")
+      setAudioError("The session WAV could not be loaded.")
+    }
+    audio.addEventListener("loadedmetadata", onReady)
+    audio.addEventListener("error", onError)
+    audio.load()
+    return () => {
+      audio.pause()
+      audio.removeEventListener("loadedmetadata", onReady)
+      audio.removeEventListener("error", onError)
+      audioRef.current = null
+    }
+  }, [engine, session.audioUrl])
+
+  useEffect(() => {
+    if (!engine) {
+      return
+    }
+    const audio = audioRef.current
+    if (!audio) {
+      return
+    }
+    const pitch = applyPlaybackRate(audio, speed)
+    setPreservesPitch(pitch.preservesPitch)
+  }, [engine, speed, audioState])
 
   useEffect(() => {
     if (!playing) {
@@ -59,7 +115,61 @@ export function usePlayback(session: StageSession) {
         window.cancelAnimationFrame(frame.current)
         frame.current = null
       }
+      audioRef.current?.pause()
       return
+    }
+
+    if (engine) {
+      const audio = audioRef.current
+      if (!audio || audioState !== "ready") {
+        setPlaying(false)
+        return
+      }
+      void audio.play().catch(() => {
+        setPlaying(false)
+        setAudioError("The browser blocked WAV playback.")
+        setAudioState("error")
+      })
+      const tick = () => {
+        const bounds = loopBar
+          ? loopBounds(
+              durationS,
+              (barIndexAt(audio.currentTime, bpm, session.beatsPerBar, session.beatUnit) *
+                barSeconds(bpm, session.beatsPerBar, session.beatUnit)) /
+                durationS,
+              (barIndexAt(audio.currentTime, bpm, session.beatsPerBar, session.beatUnit) *
+                barSeconds(bpm, session.beatsPerBar, session.beatUnit) +
+                barSeconds(bpm, session.beatsPerBar, session.beatUnit)) /
+                durationS,
+            )
+          : loop
+            ? loopBounds(durationS, loopStart, loopEnd)
+            : null
+        const next = wrapAudioLoop(audio.currentTime, durationS, bounds)
+        if (bounds && next !== audio.currentTime) {
+          audio.currentTime = next
+        }
+        setTimeS(next)
+        if (metro) {
+          const beat = Math.floor(next / beatSeconds(bpm, session.beatUnit))
+          if (beat !== lastBeat.current) {
+            lastBeat.current = beat
+            playClick(beat % Math.max(1, session.beatsPerBar) === 0)
+          }
+        }
+        if (!loop && !loopBar && (audio.ended || next >= durationS)) {
+          setPlaying(false)
+          setTimeS(durationS)
+          return
+        }
+        frame.current = window.requestAnimationFrame(tick)
+      }
+      frame.current = window.requestAnimationFrame(tick)
+      return () => {
+        if (frame.current !== null) {
+          window.cancelAnimationFrame(frame.current)
+        }
+      }
     }
 
     const tick = (stamp: number) => {
@@ -100,6 +210,8 @@ export function usePlayback(session: StageSession) {
     }
   }, [
     playing,
+    engine,
+    audioState,
     bpm,
     speed,
     loop,
@@ -107,11 +219,15 @@ export function usePlayback(session: StageSession) {
     loopStart,
     loopEnd,
     durationS,
+    metro,
     session.beatsPerBar,
     session.beatUnit,
   ])
 
   useEffect(() => {
+    if (engine) {
+      return
+    }
     stopMetro()
     if (!metro) {
       return
@@ -123,7 +239,7 @@ export function usePlayback(session: StageSession) {
       playClick(beat === 0)
     }, beatSeconds(bpm, session.beatUnit) * 1000)
     return stopMetro
-  }, [metro, bpm, session.beatsPerBar, session.beatUnit])
+  }, [engine, metro, bpm, session.beatsPerBar, session.beatUnit])
 
   const playLabel =
     countLeft !== null ? String(countLeft) : playing ? "Pause" : "Play"
@@ -135,6 +251,9 @@ export function usePlayback(session: StageSession) {
     }
     if (playing) {
       setPlaying(false)
+      return
+    }
+    if (engine && audioState !== "ready") {
       return
     }
     let left = Math.max(1, session.beatsPerBar)
@@ -152,6 +271,14 @@ export function usePlayback(session: StageSession) {
     }, beatSeconds(bpm, session.beatUnit) * 1000)
   }
 
+  const seekRatio = (ratio: number) => {
+    const next = clampTime(Math.max(0, Math.min(1, ratio)) * durationS, durationS)
+    if (engine && audioRef.current) {
+      audioRef.current.currentTime = next
+    }
+    setTimeS(next)
+  }
+
   return {
     bpm,
     speed,
@@ -164,14 +291,18 @@ export function usePlayback(session: StageSession) {
     loopStart,
     loopEnd,
     metro,
+    audioState,
+    audioError,
+    preservesPitch,
+    engine,
     setBpm: (value: number) => setBpmState(clampBpm(value)),
-    setSpeed,
+    setSpeed: setSpeedState,
     setLoop,
     setLoopBar,
     setLoopStart,
     setLoopEnd,
     setMetro,
-    seekRatio: (ratio: number) => setTimeS(Math.max(0, Math.min(1, ratio)) * durationS),
+    seekRatio,
     togglePlay,
   }
 }

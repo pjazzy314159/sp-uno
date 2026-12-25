@@ -17,6 +17,7 @@ type TransportBarProps = {
   meter: string
   metro: boolean
   practice: boolean
+  playbackNote: string
   onPlayToggle: () => void
   onSeek: (ratio: number) => void
   onLoopToggle: () => void
@@ -46,6 +47,7 @@ export function TransportBar({
   meter,
   metro,
   practice,
+  playbackNote,
   onPlayToggle,
   onSeek,
   onLoopToggle,
@@ -62,7 +64,7 @@ export function TransportBar({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Mock clock. Engine WAV playback is not connected.
+        {playbackNote}
       </p>
 
       <section aria-label="Playback and seeking" className="flex flex-col gap-2">

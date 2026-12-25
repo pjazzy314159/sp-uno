@@ -1,6 +1,6 @@
 # Task 40-05 — WAV playback and sync
 
-**Status:** pending
+**Status:** done
 **Depends on:** 40-04
 **Spec:** `docs/specs/40-stage-engine-integration.md`
 

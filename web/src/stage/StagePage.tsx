@@ -201,6 +201,14 @@ function PracticeSession({ session }: { session: StageSession }) {
           meter={session.meter}
           metro={playback.metro}
           practice={practice}
+          playbackNote={
+            playback.engine
+              ? playback.audioState === "loading"
+                ? "Loading the session WAV."
+                : playback.audioError ??
+                  `WAV playback. Transcription ${session.bpm} BPM. Practice ${playback.bpm} BPM. Speed ${playback.speed}x.${playback.preservesPitch ? " Pitch stays constant when the browser supports it." : ""}`
+              : "Mock clock. Engine WAV playback is not connected."
+          }
           onPlayToggle={playback.togglePlay}
           onSeek={playback.seekRatio}
           onLoopToggle={() => playback.setLoop((value) => !value)}
