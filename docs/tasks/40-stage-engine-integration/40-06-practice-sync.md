@@ -1,6 +1,6 @@
 # Task 40-06 — Practice controls and session states
 
-**Status:** pending
+**Status:** done
 **Depends on:** 40-05
 **Spec:** `docs/specs/40-stage-engine-integration.md`
 

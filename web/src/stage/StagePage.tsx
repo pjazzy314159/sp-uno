@@ -180,6 +180,7 @@ function PracticeSession({ session }: { session: StageSession }) {
       developer={
         <DeveloperPanel
           open={devOpen}
+          session={session}
           notes={session.notes}
           asciiTab={session.asciiTab}
           meter={session.meter}
