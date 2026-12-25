@@ -1,4 +1,4 @@
-import { loadMockSession, parseEnginePayload } from "./engine-boundary.ts"
+import { loadMockSession, parseEngineSession } from "./engine-boundary.ts"
 import type { StageSession } from "./types.ts"
 
 export type SessionLoad =
@@ -27,5 +27,5 @@ export async function loadStageSession(
     throw new Error("No engine session is loaded. Run sp-uno stage-web, or open ?mock=1.")
   }
   const payload: unknown = await response.json()
-  return parseEnginePayload(payload)
+  return parseEngineSession(payload)
 }

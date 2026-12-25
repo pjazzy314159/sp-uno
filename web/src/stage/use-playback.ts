@@ -16,7 +16,7 @@ import {
 import type { PlaybackSpeed, StageSession } from "./types.ts"
 
 export function usePlayback(session: StageSession) {
-  const engine = session.source === "engine" && Boolean(session.audioUrl)
+  const engine = session.source === "engine"
   const fallbackDuration = session.durationS > 0 ? session.durationS : sessionDuration(session.notes)
   const [durationS, setDurationS] = useState(fallbackDuration)
   const [bpm, setBpmState] = useState(session.bpm)
@@ -30,9 +30,11 @@ export function usePlayback(session: StageSession) {
   const [loopEnd, setLoopEnd] = useState(1)
   const [metro, setMetro] = useState(false)
   const [audioState, setAudioState] = useState<"idle" | "loading" | "ready" | "error">(
-    engine ? "loading" : "idle",
+    engine ? (session.audioUrl ? "loading" : "error") : "idle",
   )
-  const [audioError, setAudioError] = useState<string | null>(null)
+  const [audioError, setAudioError] = useState<string | null>(
+    engine && !session.audioUrl ? "The engine session is missing its WAV URL." : null,
+  )
   const [preservesPitch, setPreservesPitch] = useState(false)
   const frame = useRef<number | null>(null)
   const lastStamp = useRef<number | null>(null)
@@ -88,7 +90,10 @@ export function usePlayback(session: StageSession) {
   }, [])
 
   useEffect(() => {
-    if (!engine || !session.audioUrl) {
+    if (!engine) {
+      return
+    }
+    if (!session.audioUrl) {
       return
     }
     const audio = new Audio(session.audioUrl)

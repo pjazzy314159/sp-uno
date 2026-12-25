@@ -35,9 +35,27 @@ export function loadMockSession(): StageSession {
   return MOCK_SESSION
 }
 
+function isValidAudioUrl(value: unknown): value is string {
+  if (typeof value !== "string") {
+    return false
+  }
+  const url = value.trim()
+  if (url.length === 0 || url.includes("..")) {
+    return false
+  }
+  return url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://")
+}
+
+function requireFinite(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`Engine session ${label} must be a finite number`)
+  }
+  return value
+}
+
 /**
- * Validate a versioned engine session or the earlier note payload shape.
- * This function does not fetch. Callers must not fall back to mock data.
+ * Compatibility parser for the earlier note payload shape.
+ * API loading from /api/session must use parseEngineSession.
  */
 export function parseEnginePayload(payload: unknown): StageSession {
   if (!payload || typeof payload !== "object") {
@@ -83,6 +101,58 @@ export function parseEnginePayload(payload: unknown): StageSession {
     bpmConfidence: finiteNumber(data.bpmConfidence, 0),
     bpmLocked: data.bpmLocked === true,
     tempoLine: typeof data.tempoLine === "string" ? data.tempoLine : "",
+  }
+}
+
+/**
+ * Strict version-1 session loaded from /api/session.
+ * Missing fields are rejected. Callers must not fall back to mock playback.
+ */
+export function parseEngineSession(payload: unknown): StageSession {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("Engine session must be an object")
+  }
+  const data = payload as Record<string, unknown>
+  if (data.schemaVersion !== 1) {
+    throw new Error("Engine session schemaVersion must be 1")
+  }
+  if (data.source !== "engine") {
+    throw new Error("Engine session source must be engine")
+  }
+  if (!isValidAudioUrl(data.audioUrl)) {
+    throw new Error("Engine session needs a valid audioUrl")
+  }
+  const durationS = requireFinite(data.durationS, "durationS")
+  if (durationS < 0) {
+    throw new Error("Engine session durationS must be zero or greater")
+  }
+  const sampleRate = requireFinite(data.sampleRate, "sampleRate")
+  const hop = requireFinite(data.hop, "hop")
+  if (sampleRate !== 48_000) {
+    throw new Error("Engine session sampleRate must be 48000")
+  }
+  if (hop !== 480) {
+    throw new Error("Engine session hop must be 480")
+  }
+  if (data.dtype !== undefined && data.dtype !== "f32") {
+    throw new Error("Engine session dtype must be f32")
+  }
+  const session = parseEnginePayload({
+    ...data,
+    schemaVersion: 1,
+    source: "engine",
+    audioUrl: data.audioUrl,
+    durationS,
+    sampleRate,
+    hop,
+  })
+  return {
+    ...session,
+    audioUrl: data.audioUrl,
+    durationS,
+    schemaVersion: 1,
+    sampleRate,
+    hop,
   }
 }
 
