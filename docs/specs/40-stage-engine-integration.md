@@ -118,6 +118,7 @@ JSON strings are escaped. Do not concatenate unescaped filenames.
 
 - `?mock=1` loads the labeled mock session and mock clock.
 - Otherwise fetch `/api/session`.
+- `/api/session` requires `schemaVersion` 1, `source` `engine`, a valid `audioUrl`, `durationS`, `sampleRate` 48000, and `hop` 480.
 - Engine load failure shows an error. Do not fall back to mock data.
 - Banner states mock or engine-backed playback.
 
@@ -131,6 +132,7 @@ Engine sessions:
 - Set `preservesPitch` when the browser exposes it. Document the observed behavior.
 - `audio.currentTime` drives note index, tab, fretboard, scale, and Developer timing.
 - Loop A/B and loop bar seek the audio element.
+- Loop bar locks the bar that contains the playhead when the mode starts or when the user seeks. Crossing that bar end wraps to the locked start.
 - Count-in happens before `audio.play()`.
 - Metronome follows audio time.
 - Changing the BPM display does not rewrite the WAV. Label transcription BPM, practice BPM, and speed separately.
