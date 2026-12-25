@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react"
 import { playClick } from "./audio.ts"
 import {
   applyPlaybackRate,
+  barLoopBounds,
   clampTime,
   loopBounds,
   wrapAudioLoop,
 } from "./audio-playback.ts"
 import {
   advanceClock,
-  barIndexAt,
-  barSeconds,
   beatSeconds,
   clampBpm,
   sessionDuration,
@@ -41,6 +40,26 @@ export function usePlayback(session: StageSession) {
   const metroTimer = useRef<number | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const lastBeat = useRef<number>(-1)
+  const lockedBar = useRef<{ startS: number; endS: number } | null>(null)
+  const timeRef = useRef(0)
+
+  const lockBarFrom = (time: number) => {
+    lockedBar.current = barLoopBounds(
+      time,
+      durationS,
+      bpm,
+      session.beatsPerBar,
+      session.beatUnit,
+    )
+  }
+
+  const clearLockedBar = () => {
+    lockedBar.current = null
+  }
+
+  useEffect(() => {
+    timeRef.current = timeS
+  }, [timeS])
 
   const stopCount = () => {
     if (countTimer.current !== null) {
@@ -130,18 +149,18 @@ export function usePlayback(session: StageSession) {
         setAudioError("The browser blocked WAV playback.")
         setAudioState("error")
       })
+      if (loopBar && !lockedBar.current) {
+        lockedBar.current = barLoopBounds(
+          audio.currentTime,
+          durationS,
+          bpm,
+          session.beatsPerBar,
+          session.beatUnit,
+        )
+      }
       const tick = () => {
         const bounds = loopBar
-          ? loopBounds(
-              durationS,
-              (barIndexAt(audio.currentTime, bpm, session.beatsPerBar, session.beatUnit) *
-                barSeconds(bpm, session.beatsPerBar, session.beatUnit)) /
-                durationS,
-              (barIndexAt(audio.currentTime, bpm, session.beatsPerBar, session.beatUnit) *
-                barSeconds(bpm, session.beatsPerBar, session.beatUnit) +
-                barSeconds(bpm, session.beatsPerBar, session.beatUnit)) /
-                durationS,
-            )
+          ? lockedBar.current
           : loop
             ? loopBounds(durationS, loopStart, loopEnd)
             : null
@@ -177,15 +196,23 @@ export function usePlayback(session: StageSession) {
       lastStamp.current = stamp
       const deltaS = (stamp - previous) / 1000
       setTimeS((current) => {
-        const barStart =
-          barIndexAt(current, bpm, session.beatsPerBar, session.beatUnit) *
-          barSeconds(bpm, session.beatsPerBar, session.beatUnit)
+        if (loopBar && !lockedBar.current) {
+          lockedBar.current = barLoopBounds(
+            current,
+            durationS,
+            bpm,
+            session.beatsPerBar,
+            session.beatUnit,
+          )
+        }
         const loopWindow = loopBar
-          ? {
-              enabled: true,
-              startS: barStart,
-              endS: barStart + barSeconds(bpm, session.beatsPerBar, session.beatUnit),
-            }
+          ? lockedBar.current
+            ? {
+                enabled: true,
+                startS: lockedBar.current.startS,
+                endS: lockedBar.current.endS,
+              }
+            : null
           : loop
             ? {
                 enabled: true,
@@ -277,6 +304,23 @@ export function usePlayback(session: StageSession) {
       audioRef.current.currentTime = next
     }
     setTimeS(next)
+    if (loopBar) {
+      lockBarFrom(next)
+    }
+  }
+
+  const updateLoopBar = (value: boolean | ((current: boolean) => boolean)) => {
+    setLoopBar((current) => {
+      const next = typeof value === "function" ? value(current) : value
+      if (next) {
+        const now =
+          engine && audioRef.current ? audioRef.current.currentTime : timeRef.current
+        lockBarFrom(now)
+      } else {
+        clearLockedBar()
+      }
+      return next
+    })
   }
 
   return {
@@ -295,10 +339,24 @@ export function usePlayback(session: StageSession) {
     audioError,
     preservesPitch,
     engine,
-    setBpm: (value: number) => setBpmState(clampBpm(value)),
+    setBpm: (value: number) => {
+      const next = clampBpm(value)
+      setBpmState(next)
+      if (loopBar) {
+        const now =
+          engine && audioRef.current ? audioRef.current.currentTime : timeRef.current
+        lockedBar.current = barLoopBounds(
+          now,
+          durationS,
+          next,
+          session.beatsPerBar,
+          session.beatUnit,
+        )
+      }
+    },
     setSpeed: setSpeedState,
     setLoop,
-    setLoopBar,
+    setLoopBar: updateLoopBar,
     setLoopStart,
     setLoopEnd,
     setMetro,
