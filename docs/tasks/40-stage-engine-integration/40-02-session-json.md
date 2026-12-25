@@ -1,6 +1,6 @@
 # Task 40-02 — Session JSON export
 
-**Status:** pending
+**Status:** done
 **Depends on:** 40-01
 **Spec:** `docs/specs/40-stage-engine-integration.md`
 

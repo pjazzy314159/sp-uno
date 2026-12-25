@@ -1,9 +1,11 @@
 //! Monophonic Viterbi fingering and ASCII tab.
 
 mod scale;
+mod session;
 mod stage;
 
 pub use scale::{advise_scale, scale_steps, ScaleAdvice};
+pub use session::{escape_json, stage_session_json, StageSessionExport, SESSION_SCHEMA_VERSION};
 pub use stage::{render_stage_page, stage_notes_json};
 
 use sp_uno_proto::{
