@@ -18,6 +18,10 @@ describe("playback clock", () => {
     assert.equal(noteIndexAt(MOCK_SESSION.notes, 1.0), 2)
   })
 
+  it("stays empty before the first onset", () => {
+    assert.equal(noteIndexAt([{ ...MOCK_SESSION.notes[0], t_on_s: 0.11 }], 0), -1)
+  })
+
   it("wraps a loop", () => {
     const duration = sessionDuration(MOCK_SESSION.notes)
     const next = advanceClock(3.9, 0.2, 1, duration, {

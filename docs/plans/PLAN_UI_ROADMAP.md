@@ -37,7 +37,7 @@ The host UI is a musician practice surface:
 5. Recheck the four viewports after each section.
 6. Polish the practice surface: continuous tab staff, readable scrolling neck, honest scale states, grouped transport.
 7. Leave UNO Q live jack capture until the host screen is accepted.
-8. Leave React-to-engine wiring for a later integration task.
+8. Connect React Stage Practice to the native engine with `sp-uno stage-web`. Keep HTML `stage` as the fallback.
 
 ## Out of this roadmap start
 

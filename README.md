@@ -80,7 +80,7 @@ npm test
 npm run build
 ```
 
-Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is the React Stage Practice UI with labeled mock data. It is not connected to the Rust engine. The generated `sp-uno stage` HTML remains the fallback.
+Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is the React Stage Practice UI. `?mock=1` loads labeled mock data. `sp-uno stage-web` serves an engine session and the original WAV. The generated `sp-uno stage` HTML remains the fallback.
 
 ```text
 cd web
@@ -95,10 +95,11 @@ Stage screen:
 
 ```text
 .\target\release\sp-uno.exe stage path\to\clip.wav sp-uno-tab.html --bpm 120 --meter 4/4
+.\target\release\sp-uno.exe stage-web path\to\clip.wav --bpm 120 --meter 4/4
 .\target\release\sp-uno.exe stage-live 8766
 ```
 
-The generated stage page uses a warm dark palette. The React Stage Practice UI lives in `web/` and follows `style.md`. Transport stays in document flow after the tab. The tab is a six-string staff with continuous lines, bar edges from BPM and meter, and a playhead. A scale panel above the neck stays pending until three pitch classes are heard, then names the scale and highlights the root. Hear scale plays local reference tones. The fretboard keeps a minimum width of 880px, scrolls sideways on small screens, marks the current fret, scale tones, and alternate positions. Header Tuner opens open-string tones. Instrument tuning and capo sit above the neck. Mirror flips string order. Tab lines wrap, and the page scrolls vertically with the playhead. Transport groups playback, loop, tempo, and practice mute. The React page does not capture live input; use the generated HTML with `stage-live` for browser-mic hops. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet. React still uses labeled mock data.
+The generated stage page uses a warm dark palette. The React Stage Practice UI lives in `web/` and follows `style.md`. Transport stays in document flow after the tab. The tab is a six-string staff with continuous lines, bar edges from BPM and meter, and a playhead. A scale panel above the neck stays pending until three pitch classes are heard, then names the scale and highlights the root. Hear scale plays local reference tones. The fretboard keeps a minimum width of 880px, scrolls sideways on small screens, marks the current fret, scale tones, and alternate positions. Header Tuner opens open-string tones. Instrument tuning and capo sit above the neck. Mirror flips string order. Tab lines wrap, and the page scrolls vertically with the playhead. Transport groups playback, loop, tempo, and practice mute. The React page does not capture live input; use the generated HTML with `stage-live` for browser-mic hops. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet. `stage-web` writes `.sp-uno-stage/session.json` and serves React on `127.0.0.1:8770`. Engine playback follows the WAV clock. Mock mode stays at `?mock=1`.
 
 Mix path, after conditioning and DSP separation:
 

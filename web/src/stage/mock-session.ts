@@ -48,4 +48,11 @@ export const MOCK_SESSION: StageSession = {
   audioUrl: null,
   asciiTab: asciiTabFromNotes(NOTES, "standard", 0),
   notes: NOTES,
+  durationS: 3.95,
+  schemaVersion: 0,
+  sampleRate: 48_000,
+  hop: 480,
+  bpmConfidence: 0,
+  bpmLocked: false,
+  tempoLine: "96 BPM  4/4",
 }

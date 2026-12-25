@@ -1,7 +1,7 @@
 # PLAN_STAGE_PRACTICE_UI
 
 **Date:** 2026-12-24
-**Status:** Epic 39. Production React UI implemented and visually polished. Engine wiring remains later.
+**Status:** Epic 39 UI remains. Epic 40 connects that UI to the native engine.
 **Language:** English
 
 This plan upgrades `PLAN_UI_ROADMAP.md`. It does not change the Rust engine or the generated `sp-uno stage` HTML.

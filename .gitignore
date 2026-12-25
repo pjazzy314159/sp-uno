@@ -38,6 +38,7 @@ web/.visual-qa/
 .playwright-mcp/
 
 # Local data
+.sp-uno-stage/
 data/*.sqlite3
 data/datasets/
 sp-uno-tab.html

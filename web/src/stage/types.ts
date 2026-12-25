@@ -32,6 +32,13 @@ export type StageSession = {
   audioUrl: string | null
   asciiTab: string
   notes: StageNote[]
+  durationS: number
+  schemaVersion: number
+  sampleRate: number
+  hop: number
+  bpmConfidence: number
+  bpmLocked: boolean
+  tempoLine: string
 }
 
 export type EngineStagePayload = {

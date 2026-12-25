@@ -1,8 +1,9 @@
 mod live;
+use sp_uno_cli::stage_web;
 
 use std::env;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process;
 use std::time::Instant;
 
@@ -92,6 +93,47 @@ fn main() {
             let port = args.next().and_then(|v| v.parse().ok()).unwrap_or(8766);
             let root = env::current_dir().unwrap_or_else(|e| fail(&e.to_string()));
             live::serve(&root, port);
+        }
+        "stage-web" => {
+            let wav = args.next().unwrap_or_else(|| usage_and_exit());
+            let mut bpm = None;
+            let mut meter = (4u8, 4u8);
+            let mut port = stage_web::DEFAULT_PORT;
+            let mut serve = true;
+            let rest: Vec<String> = args.collect();
+            let mut i = 0usize;
+            while i < rest.len() {
+                if rest[i] == "--bpm" {
+                    bpm = rest.get(i + 1).and_then(|v| v.parse().ok());
+                    i += 2;
+                } else if rest[i] == "--meter" {
+                    if let Some(text) = rest.get(i + 1) {
+                        if let Some(parsed) = parse_meter(text) {
+                            meter = parsed;
+                        }
+                    }
+                    i += 2;
+                } else if rest[i] == "--port" {
+                    port = rest
+                        .get(i + 1)
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(stage_web::DEFAULT_PORT);
+                    i += 2;
+                } else if rest[i] == "--no-serve" {
+                    serve = false;
+                    i += 1;
+                } else {
+                    i += 1;
+                }
+            }
+            stage_web::run(stage_web::StageWebOptions {
+                wav: PathBuf::from(wav),
+                bpm,
+                meter,
+                port,
+                serve,
+            })
+            .unwrap_or_else(|e| fail(&e));
         }
         _ => usage_and_exit(),
     }
@@ -328,6 +370,7 @@ fn usage_and_exit() -> ! {
     eprintln!("  sp-uno score <clip.wav> <clip.labels.csv>");
     eprintln!("  sp-uno write-u1-fixtures <dir>");
     eprintln!("  sp-uno stage-live [port]");
+    eprintln!("  sp-uno stage-web <clip.wav> [--bpm N] [--meter 4/4] [--port 8770] [--no-serve]");
     process::exit(2);
 }
 

@@ -47,11 +47,11 @@ Hop-order path: the same chain runs as hops arrive. Live capture is later.
 | `sp-uno-dsp` | High-pass, SuperFlux, pYIN/YIN, note tracker |
 | `sp-uno-solver` | Viterbi fingering |
 | `sp-uno-score` | F1, R |
-| `sp-uno-cli` | `transcribe`, `score`, `display`, `stage`, `separate`, `tab-live` |
+| `sp-uno-cli` | `transcribe`, `score`, `display`, `stage`, `stage-web`, `separate`, `tab-live` |
 
 ## Host UI
 
-`sp-uno stage` still writes one HTML file. `web/` holds the React, Vite, Tailwind, Lucide, and shadcn/ui shell. Visual rules for that shell are in `style.md`.
+`sp-uno stage` still writes one HTML file. `sp-uno stage-web` writes a versioned session and serves the React shell on `127.0.0.1`. `web/` holds the React, Vite, Tailwind, Lucide, and shadcn/ui shell. Visual rules for that shell are in `style.md`. Engine playback follows WAV `currentTime`.
 
 ## Out of the product binary
 
