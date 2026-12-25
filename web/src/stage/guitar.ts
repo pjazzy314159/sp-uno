@@ -61,6 +61,12 @@ export function displayPosition(
     return null
   }
   const opens = openMidi(tuningId, capo)
+  if (note.string >= 1 && note.string <= STRING_COUNT) {
+    const open = opens[STRING_COUNT - note.string]
+    if (note.midi - open === note.fret && note.fret >= 0 && note.fret <= MAX_FRET) {
+      return { string: note.string, fret: note.fret }
+    }
+  }
   let best: DisplayPosition | null = null
   for (let index = 0; index < STRING_COUNT; index += 1) {
     const fret = note.midi - opens[index]

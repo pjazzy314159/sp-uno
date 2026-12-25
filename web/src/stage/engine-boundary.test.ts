@@ -21,4 +21,15 @@ describe("engine boundary", () => {
     assert.equal(session.source, "engine")
     assert.equal(session.beatsPerBar, 3)
   })
+
+  it("rejects an unknown schema version", () => {
+    assert.throws(() =>
+      parseEnginePayload({
+        schemaVersion: 2,
+        notes: MOCK_SESSION.notes,
+        bpm: 120,
+        meter: "4/4",
+      }),
+    )
+  })
 })

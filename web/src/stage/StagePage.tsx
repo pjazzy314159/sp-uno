@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { PITCH_CLASS_NAMES } from "./constants.ts"
 import { DeveloperPanel } from "./components/DeveloperPanel.tsx"
 import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
@@ -10,17 +10,58 @@ import { ScalePanel } from "./components/ScalePanel.tsx"
 import { TabViewer } from "./components/TabViewer.tsx"
 import { TransportBar } from "./components/TransportBar.tsx"
 import { TunerPanel } from "./components/TunerPanel.tsx"
-import { loadMockSession } from "./engine-boundary.ts"
+import { loadStageSession, type SessionLoad } from "./load-session.ts"
 import { displayPosition, guitarPositions, TUNING_LABELS } from "./guitar.ts"
 import { mutedPracticeIndexes, noteIndexAt } from "./playback-clock.ts"
 import { downloadTabLine } from "./save-line.ts"
 import { handBox, nextBoxLo, scaleAt, scaleDegree } from "./scale.ts"
 import { buildTabLines } from "./tab-model.ts"
-import type { TuningId } from "./types.ts"
+import type { StageSession, TuningId } from "./types.ts"
 import { usePlayback } from "./use-playback.ts"
 
 export function StagePage() {
-  const session = useMemo(() => loadMockSession(), [])
+  const [load, setLoad] = useState<SessionLoad>({ status: "loading" })
+
+  useEffect(() => {
+    let cancelled = false
+    loadStageSession(window.location.search).then(
+      (session) => {
+        if (!cancelled) {
+          setLoad({ status: "ready", session })
+        }
+      },
+      (error: unknown) => {
+        if (!cancelled) {
+          setLoad({
+            status: "error",
+            message: error instanceof Error ? error.message : "Session load failed",
+          })
+        }
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (load.status === "loading") {
+    return (
+      <main className="dark min-h-svh bg-background px-4 py-6 text-foreground">
+        <p className="text-sm text-muted-foreground">Loading stage session.</p>
+      </main>
+    )
+  }
+  if (load.status === "error") {
+    return (
+      <main className="dark min-h-svh bg-background px-4 py-6 text-foreground">
+        <p className="text-sm text-muted-foreground">{load.message}</p>
+      </main>
+    )
+  }
+  return <PracticeSession session={load.session} />
+}
+
+function PracticeSession({ session }: { session: StageSession }) {
   const playback = usePlayback(session)
   const [devOpen, setDevOpen] = useState(false)
   const [tuneOpen, setTuneOpen] = useState(false)
@@ -63,8 +104,9 @@ export function StagePage() {
     <PracticeLayout
       banner={
         <p className="mb-3 text-sm text-muted-foreground">
-          Mock data only. Not connected to the Rust engine. Playback uses a mock
-          clock until engine integration.
+          {session.source === "mock"
+            ? "Mock data only. Not connected to the Rust engine. Playback uses a mock clock."
+            : `Engine session: ${session.title}. Playback uses the original WAV.`}
         </p>
       }
       header={

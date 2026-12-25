@@ -1,6 +1,6 @@
 # Task 40-04 — React engine session loading
 
-**Status:** pending
+**Status:** done
 **Depends on:** 40-03
 **Spec:** `docs/specs/40-stage-engine-integration.md`
 
