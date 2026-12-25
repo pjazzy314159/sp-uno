@@ -5,8 +5,8 @@ Connect React Stage Practice to the native engine. HTML `sp-uno stage` stays the
 | ID | File | Status | Commit | Verification |
 |---|---|---|---|---|
 | 40-01 | [40-01-spec.md](40-01-spec.md) | done | ed2aecb | plan, spec, tasks |
-| 40-02 | [40-02-session-json.md](40-02-session-json.md) | done | | session JSON tests |
-| 40-03 | [40-03-cli-server.md](40-03-cli-server.md) | pending | | CLI and local server |
+| 40-02 | [40-02-session-json.md](40-02-session-json.md) | done | 5347180 | session JSON tests |
+| 40-03 | [40-03-cli-server.md](40-03-cli-server.md) | done | | CLI and local server |
 | 40-04 | [40-04-react-session.md](40-04-react-session.md) | pending | | engine session loading |
 | 40-05 | [40-05-audio-playback.md](40-05-audio-playback.md) | pending | | WAV clock, seek, loop |
 | 40-06 | [40-06-practice-sync.md](40-06-practice-sync.md) | pending | | practice controls and errors |

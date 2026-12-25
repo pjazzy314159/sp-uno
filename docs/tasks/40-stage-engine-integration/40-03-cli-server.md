@@ -1,6 +1,6 @@
 # Task 40-03 — stage-web CLI and local server
 
-**Status:** pending
+**Status:** done
 **Depends on:** 40-02
 **Spec:** `docs/specs/40-stage-engine-integration.md`
 
