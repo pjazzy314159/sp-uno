@@ -73,9 +73,12 @@ Icons come from `lucide-react`. Pair an icon with a text label unless the contro
 
 - Start from a single column. Add columns only when the content needs them.
 - Keep the main reading width near 720px to 1120px unless the view is a full-bleed tool.
-- Sticky chrome is allowed for transport and status. Keep it short.
+- Stage transport follows the tablature in normal document flow. Do not fix or stick it over the tab.
 - Touch targets stay at least 32px. Prefer 36px or 40px for primary actions.
 - Compact practice screens stack vertically. Tab and neck stay ahead of secondary controls.
+- Stage tab uses six continuous string lines. Fret numbers sit on the line.
+- Stage fretboard keeps a minimum diagram width of 880px and scrolls horizontally on small screens.
+- Header uses Tuner for open-string tones. Settings use Instrument tuning for the guitar setup.
 
 ## Visual QA
 

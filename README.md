@@ -75,10 +75,12 @@ From `web/`:
 npm install
 npm run dev
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
 
-Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is a labeled mock Stage Practice prototype. It is not connected to the Rust engine. The generated `sp-uno stage` HTML remains the fallback.
+Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is the React Stage Practice UI with labeled mock data. It is not connected to the Rust engine. The generated `sp-uno stage` HTML remains the fallback.
 
 ```text
 cd web
@@ -96,7 +98,7 @@ Stage screen:
 .\target\release\sp-uno.exe stage-live 8766
 ```
 
-The generated stage page uses a warm dark palette. A later React shell lives in `web/` and follows `style.md`. A scale card above the neck names the scale, lists its notes, and follows the notes up to the playhead. Click the card to hear the scale. The fretboard draws one moving frame around the current hand box, marks the scale notes inside it, and hints the next box. Mirror, capo, and tuning sit above the neck. Tab lines wrap, bar lines follow the chosen meter, and the page scrolls vertically with the playhead. Play, seek, loop, loop bar, count-in, practice mute, and speed sit on the bottom bar. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet.
+The generated stage page uses a warm dark palette. The React Stage Practice UI lives in `web/` and follows `style.md`. Transport stays in document flow after the tab. The tab is a six-string staff with continuous lines, bar edges from BPM and meter, and a playhead. A scale panel above the neck stays pending until three pitch classes are heard, then names the scale and highlights the root. Hear scale plays local reference tones. The fretboard keeps a minimum width of 880px, scrolls sideways on small screens, marks the current fret, scale tones, and alternate positions. Header Tuner opens open-string tones. Instrument tuning and capo sit above the neck. Mirror flips string order. Tab lines wrap, and the page scrolls vertically with the playhead. Transport groups playback, loop, tempo, and practice mute. The React page does not capture live input; use the generated HTML with `stage-live` for browser-mic hops. Save line downloads the current tab line. `stage-live` serves the page with byte-range audio and accepts browser-mic hops. Notes, Hz, and confidence sit in Developer Mode. The UNO Q jack is not connected yet. React still uses labeled mock data.
 
 Mix path, after conditioning and DSP separation:
 

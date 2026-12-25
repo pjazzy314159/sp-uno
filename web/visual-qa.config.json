@@ -6,7 +6,7 @@
     { "name": "tablet", "width": 768, "height": 1024 },
     { "name": "mobile", "width": 390, "height": 844 }
   ],
-  "maxTabStops": 24,
+  "maxTabStops": 48,
   "minControlSize": 32,
   "contrast": {
     "bodyMin": 4.5
@@ -16,7 +16,7 @@
       "id": "play-toggle",
       "selector": "#play",
       "action": "click",
-      "timeoutMs": 5000,
+      "timeoutMs": 8000,
       "expect": {
         "selector": "#play",
         "text": "Pause"

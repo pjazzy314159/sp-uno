@@ -1,7 +1,7 @@
 # Stage Practice prototype
 
 **Date:** 2026-12-24
-**Status:** Waiting for visual-direction approval
+**Status:** Visual direction approved. Production UI replaced the prototype in `App.tsx`. Prototype files remain as design evidence.
 **Language:** English
 
 ## Design rationale
@@ -28,9 +28,10 @@ Mock data is labeled on the page. The Rust engine is not connected.
 - Practice hides every other column
 - BPM plus and minus
 
-## Remaining decisions
+## Approved decisions
 
-- Approve or reject the dark practice theme
-- Whether transport should stay in document flow or dock after approval
+- Dark practice theme
+- Transport stays in document flow after the tab. It is not docked, fixed, or sticky.
 - Meter editing stays display-only until engine wiring
-- Production component split starts only after approval
+- Production component split follows this approved direction
+
