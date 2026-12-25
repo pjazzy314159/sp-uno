@@ -10,4 +10,4 @@ Connect React Stage Practice to the native engine. HTML `sp-uno stage` stays the
 | 40-04 | [40-04-react-session.md](40-04-react-session.md) | done | 369f815 | engine session loading |
 | 40-05 | [40-05-audio-playback.md](40-05-audio-playback.md) | done | 8333bb3 | WAV clock, seek, loop |
 | 40-06 | [40-06-practice-sync.md](40-06-practice-sync.md) | done | d144f11 | practice controls and errors |
-| 40-07 | [40-07-regression-docs.md](40-07-regression-docs.md) | done | | e2e, visual QA, docs, PR |
+| 40-07 | [40-07-regression-docs.md](40-07-regression-docs.md) | done | 2d45f08 | e2e, visual QA, docs, PR |
