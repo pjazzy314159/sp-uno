@@ -1,6 +1,6 @@
 # Task 40-07 — Regression, docs, and PR
 
-**Status:** pending
+**Status:** done
 **Depends on:** 40-06
 **Spec:** `docs/specs/40-stage-engine-integration.md`
 

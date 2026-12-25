@@ -48,4 +48,4 @@ Guitar audio to tab. Host first, then UNO Q. Spec before code. Quality gates are
 | 37 | [tasks/37-web-stack.md](tasks/37-web-stack.md) | done |
 | 38 | [tasks/38-design-tooling.md](tasks/38-design-tooling.md) | done |
 | 39 | [tasks/39-stage-practice-ui/README.md](tasks/39-stage-practice-ui/README.md) | React mock UI polished; HTML fallback kept |
-| 40 | [tasks/40-stage-engine-integration/README.md](tasks/40-stage-engine-integration/README.md) | in progress |
+| 40 | [tasks/40-stage-engine-integration/README.md](tasks/40-stage-engine-integration/README.md) | engine session, WAV playback, HTML fallback kept |

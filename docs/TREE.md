@@ -12,8 +12,8 @@ SP-Uno/
     dsp/         onset, pitch, tracker
     solver/      fingering, scale, tab
     score/       F1
-    cli/         transcribe, separate, tab-live, stage
-  web/           React Stage Practice UI, mock data until engine wiring
+    cli/         transcribe, separate, tab-live, stage, stage-web
+  web/           React Stage Practice UI, mock mode and engine sessions
   style.md       web UI visual lock
   docs/
     ARCHITECTURE.md

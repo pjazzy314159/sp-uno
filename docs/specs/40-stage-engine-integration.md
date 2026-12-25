@@ -1,6 +1,6 @@
 # Spec: Stage engine integration
 
-**Status:** Approved for implementation
+**Status:** Implemented
 **Related:** `docs/plans/PLAN_STAGE_ENGINE_INTEGRATION.md`, Epic 40
 **Updated:** 2026-12-25
 

@@ -26,7 +26,7 @@ export function noteIndexAt(notes: StageNote[], timeS: number): number {
   if (notes.length === 0) {
     return -1
   }
-  let index = 0
+  let index = -1
   for (let i = 0; i < notes.length; i += 1) {
     if (notes[i].t_on_s <= timeS) {
       index = i

@@ -1,7 +1,7 @@
 # PLAN_STAGE_ENGINE_INTEGRATION
 
 **Date:** 2026-12-25
-**Status:** Epic 40. Connect React Stage Practice to the native engine.
+**Status:** Epic 40 implemented. HTML `stage` remains the fallback.
 **Language:** English
 
 This plan follows Epic 39. It does not replace `sp-uno stage` or `stage-live`.
