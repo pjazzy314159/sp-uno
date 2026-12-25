@@ -1,6 +1,6 @@
 # Task 39-24 — Live availability
 
-**Status:** pending
+**Status:** done
 **Depends on:** 39-20
 **Spec:** `docs/specs/39-stage-practice-review-fixes.md`
 

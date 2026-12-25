@@ -16,7 +16,6 @@ type TransportBarProps = {
   bpm: number
   meter: string
   metro: boolean
-  live: boolean
   practice: boolean
   onPlayToggle: () => void
   onSeek: (ratio: number) => void
@@ -27,7 +26,6 @@ type TransportBarProps = {
   onSpeed: (speed: PlaybackSpeed) => void
   onBpm: (bpm: number) => void
   onMetroToggle: () => void
-  onLiveToggle: () => void
   onPracticeToggle: () => void
 }
 
@@ -47,7 +45,6 @@ export function TransportBar({
   bpm,
   meter,
   metro,
-  live,
   practice,
   onPlayToggle,
   onSeek,
@@ -58,7 +55,6 @@ export function TransportBar({
   onSpeed,
   onBpm,
   onMetroToggle,
-  onLiveToggle,
   onPracticeToggle,
 }: TransportBarProps) {
   const ratio = durationS > 0 ? Math.round((timeS / durationS) * 1000) : 0
@@ -204,17 +200,11 @@ export function TransportBar({
           >
             Metro
           </Button>
-          <Button
-            id="live"
-            type="button"
-            variant={live ? "default" : "outline"}
-            size="lg"
-            aria-pressed={live}
-            onClick={onLiveToggle}
-          >
-            Live
-          </Button>
         </div>
+        <p id="live-availability" className="text-sm text-muted-foreground">
+          Live input is not available on this React page. Use the generated
+          stage HTML with sp-uno stage-live.
+        </p>
       </section>
     </div>
   )

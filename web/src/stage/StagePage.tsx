@@ -25,7 +25,6 @@ export function StagePage() {
   const [devOpen, setDevOpen] = useState(false)
   const [tuneOpen, setTuneOpen] = useState(false)
   const [mirror, setMirror] = useState(false)
-  const [live, setLive] = useState(false)
   const [practice, setPractice] = useState(false)
   const [tuningId, setTuningId] = useState<TuningId>(session.tuningId)
   const [capo, setCapo] = useState(session.capo)
@@ -58,9 +57,7 @@ export function StagePage() {
   const upcomingBox = nextBoxLo(session.notes, currentIndex, box.lo, (note) =>
     displayPosition(note, tuningId, capo),
   )
-  const liveStatus = live
-    ? "Live input: React hops are not connected. Q Uno jack not connected. Use the generated stage HTML for live hops."
-    : "Live input: waiting for Q Uno"
+  const liveStatus = "Live input: not connected"
 
   return (
     <PracticeLayout
@@ -161,7 +158,6 @@ export function StagePage() {
           bpm={playback.bpm}
           meter={session.meter}
           metro={playback.metro}
-          live={live}
           practice={practice}
           onPlayToggle={playback.togglePlay}
           onSeek={playback.seekRatio}
@@ -172,7 +168,6 @@ export function StagePage() {
           onSpeed={playback.setSpeed}
           onBpm={playback.setBpm}
           onMetroToggle={() => playback.setMetro((value) => !value)}
-          onLiveToggle={() => setLive((value) => !value)}
           onPracticeToggle={() => setPractice((value) => !value)}
         />
       }

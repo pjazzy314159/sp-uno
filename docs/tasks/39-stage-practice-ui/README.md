@@ -26,5 +26,5 @@ Visual direction approved on 2026-12-24. Transport follows the tablature in norm
 | 39-20 | [39-20-transport-groups.md](39-20-transport-groups.md) | done | 26bcdec | visual QA stage-polish-transport, Play to Pause |
 | 39-21 | [39-21-polish-responsive.md](39-21-polish-responsive.md) | done | a9d2dcb | four-viewport screenshot review |
 | 39-22 | [39-22-polish-docs.md](39-22-polish-docs.md) | done | 8b0ebde | docs, cargo gates, HTML fallback, PR update |
-| 39-23 | [39-23-scale-playback-pitch.md](39-23-scale-playback-pitch.md) | done | | C-based Hear scale MIDI |
-| 39-24 | [39-24-live-availability.md](39-24-live-availability.md) | pending | | React Live availability note |
+| 39-23 | [39-23-scale-playback-pitch.md](39-23-scale-playback-pitch.md) | done | 9762b45 | C-based Hear scale MIDI |
+| 39-24 | [39-24-live-availability.md](39-24-live-availability.md) | done | | React Live availability note |

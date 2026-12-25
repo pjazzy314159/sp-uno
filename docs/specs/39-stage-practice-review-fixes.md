@@ -1,6 +1,6 @@
 # Spec: Stage Practice review fixes
 
-**Status:** Approved for implementation
+**Status:** Implemented
 **Related:** `docs/specs/39-stage-practice-ui.md`, PR #4
 **Updated:** 2026-12-25
 
@@ -61,10 +61,10 @@ Pitch-class indexes are C-based. MIDI 48 is C3. MIDI 52 is E3.
 
 ## 6. Test plan
 
-- [ ] Unit: C major and E minor pentatonic playback MIDI lists.
-- [ ] From `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-- [ ] Four-viewport visual QA and manual screenshot review.
-- [ ] Stage HTML blob matches `origin/main`.
+- [x] Unit: C major and E minor pentatonic playback MIDI lists.
+- [x] From `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+- [x] Four-viewport visual QA and manual screenshot review.
+- [x] Stage HTML blob matches `origin/main`.
 
 ## 7. Checklist before code
 

@@ -190,7 +190,7 @@ These controls work in the React page with a mock clock or browser audio. They d
 - Scale naming from notes already reached by the mock playhead
 - Open-string reference tones and scale-card playback through Web Audio
 - Save line as a PNG of the current tab line
-- Live status text. Browser mic capture and `stage-live` hop posting stay on the generated HTML page
+- Live availability text. The React page does not toggle Live, capture the microphone, or post hops. Browser mic capture and `stage-live` hop posting stay on the generated HTML page
 - Meter display from the mock session
 
 ## 18. Signal constants
