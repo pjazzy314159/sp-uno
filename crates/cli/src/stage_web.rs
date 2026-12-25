@@ -1,7 +1,7 @@
 //! File-based React Stage Practice: session export and local host server.
 
-use std::fs;
-use std::io::{Read, Write};
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Component, Path, PathBuf};
 
@@ -175,14 +175,45 @@ fn handle(mut stream: TcpStream, session_dir: &Path, dist: Option<&Path>) {
         let _ = write_response(&mut stream, 405, "text/plain", b"method not allowed");
         return;
     }
-    match resolve_request(path, session_dir, dist) {
-        Some((bytes, mime)) => {
-            let _ = write_static(&mut stream, mime, &bytes, range_header.as_deref());
+    let head_only = method == "HEAD";
+    match resolve_target(path, session_dir, dist) {
+        Some(ServeTarget::Bytes { bytes, mime }) => {
+            let _ = write_static(
+                &mut stream,
+                mime,
+                &bytes,
+                range_header.as_deref(),
+                head_only,
+            );
+        }
+        Some(ServeTarget::File { path, mime }) => {
+            let _ = write_file(&mut stream, mime, &path, range_header.as_deref(), head_only);
         }
         None => {
             let _ = write_response(&mut stream, 404, "text/plain", b"not found");
         }
     }
+}
+
+enum ServeTarget {
+    Bytes { bytes: Vec<u8>, mime: &'static str },
+    File { path: PathBuf, mime: &'static str },
+}
+
+fn resolve_target(url_path: &str, session_dir: &Path, dist: Option<&Path>) -> Option<ServeTarget> {
+    let path = url_path.split('?').next().unwrap_or(url_path);
+    if path == "/api/audio" {
+        let file = session_dir.join("audio.wav");
+        if file.is_file() {
+            return Some(ServeTarget::File {
+                path: file,
+                mime: "audio/wav",
+            });
+        }
+        return None;
+    }
+    resolve_request(url_path, session_dir, dist)
+        .map(|(bytes, mime)| ServeTarget::Bytes { bytes, mime })
 }
 
 pub fn resolve_request(
@@ -258,19 +289,97 @@ fn write_static(
     mime: &str,
     body: &[u8],
     range_header: Option<&str>,
+    head_only: bool,
 ) -> std::io::Result<()> {
-    if let Some((start, end)) = range_header.and_then(|h| parse_range(h, body.len())) {
-        let slice = &body[start..=end];
-        let header = format!(
-            "HTTP/1.1 206 Partial Content\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nContent-Range: bytes {start}-{end}/{}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
-            slice.len(),
-            body.len()
-        );
-        stream.write_all(header.as_bytes())?;
-        stream.write_all(slice)?;
-        return Ok(());
+    if let Some(header) = range_header {
+        return match parse_range(header, body.len()) {
+            Some((start, end)) => {
+                let slice = &body[start..=end];
+                write_partial(stream, mime, slice, start, end, body.len(), head_only)
+            }
+            None => write_unsatisfied(stream, body.len()),
+        };
     }
-    write_response(stream, 200, mime, body)
+    write_headers(stream, 200, mime, body.len(), None)?;
+    if !head_only {
+        stream.write_all(body)?;
+    }
+    Ok(())
+}
+
+fn write_file(
+    stream: &mut TcpStream,
+    mime: &str,
+    path: &Path,
+    range_header: Option<&str>,
+    head_only: bool,
+) -> std::io::Result<()> {
+    let mut file = File::open(path)?;
+    let len = file.metadata()?.len() as usize;
+    if let Some(header) = range_header {
+        return match parse_range(header, len) {
+            Some((start, end)) => {
+                let count = end - start + 1;
+                let mut slice = vec![0u8; count];
+                file.seek(SeekFrom::Start(start as u64))?;
+                file.read_exact(&mut slice)?;
+                write_partial(stream, mime, &slice, start, end, len, head_only)
+            }
+            None => write_unsatisfied(stream, len),
+        };
+    }
+    write_headers(stream, 200, mime, len, None)?;
+    if !head_only {
+        std::io::copy(&mut file, stream)?;
+    }
+    Ok(())
+}
+
+fn write_partial(
+    stream: &mut TcpStream,
+    mime: &str,
+    slice: &[u8],
+    start: usize,
+    end: usize,
+    total: usize,
+    head_only: bool,
+) -> std::io::Result<()> {
+    let range = format!("bytes {start}-{end}/{total}");
+    write_headers(stream, 206, mime, slice.len(), Some(&range))?;
+    if !head_only {
+        stream.write_all(slice)?;
+    }
+    Ok(())
+}
+
+fn write_unsatisfied(stream: &mut TcpStream, len: usize) -> std::io::Result<()> {
+    let header = format!(
+        "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{len}\r\nContent-Length: 0\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(header.as_bytes())
+}
+
+fn write_headers(
+    stream: &mut TcpStream,
+    code: u16,
+    mime: &str,
+    len: usize,
+    content_range: Option<&str>,
+) -> std::io::Result<()> {
+    let reason = match code {
+        200 => "OK",
+        206 => "Partial Content",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        _ => "Error",
+    };
+    let range_line = content_range
+        .map(|value| format!("Content-Range: {value}\r\n"))
+        .unwrap_or_default();
+    let header = format!(
+        "HTTP/1.1 {code} {reason}\r\nContent-Type: {mime}\r\nContent-Length: {len}\r\n{range_line}Accept-Ranges: bytes\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(header.as_bytes())
 }
 
 pub fn parse_range(header: &str, len: usize) -> Option<(usize, usize)> {
@@ -309,6 +418,15 @@ fn write_response(
     Ok(())
 }
 
+pub fn read_file_range(path: &Path, start: usize, end: usize) -> std::io::Result<Vec<u8>> {
+    let mut file = File::open(path)?;
+    let count = end - start + 1;
+    let mut slice = vec![0u8; count];
+    file.seek(SeekFrom::Start(start as u64))?;
+    file.read_exact(&mut slice)?;
+    Ok(slice)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,6 +447,19 @@ mod tests {
         assert_eq!(parse_range("bytes=0-3", 10), Some((0, 3)));
         assert_eq!(parse_range("bytes=4-", 10), Some((4, 9)));
         assert!(parse_range("bytes=20-21", 10).is_none());
+        assert!(parse_range("bytes=abc", 10).is_none());
+    }
+
+    #[test]
+    fn reads_only_the_requested_wav_slice() {
+        let wav = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/u1/clip2_phrase.wav");
+        if !wav.is_file() {
+            return;
+        }
+        let slice = read_file_range(&wav, 0, 15).unwrap();
+        assert_eq!(slice.len(), 16);
+        assert_eq!(&slice[..4], b"RIFF");
     }
 
     #[test]
