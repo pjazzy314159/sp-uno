@@ -28,4 +28,37 @@ describe("fingering client", () => {
     const fetchImpl: typeof fetch = async () => new Response("no", { status: 400 })
     await assert.rejects(() => requestFingering("standard", 0, fetchImpl))
   })
+
+  it("fails closed when persistence returns 500", async () => {
+    const fetchImpl: typeof fetch = async () =>
+      new Response(JSON.stringify({ error: "session persist failed" }), { status: 500 })
+    await assert.rejects(() => requestFingering("dropd", 2, fetchImpl))
+  })
+
+  it("rejects a response with a missing schemaVersion", async () => {
+    const fetchImpl: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          tuningId: "standard",
+          capo: 0,
+          notes: MOCK_SESSION.notes,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )
+    await assert.rejects(() => requestFingering("standard", 0, fetchImpl), /schemaVersion/)
+  })
+
+  it("rejects weak notes that invent a fret", async () => {
+    const fetchImpl: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          schemaVersion: 1,
+          tuningId: "standard",
+          capo: 0,
+          notes: [{ ...MOCK_SESSION.notes[6], ok: false, string: 1, fret: 2 }],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )
+    await assert.rejects(() => requestFingering("standard", 0, fetchImpl), /Weak notes/)
+  })
 })

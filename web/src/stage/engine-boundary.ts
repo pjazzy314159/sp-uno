@@ -2,11 +2,11 @@ import { MOCK_SESSION } from "./mock-session.ts"
 import { parseMeter, sessionDuration } from "./playback-clock.ts"
 import type { EngineStagePayload, StageNote, StageSession, TuningId } from "./types.ts"
 
-function isTuningId(value: unknown): value is TuningId {
+export function isTuningId(value: unknown): value is TuningId {
   return value === "standard" || value === "dropd" || value === "dadgad"
 }
 
-function isStageNote(value: unknown): value is StageNote {
+export function isStageNote(value: unknown): value is StageNote {
   if (!value || typeof value !== "object") {
     return false
   }
