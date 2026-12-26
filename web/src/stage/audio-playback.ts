@@ -1,5 +1,4 @@
 import { barIndexAt, barSeconds } from "./playback-clock.ts"
-import type { PlaybackSpeed } from "./types.ts"
 
 export const MIN_LOOP_SPAN_S = 0.05
 
@@ -68,9 +67,9 @@ export function wrapAudioLoop(
 
 export function applyPlaybackRate(
   audio: { playbackRate: number; preservesPitch?: boolean },
-  speed: PlaybackSpeed,
+  rate: number,
 ): { preservesPitch: boolean } {
-  audio.playbackRate = speed
+  audio.playbackRate = rate
   if ("preservesPitch" in audio) {
     audio.preservesPitch = true
     return { preservesPitch: audio.preservesPitch === true }

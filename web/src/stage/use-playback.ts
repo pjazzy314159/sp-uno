@@ -13,10 +13,22 @@ import {
   clampBpm,
   sessionDuration,
 } from "./playback-clock.ts"
+import {
+  applySafePlaybackRate,
+  effectivePracticeBpm,
+  matchingPendingOrActive,
+  matchingUnavailableReason,
+  metronomeBpm,
+  sourceBpmReliable,
+  tempoMatchingAvailable,
+  timelineGridBpm,
+} from "./tempo-model.ts"
 import type { PlaybackSpeed, StageSession } from "./types.ts"
 
 export function usePlayback(session: StageSession) {
   const engine = session.source === "engine"
+  const sourceReliable = engine && sourceBpmReliable(session)
+  const sourceBpm = sourceReliable ? session.bpm : null
   const fallbackDuration = session.durationS > 0 ? session.durationS : sessionDuration(session.notes)
   const [durationS, setDurationS] = useState(fallbackDuration)
   const [bpm, setBpmState] = useState(session.bpm)
@@ -36,6 +48,10 @@ export function usePlayback(session: StageSession) {
     engine && !session.audioUrl ? "The engine session is missing its WAV URL." : null,
   )
   const [preservesPitch, setPreservesPitch] = useState(false)
+  const [pitchCapability, setPitchCapability] = useState<
+    "unknown" | "supported" | "unsupported"
+  >("unknown")
+  const [tempoError, setTempoError] = useState<string | null>(null)
   const frame = useRef<number | null>(null)
   const lastStamp = useRef<number | null>(null)
   const countTimer = useRef<number | null>(null)
@@ -44,12 +60,27 @@ export function usePlayback(session: StageSession) {
   const lastBeat = useRef<number>(-1)
   const lockedBar = useRef<{ startS: number; endS: number } | null>(null)
   const timeRef = useRef(0)
+  const matching = tempoMatchingAvailable(session, preservesPitch)
+  const validateMatching = matchingPendingOrActive(session, pitchCapability)
+  const playbackRate =
+    applySafePlaybackRate(
+      bpm,
+      sourceBpm ?? session.bpm,
+      speed,
+      matching,
+    ) ?? speed
+  const gridBpm = timelineGridBpm(session)
+  const metroGridBpm = metronomeBpm(session, bpm)
+  const countBpm =
+    matching && sourceBpm !== null
+      ? effectivePracticeBpm(sourceBpm, playbackRate)
+      : bpm
 
   const lockBarFrom = (time: number) => {
     lockedBar.current = barLoopBounds(
       time,
       durationS,
-      bpm,
+      gridBpm,
       session.beatsPerBar,
       session.beatUnit,
     )
@@ -128,9 +159,25 @@ export function usePlayback(session: StageSession) {
     if (!audio) {
       return
     }
-    const pitch = applyPlaybackRate(audio, speed)
+    const safeRate = applySafePlaybackRate(
+      bpm,
+      sourceBpm ?? session.bpm,
+      speed,
+      matchingPendingOrActive(session, pitchCapability),
+    )
+    if (safeRate === null) {
+      setBpmState(session.bpm)
+      setSpeedState(1)
+      setTempoError(
+        "The selected practice tempo is outside the supported 0.50x-1.50x playback range.",
+      )
+      return
+    }
+    const appliedRate = matching ? safeRate : speed
+    const pitch = applyPlaybackRate(audio, appliedRate)
     setPreservesPitch(pitch.preservesPitch)
-  }, [engine, speed, audioState])
+    setPitchCapability(pitch.preservesPitch ? "supported" : "unsupported")
+  }, [engine, bpm, speed, audioState, matching, pitchCapability, session, sourceBpm])
 
   useEffect(() => {
     if (!playing) {
@@ -158,7 +205,7 @@ export function usePlayback(session: StageSession) {
         lockedBar.current = barLoopBounds(
           audio.currentTime,
           durationS,
-          bpm,
+          gridBpm,
           session.beatsPerBar,
           session.beatUnit,
         )
@@ -175,7 +222,7 @@ export function usePlayback(session: StageSession) {
         }
         setTimeS(next)
         if (metro) {
-          const beat = Math.floor(next / beatSeconds(bpm, session.beatUnit))
+          const beat = Math.floor(next / beatSeconds(metroGridBpm, session.beatUnit))
           if (beat !== lastBeat.current) {
             lastBeat.current = beat
             playClick(beat % Math.max(1, session.beatsPerBar) === 0)
@@ -205,7 +252,7 @@ export function usePlayback(session: StageSession) {
           lockedBar.current = barLoopBounds(
             current,
             durationS,
-            bpm,
+            gridBpm,
             session.beatsPerBar,
             session.beatUnit,
           )
@@ -244,7 +291,8 @@ export function usePlayback(session: StageSession) {
     playing,
     engine,
     audioState,
-    bpm,
+    gridBpm,
+    metroGridBpm,
     speed,
     loop,
     loopBar,
@@ -300,7 +348,7 @@ export function usePlayback(session: StageSession) {
       }
       setCountLeft(left)
       playClick(false)
-    }, beatSeconds(bpm, session.beatUnit) * 1000)
+    }, beatSeconds(countBpm, session.beatUnit) * 1000)
   }
 
   const seekRatio = (ratio: number) => {
@@ -328,6 +376,35 @@ export function usePlayback(session: StageSession) {
     })
   }
 
+  const tryPracticeBpm = (value: number) => {
+    const next = clampBpm(value)
+    if (validateMatching && sourceBpm !== null) {
+      const rate = applySafePlaybackRate(next, sourceBpm, speed, true)
+      if (rate === null) {
+        setTempoError(
+          `Practice ${next} BPM at ${speed}x is outside the supported 0.50x-1.50x playback range.`,
+        )
+        return
+      }
+    }
+    setTempoError(null)
+    setBpmState(next)
+  }
+
+  const trySpeed = (value: PlaybackSpeed) => {
+    if (validateMatching && sourceBpm !== null) {
+      const rate = applySafePlaybackRate(bpm, sourceBpm, value, true)
+      if (rate === null) {
+        setTempoError(
+          `Practice ${bpm} BPM at ${value}x is outside the supported 0.50x-1.50x playback range.`,
+        )
+        return
+      }
+    }
+    setTempoError(null)
+    setSpeedState(value)
+  }
+
   return {
     bpm,
     speed,
@@ -344,22 +421,15 @@ export function usePlayback(session: StageSession) {
     audioError,
     preservesPitch,
     engine,
-    setBpm: (value: number) => {
-      const next = clampBpm(value)
-      setBpmState(next)
-      if (loopBar) {
-        const now =
-          engine && audioRef.current ? audioRef.current.currentTime : timeRef.current
-        lockedBar.current = barLoopBounds(
-          now,
-          durationS,
-          next,
-          session.beatsPerBar,
-          session.beatUnit,
-        )
-      }
-    },
-    setSpeed: setSpeedState,
+    sourceBpm,
+    sourceReliable,
+    matching,
+    playbackRate,
+    gridBpm,
+    tempoError,
+    matchingReason: matchingUnavailableReason(session),
+    setBpm: tryPracticeBpm,
+    setSpeed: trySpeed,
     setLoop,
     setLoopBar: updateLoopBar,
     setLoopStart,

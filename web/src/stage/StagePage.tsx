@@ -25,6 +25,7 @@ import {
   createSetupMachine,
   selectDesired,
 } from "./setup-state.ts"
+import { playbackStatusMessage } from "./playback-status.ts"
 import { asciiTabFromNotes, buildTabLines } from "./tab-model.ts"
 import type { StageSession, TuningId } from "./types.ts"
 import { usePlayback } from "./use-playback.ts"
@@ -97,7 +98,7 @@ function PracticeSession({ session }: { session: StageSession }) {
   const mutedIndexes = practice
     ? mutedPracticeIndexes(
         notes,
-        playback.bpm,
+        playback.gridBpm,
         session.beatsPerBar,
         session.beatUnit,
       )
@@ -110,7 +111,7 @@ function PracticeSession({ session }: { session: StageSession }) {
     capo: appliedCapo,
     practice,
     mutedIndexes,
-    bpm: playback.bpm,
+    bpm: playback.gridBpm,
     beatsPerBar: session.beatsPerBar,
     beatUnit: session.beatUnit,
   })
@@ -188,6 +189,7 @@ function PracticeSession({ session }: { session: StageSession }) {
             : `Engine session: ${session.title}. Playback uses the original WAV.`}
           {fingerStatus ? ` ${fingerStatus}` : ""}
           {fingerError ? ` ${fingerError}` : ""}
+          {playback.tempoError ? ` ${playback.tempoError}` : ""}
         </p>
       }
       header={
@@ -295,14 +297,18 @@ function PracticeSession({ session }: { session: StageSession }) {
           meter={session.meter}
           metro={playback.metro}
           practice={practice}
-          playbackNote={
-            playback.engine
-              ? playback.audioState === "loading"
-                ? "Loading the session WAV."
-                : playback.audioError ??
-                  `WAV playback. Transcription ${session.bpm} BPM. Practice ${playback.bpm} BPM. Speed ${playback.speed}x.${playback.preservesPitch ? " Pitch stays constant when the browser supports it." : ""}`
-              : "Mock clock. Engine WAV playback is not connected."
-          }
+          playbackNote={playbackStatusMessage({
+            engine: playback.engine,
+            audioState: playback.audioState,
+            audioError: playback.audioError,
+            matching: playback.matching,
+            matchingReason: playback.matchingReason,
+            preservesPitch: playback.preservesPitch,
+            sourceBpm: playback.sourceBpm,
+            practiceBpm: playback.bpm,
+            speed: playback.speed,
+            playbackRate: playback.playbackRate,
+          })}
           onPlayToggle={playback.togglePlay}
           onSeek={playback.seekRatio}
           onLoopToggle={() => playback.setLoop((value) => !value)}

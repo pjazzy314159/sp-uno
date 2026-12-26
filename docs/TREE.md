@@ -29,6 +29,7 @@ SP-Uno/
     tasks/40-stage-engine-integration/
     tasks/41-stage-practice-acceptance/
     tasks/42-tuning-capo-fingering/
+    tasks/43-pitch-preserving-practice-tempo/
   data/datasets/ gitignored local audio
 ```
 

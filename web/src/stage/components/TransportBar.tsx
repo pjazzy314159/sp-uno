@@ -169,7 +169,7 @@ export function TransportBar({
             >
               <Minus />
             </Button>
-            <span className="min-w-16 text-center text-sm font-medium">{bpm} BPM</span>
+            <span className="min-w-24 text-center text-sm font-medium">Practice {bpm} BPM</span>
             <Button
               type="button"
               variant="outline"
