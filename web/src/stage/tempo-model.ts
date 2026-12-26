@@ -16,11 +16,50 @@ export function sourceBpmReliable(session: {
   )
 }
 
-export function sourceTimelineBpm(session: StageSession): number {
+export const DISPLAY_GRID_BPM = 120
+
+export function timelineGridBpm(session: StageSession): number {
   if (session.source === "engine" && sourceBpmReliable(session)) {
     return session.bpm
   }
-  return session.bpm
+  if (session.source === "mock" && Number.isFinite(session.bpm) && session.bpm > 0) {
+    return session.bpm
+  }
+  return DISPLAY_GRID_BPM
+}
+
+export function metronomeBpm(
+  session: StageSession,
+  practiceBpm: number,
+): number {
+  if (session.source === "engine" && sourceBpmReliable(session)) {
+    return session.bpm
+  }
+  return practiceBpm
+}
+
+export function matchingPendingOrActive(
+  session: StageSession,
+  pitchCapability: "unknown" | "supported" | "unsupported",
+): boolean {
+  return (
+    session.source === "engine" &&
+    sourceBpmReliable(session) &&
+    pitchCapability !== "unsupported"
+  )
+}
+
+export function applySafePlaybackRate(
+  practiceBpm: number,
+  sourceBpm: number,
+  speed: PlaybackSpeed,
+  matching: boolean,
+): number | null {
+  const rate = effectivePlaybackRate(practiceBpm, sourceBpm, speed, matching)
+  if (!rateSupported(rate)) {
+    return null
+  }
+  return rate
 }
 
 export function tempoMatchingAvailable(

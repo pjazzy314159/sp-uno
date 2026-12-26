@@ -14,12 +14,14 @@ import {
   sessionDuration,
 } from "./playback-clock.ts"
 import {
-  effectivePlaybackRate,
+  applySafePlaybackRate,
   effectivePracticeBpm,
+  matchingPendingOrActive,
   matchingUnavailableReason,
-  rateSupported,
+  metronomeBpm,
   sourceBpmReliable,
   tempoMatchingAvailable,
+  timelineGridBpm,
 } from "./tempo-model.ts"
 import type { PlaybackSpeed, StageSession } from "./types.ts"
 
@@ -46,6 +48,9 @@ export function usePlayback(session: StageSession) {
     engine && !session.audioUrl ? "The engine session is missing its WAV URL." : null,
   )
   const [preservesPitch, setPreservesPitch] = useState(false)
+  const [pitchCapability, setPitchCapability] = useState<
+    "unknown" | "supported" | "unsupported"
+  >("unknown")
   const [tempoError, setTempoError] = useState<string | null>(null)
   const frame = useRef<number | null>(null)
   const lastStamp = useRef<number | null>(null)
@@ -56,13 +61,16 @@ export function usePlayback(session: StageSession) {
   const lockedBar = useRef<{ startS: number; endS: number } | null>(null)
   const timeRef = useRef(0)
   const matching = tempoMatchingAvailable(session, preservesPitch)
-  const playbackRate = effectivePlaybackRate(
-    bpm,
-    sourceBpm ?? session.bpm,
-    speed,
-    matching,
-  )
-  const gridBpm = sourceReliable ? session.bpm : bpm
+  const validateMatching = matchingPendingOrActive(session, pitchCapability)
+  const playbackRate =
+    applySafePlaybackRate(
+      bpm,
+      sourceBpm ?? session.bpm,
+      speed,
+      matching,
+    ) ?? speed
+  const gridBpm = timelineGridBpm(session)
+  const metroGridBpm = metronomeBpm(session, bpm)
   const countBpm =
     matching && sourceBpm !== null
       ? effectivePracticeBpm(sourceBpm, playbackRate)
@@ -151,9 +159,25 @@ export function usePlayback(session: StageSession) {
     if (!audio) {
       return
     }
-    const pitch = applyPlaybackRate(audio, playbackRate)
+    const safeRate = applySafePlaybackRate(
+      bpm,
+      sourceBpm ?? session.bpm,
+      speed,
+      matchingPendingOrActive(session, pitchCapability),
+    )
+    if (safeRate === null) {
+      setBpmState(session.bpm)
+      setSpeedState(1)
+      setTempoError(
+        "The selected practice tempo is outside the supported 0.50x-1.50x playback range.",
+      )
+      return
+    }
+    const appliedRate = matching ? safeRate : speed
+    const pitch = applyPlaybackRate(audio, appliedRate)
     setPreservesPitch(pitch.preservesPitch)
-  }, [engine, playbackRate, audioState])
+    setPitchCapability(pitch.preservesPitch ? "supported" : "unsupported")
+  }, [engine, bpm, speed, audioState, matching, pitchCapability, session, sourceBpm])
 
   useEffect(() => {
     if (!playing) {
@@ -198,7 +222,7 @@ export function usePlayback(session: StageSession) {
         }
         setTimeS(next)
         if (metro) {
-          const beat = Math.floor(next / beatSeconds(gridBpm, session.beatUnit))
+          const beat = Math.floor(next / beatSeconds(metroGridBpm, session.beatUnit))
           if (beat !== lastBeat.current) {
             lastBeat.current = beat
             playClick(beat % Math.max(1, session.beatsPerBar) === 0)
@@ -268,6 +292,7 @@ export function usePlayback(session: StageSession) {
     engine,
     audioState,
     gridBpm,
+    metroGridBpm,
     speed,
     loop,
     loopBar,
@@ -353,9 +378,9 @@ export function usePlayback(session: StageSession) {
 
   const tryPracticeBpm = (value: number) => {
     const next = clampBpm(value)
-    if (matching && sourceBpm !== null) {
-      const rate = effectivePlaybackRate(next, sourceBpm, speed, true)
-      if (!rateSupported(rate)) {
+    if (validateMatching && sourceBpm !== null) {
+      const rate = applySafePlaybackRate(next, sourceBpm, speed, true)
+      if (rate === null) {
         setTempoError(
           `Practice ${next} BPM at ${speed}x is outside the supported 0.50x-1.50x playback range.`,
         )
@@ -367,9 +392,9 @@ export function usePlayback(session: StageSession) {
   }
 
   const trySpeed = (value: PlaybackSpeed) => {
-    if (matching && sourceBpm !== null) {
-      const rate = effectivePlaybackRate(bpm, sourceBpm, value, true)
-      if (!rateSupported(rate)) {
+    if (validateMatching && sourceBpm !== null) {
+      const rate = applySafePlaybackRate(bpm, sourceBpm, value, true)
+      if (rate === null) {
         setTempoError(
           `Practice ${bpm} BPM at ${value}x is outside the supported 0.50x-1.50x playback range.`,
         )

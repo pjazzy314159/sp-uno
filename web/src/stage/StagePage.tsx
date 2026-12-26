@@ -25,6 +25,7 @@ import {
   createSetupMachine,
   selectDesired,
 } from "./setup-state.ts"
+import { playbackStatusMessage } from "./playback-status.ts"
 import { asciiTabFromNotes, buildTabLines } from "./tab-model.ts"
 import type { StageSession, TuningId } from "./types.ts"
 import { usePlayback } from "./use-playback.ts"
@@ -296,19 +297,18 @@ function PracticeSession({ session }: { session: StageSession }) {
           meter={session.meter}
           metro={playback.metro}
           practice={practice}
-          playbackNote={
-            playback.engine
-              ? playback.audioState === "loading"
-                ? "Loading the session WAV."
-                : playback.audioError ??
-                  playback.matching
-                    ? `WAV playback. Source ${playback.sourceBpm} BPM. Practice ${playback.bpm} BPM. Speed ${playback.speed}x. Effective ${playback.playbackRate.toFixed(2)}x. Pitch preservation is on.`
-                    : playback.matchingReason ??
-                      (playback.preservesPitch
-                        ? `WAV playback. Practice ${playback.bpm} BPM changes the metronome only. Speed ${playback.speed}x.`
-                        : "This browser cannot preserve pitch while changing playback rate. Practice BPM does not change the WAV.")
-              : "Mock clock. Engine WAV playback is not connected."
-          }
+          playbackNote={playbackStatusMessage({
+            engine: playback.engine,
+            audioState: playback.audioState,
+            audioError: playback.audioError,
+            matching: playback.matching,
+            matchingReason: playback.matchingReason,
+            preservesPitch: playback.preservesPitch,
+            sourceBpm: playback.sourceBpm,
+            practiceBpm: playback.bpm,
+            speed: playback.speed,
+            playbackRate: playback.playbackRate,
+          })}
           onPlayToggle={playback.togglePlay}
           onSeek={playback.seekRatio}
           onLoopToggle={() => playback.setLoop((value) => !value)}

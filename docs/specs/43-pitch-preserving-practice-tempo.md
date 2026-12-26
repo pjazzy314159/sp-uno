@@ -86,8 +86,11 @@ When source BPM is unreliable:
 
 - Do not treat fallback 120 as the recording tempo.
 - Do not map practice BPM onto WAV rate.
+- Keep a stable display-only timeline grid of 120 BPM for tab wrapping, practice mute, and loop-bar bounds. Changing Practice BPM must not move that grid.
+- Practice BPM may still drive the metronome.
 - Speed multiplier may still change `playbackRate`.
 - Explain that tempo matching needs `--bpm N` on `stage-web`.
+- Validate the prospective matching rate while pitch capability is still unknown, and never apply a rate outside 0.50x-1.50x.
 
 Mock mode stays labeled mock and never claims WAV time stretching.
 
@@ -107,7 +110,7 @@ If `preservesPitch` is missing or stays false after assignment, refuse BPM-to-au
 ## 6. Synchronization
 
 - Notes, tab, readout, fretboard, and scale use original timestamps and `audio.currentTime`.
-- Tab wrapping and practice-mute bars use the source BPM, not practice BPM.
+- Tab wrapping and practice-mute bars use the timeline grid BPM, not practice BPM. When source BPM is unreliable, that grid stays a stable display-only 120 BPM.
 - Loop bar bounds use the source beat grid. Changing practice BPM does not move a locked bar.
 - A/B loop start and end stay source-time ratios.
 - Engine metronome ticks from the source beat grid against `audio.currentTime`. Real-time cadence then follows the stretched audio.
