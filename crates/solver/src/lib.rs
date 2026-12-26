@@ -9,8 +9,8 @@ pub use session::{escape_json, stage_session_json, StageSessionExport, SESSION_S
 pub use stage::{render_stage_page, stage_notes_json, stage_notes_json_for};
 
 use sp_uno_proto::{
-    guitar_positions, midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET,
-    BASS_TUNING, GUITAR_CAPO_MAX, MAX_FRET, STANDARD_TUNING,
+    midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET, BASS_TUNING, GUITAR_CAPO_MAX,
+    MAX_FRET, STANDARD_TUNING,
 };
 
 #[derive(Clone, Copy)]
@@ -316,9 +316,27 @@ fn argmin(v: &[f32]) -> usize {
     best
 }
 
+pub fn guitar_tab_header(tuning_id: &str, capo: u8) -> String {
+    let name = match tuning_id {
+        "dropd" => "Drop D",
+        "dadgad" => "DADGAD",
+        _ => "standard EADGBE",
+    };
+    if capo == 0 {
+        format!("tuning: {name}, no capo")
+    } else {
+        format!("tuning: {name}, capo {capo}")
+    }
+}
+
 pub fn render_tab(notes: &[TabNote]) -> String {
+    render_tab_setup(notes, "standard", 0, &STANDARD_TUNING)
+}
+
+pub fn render_tab_setup(notes: &[TabNote], tuning_id: &str, capo: u8, tuning: &[u8]) -> String {
     let mut out = String::new();
-    out.push_str("tuning: standard EADGBE, no capo\n");
+    out.push_str(&guitar_tab_header(tuning_id, capo));
+    out.push('\n');
     out.push_str("string choice is inferred, not observed\n");
     let labels = ["e", "B", "G", "D", "A", "E"];
     let mut lines = vec![String::new(); 6];
@@ -359,7 +377,7 @@ pub fn render_tab(notes: &[TabNote]) -> String {
     out.push('\n');
     for note in notes {
         let hz = midi_to_hz(note.event.midi);
-        let positions = guitar_positions(note.event.midi)
+        let positions = sp_uno_proto::guitar_positions_setup(note.event.midi, tuning, capo)
             .iter()
             .map(|(string, fret)| format!("s{}f{}", 6 - string, fret))
             .collect::<Vec<_>>()
@@ -452,6 +470,7 @@ pub fn render_piano(notes: &[NoteEvent]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sp_uno_proto::guitar_positions;
 
     fn event(midi: u8) -> NoteEvent {
         NoteEvent {
@@ -603,6 +622,23 @@ mod tests {
         }]);
         let text = render_tab(&notes);
         assert!(text.contains('?'));
+    }
+
+    #[test]
+    fn standard_tab_header_stays_unchanged() {
+        let notes = finger(&[event(40)]);
+        let text = render_tab(&notes);
+        assert!(text.starts_with("tuning: standard EADGBE, no capo\n"));
+    }
+
+    #[test]
+    fn setup_tab_header_matches_drop_d_and_dadgad_capo() {
+        let dropd = finger_guitar_with_setup(&[event(38)], &sp_uno_proto::DROP_D_TUNING, 0);
+        let dropd_text = render_tab_setup(&dropd, "dropd", 0, &sp_uno_proto::DROP_D_TUNING);
+        assert!(dropd_text.starts_with("tuning: Drop D, no capo\n"));
+        let dadgad = finger_guitar_with_setup(&[event(38)], &sp_uno_proto::DADGAD_TUNING, 2);
+        let dadgad_text = render_tab_setup(&dadgad, "dadgad", 2, &sp_uno_proto::DADGAD_TUNING);
+        assert!(dadgad_text.starts_with("tuning: DADGAD, capo 2\n"));
     }
 
     #[test]
