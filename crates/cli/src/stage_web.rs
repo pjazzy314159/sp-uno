@@ -10,8 +10,8 @@ use sp_uno_audio::{read_wav_mono_48k, SpscRing};
 use sp_uno_dsp::{estimate_tempo, PitchMethod, Transcriber};
 use sp_uno_proto::{guitar_tuning_from_id, Instrument, NoteEvent, HOP, SAMPLE_RATE};
 use sp_uno_solver::{
-    advise_scale, finger_guitar_with_setup, render_tab, stage_notes_json_for, stage_session_json,
-    StageSessionExport,
+    advise_scale, finger_guitar_with_setup, render_tab_setup, stage_notes_json_for,
+    stage_session_json, StageSessionExport,
 };
 
 pub const DEFAULT_PORT: u16 = 8770;
@@ -61,7 +61,7 @@ pub fn write_session(
     let samples = read_wav_mono_48k(&options.wav)?;
     let notes = transcribe_hops(&samples);
     let tabbed = finger_guitar_with_setup(&notes, &sp_uno_proto::STANDARD_TUNING, 0);
-    let tab = render_tab(&tabbed);
+    let tab = render_tab_setup(&tabbed, "standard", 0, &sp_uno_proto::STANDARD_TUNING);
     let tempo = estimate_tempo(&notes, options.bpm, options.meter);
     let advice = advise_scale(&notes, &tabbed);
     let tempo_line = tempo_line(&tempo);
@@ -96,7 +96,7 @@ pub fn write_session(
     });
     fs::create_dir_all(session_dir).map_err(|e| e.to_string())?;
     fs::copy(&options.wav, session_dir.join("audio.wav")).map_err(|e| e.to_string())?;
-    fs::write(session_dir.join("session.json"), json).map_err(|e| e.to_string())?;
+    persist_session_json(session_dir, &json)?;
     println!("{tab}");
     println!("{tempo_line}");
     println!("{scale_line}");
@@ -431,7 +431,7 @@ pub fn apply_fingering_request(
         return (404, "{\"error\":\"no session\"}".to_string());
     }
     let tabbed = finger_guitar_with_setup(&guard.events, &tuning, capo);
-    let tab = render_tab(&tabbed);
+    let tab = render_tab_setup(&tabbed, tuning_id, capo, &tuning);
     let advice = advise_scale(&guard.events, &tabbed);
     let leftover = if advice.leftover.is_empty() {
         "none".to_string()
@@ -458,7 +458,9 @@ pub fn apply_fingering_request(
         capo,
         tuning: &tuning,
     });
-    let _ = fs::write(session_dir.join("session.json"), &json);
+    if persist_session_json(session_dir, &json).is_err() {
+        return (500, "{\"error\":\"session persist failed\"}".to_string());
+    }
     let notes = stage_notes_json_for(&tabbed, &tuning, capo);
     (
         200,
@@ -466,6 +468,37 @@ pub fn apply_fingering_request(
             "{{\"schemaVersion\":1,\"tuningId\":\"{tuning_id}\",\"capo\":{capo},\"notes\":{notes}}}"
         ),
     )
+}
+
+fn persist_session_json(session_dir: &Path, json: &str) -> Result<(), String> {
+    fs::create_dir_all(session_dir).map_err(|e| e.to_string())?;
+    let dest = session_dir.join("session.json");
+    let tmp = session_dir.join("session.json.tmp");
+    let backup = session_dir.join("session.json.bak");
+    {
+        let mut file = File::create(&tmp).map_err(|e| e.to_string())?;
+        file.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
+        file.sync_all().map_err(|e| e.to_string())?;
+    }
+    if dest.exists() {
+        if backup.exists() {
+            fs::remove_file(&backup).map_err(|e| e.to_string())?;
+        }
+        fs::rename(&dest, &backup).map_err(|e| e.to_string())?;
+    }
+    match fs::rename(&tmp, &dest) {
+        Ok(()) => {
+            let _ = fs::remove_file(&backup);
+            Ok(())
+        }
+        Err(error) => {
+            if backup.exists() {
+                let _ = fs::rename(&backup, &dest);
+            }
+            let _ = fs::remove_file(&tmp);
+            Err(error.to_string())
+        }
+    }
 }
 
 fn write_static(
@@ -696,12 +729,54 @@ mod tests {
         let json = fs::read_to_string(dir.join("session.json")).unwrap();
         assert!(json.contains("\"schemaVersion\":1"));
         assert!(json.contains("\"source\":\"engine\""));
+        assert!(json.contains("\"tuningId\":\"dropd\""));
+        assert!(json.contains("tuning: Drop D, no capo"));
         assert!(dir.join("audio.wav").is_file());
         let session = resolve_request("/api/session", &dir, None).unwrap();
         assert_eq!(session.1, "application/json");
+        let session_text = String::from_utf8(session.0).unwrap();
+        assert!(session_text.contains("\"tuningId\":\"dropd\""));
         let audio = resolve_request("/api/audio", &dir, None).unwrap();
         assert_eq!(audio.1, "audio/wav");
         assert!(resolve_request("/../session.json", &dir, None).is_none());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn persist_failure_keeps_previous_session() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("sp-uno-stage-web-persist-{stamp}"));
+        let wav = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/u1/clip2_phrase.wav");
+        if !wav.is_file() {
+            return;
+        }
+        let runtime = write_session(
+            &StageWebOptions {
+                wav,
+                bpm: Some(120.0),
+                meter: (4, 4),
+                port: DEFAULT_PORT,
+                serve: false,
+            },
+            &dir,
+        )
+        .unwrap();
+        let original = fs::read_to_string(dir.join("session.json")).unwrap();
+        let original_midi = runtime.events[0].midi;
+        fs::create_dir(dir.join("session.json.tmp")).unwrap();
+        let runtime = std::sync::Arc::new(std::sync::Mutex::new(runtime));
+        let (code, body) =
+            apply_fingering_request(&dir, &runtime, br#"{"tuningId":"dadgad","capo":2}"#);
+        assert_eq!(code, 500);
+        assert!(body.contains("session persist failed"));
+        let kept = fs::read_to_string(dir.join("session.json")).unwrap();
+        assert_eq!(kept, original);
+        assert!(kept.contains("\"tuningId\":\"standard\""));
+        assert_eq!(runtime.lock().unwrap().events[0].midi, original_midi);
         let _ = fs::remove_dir_all(dir);
     }
 }
