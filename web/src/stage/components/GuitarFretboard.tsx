@@ -13,7 +13,7 @@ import {
   fretWireX,
   stringY,
 } from "../fretboard-geometry.ts"
-import { midiToHz, openMidi, stringLabels } from "../guitar.ts"
+import { midiToHz, stringLabels, TUNINGS } from "../guitar.ts"
 import { scalePitchClasses } from "../scale.ts"
 import type { DisplayPosition, ScaleMatch, TuningId } from "../types.ts"
 
@@ -41,7 +41,7 @@ export function GuitarFretboard({
   nextLo,
 }: GuitarFretboardProps) {
   const labels = stringLabels(mirror)
-  const opens = openMidi(tuningId, capo).slice().reverse()
+  const opens = TUNINGS[tuningId].slice().reverse()
   const scalePcs = new Set(scalePitchClasses(scale))
   const frame = boxRect(boxLo, boxHi)
   const nextFrame = nextLo === null ? null : boxRect(nextLo, nextLo + 4)
@@ -89,6 +89,26 @@ export function GuitarFretboard({
               strokeDasharray="5 4"
               strokeWidth="1.3"
             />
+          ) : null}
+          {capo > 0 ? (
+            <g>
+              <line
+                x1={fretWireX(capo)}
+                y1="28"
+                x2={fretWireX(capo)}
+                y2="188"
+                className="stroke-primary"
+                strokeWidth="5"
+              />
+              <text
+                x={fretLabelX(capo)}
+                y="24"
+                textAnchor="middle"
+                className="fill-foreground text-[11px]"
+              >
+                capo {capo}
+              </text>
+            </g>
           ) : null}
           {Array.from({ length: MAX_FRET }, (_, index) => index + 1).map((fret) => {
             const x = fretWireX(fret)
@@ -140,6 +160,9 @@ export function GuitarFretboard({
                 {scale.steps.length > 0
                   ? Array.from({ length: boxHi - boxLo + 1 }, (_, offset) => boxLo + offset).map(
                       (fret) => {
+                        if (fret < capo) {
+                          return null
+                        }
                         const midi = opens[displayString - 1] + fret
                         if (!scalePcs.has(midi % 12)) {
                           return null
