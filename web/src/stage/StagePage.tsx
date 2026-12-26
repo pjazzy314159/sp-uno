@@ -7,6 +7,7 @@ import { PracticeHeader } from "./components/PracticeHeader.tsx"
 import { PracticeLayout } from "./components/PracticeLayout.tsx"
 import { PracticeSettings } from "./components/PracticeSettings.tsx"
 import { ScalePanel } from "./components/ScalePanel.tsx"
+import { SessionStatus } from "./components/SessionStatus.tsx"
 import { TabViewer } from "./components/TabViewer.tsx"
 import { TransportBar } from "./components/TransportBar.tsx"
 import { TunerPanel } from "./components/TunerPanel.tsx"
@@ -45,18 +46,10 @@ export function StagePage() {
   }, [])
 
   if (load.status === "loading") {
-    return (
-      <main className="dark min-h-svh bg-background px-4 py-6 text-foreground">
-        <p className="text-sm text-muted-foreground">Loading stage session.</p>
-      </main>
-    )
+    return <SessionStatus kind="loading" message="Loading stage session." />
   }
   if (load.status === "error") {
-    return (
-      <main className="dark min-h-svh bg-background px-4 py-6 text-foreground">
-        <p className="text-sm text-muted-foreground">{load.message}</p>
-      </main>
-    )
+    return <SessionStatus kind="error" message={load.message} />
   }
   return <PracticeSession session={load.session} />
 }
@@ -98,12 +91,10 @@ function PracticeSession({ session }: { session: StageSession }) {
   const upcomingBox = nextBoxLo(session.notes, currentIndex, box.lo, (note) =>
     displayPosition(note, tuningId, capo),
   )
-  const liveStatus = "Live input: not connected"
-
   return (
     <PracticeLayout
       banner={
-        <p className="mb-3 text-sm text-muted-foreground">
+        <p className="stage-banner mb-3 text-sm text-muted-foreground">
           {session.source === "mock"
             ? "Mock data only. Not connected to the Rust engine. Playback uses a mock clock."
             : `Engine session: ${session.title}. Playback uses the original WAV.`}
@@ -126,7 +117,6 @@ function PracticeSession({ session }: { session: StageSession }) {
           bpm={playback.bpm}
           meter={session.meter}
           tuningLabel={`${TUNING_LABELS[tuningId]}${capo > 0 ? ` · capo ${capo}` : ""}`}
-          liveStatus={liveStatus}
         />
       }
       settings={

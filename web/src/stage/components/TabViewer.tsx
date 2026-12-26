@@ -12,12 +12,12 @@ function staffText(cell: TabCell): string {
 }
 
 function columnClass(cell: TabCell, barBefore: boolean): string {
-  const parts = ["relative flex h-8 items-center justify-center"]
+  const parts = ["relative flex h-9 items-center justify-center"]
   if (barBefore) {
-    parts.push("border-l border-foreground/35")
+    parts.push("border-l border-foreground/50")
   }
   if (cell.current) {
-    parts.push("text-primary")
+    parts.push("bg-primary/15 text-foreground")
   } else if (cell.weak || cell.muted) {
     parts.push("text-muted-foreground")
   }
@@ -42,7 +42,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
         <h2 className="text-base font-semibold">Tab</h2>
         <p className="text-sm text-muted-foreground">High E on top unless mirrored</p>
       </div>
-      <div className="space-y-5">
+      <div className="space-y-4">
         {lines.map((line) => {
           const currentOffset = line.names.findIndex(
             (cell) => cell.noteIndex === currentIndex,
@@ -50,7 +50,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
           return (
             <div
               key={line.startIndex}
-              className="relative overflow-x-auto bg-card px-3 py-3"
+              className="relative overflow-x-auto rounded-lg border border-border bg-card px-3 py-3"
             >
               {currentOffset >= 0 ? (
                 <div
@@ -64,7 +64,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                 {line.names.map((cell) => (
                   <span
                     key={`name-${cell.noteIndex}`}
-                    className={`pb-1 text-center font-mono text-base ${cell.current ? "font-semibold text-primary" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
+                    className={`pb-1 text-center font-mono text-base ${cell.current ? "bg-primary/15 font-semibold text-foreground" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
                   >
                     {cell.text}
                   </span>
@@ -79,9 +79,9 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                   className="relative grid items-center"
                   style={gridStyle}
                 >
-                  <span className="font-mono text-sm text-muted-foreground">{row.label}</span>
+                  <span className="font-mono text-sm text-foreground">{row.label}</span>
                   <div
-                    className="pointer-events-none absolute top-1/2 right-0 left-7 h-px bg-muted-foreground/70"
+                    className="pointer-events-none absolute top-1/2 right-0 left-7 h-px bg-foreground/55"
                     aria-hidden="true"
                   />
                   {row.cells.map((cell, offset) => (
@@ -90,7 +90,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                       className={columnClass(cell, line.barBefore[offset] ?? false)}
                     >
                       <span
-                        className={`relative z-10 min-w-4 bg-card px-1 text-center font-mono text-base leading-none ${cell.current ? "font-semibold" : ""}`}
+                        className={`relative z-10 min-w-4 bg-card px-1 text-center font-mono text-base leading-none ${cell.current ? "bg-transparent font-semibold" : ""}`}
                       >
                         {staffText(cell)}
                       </span>
@@ -99,7 +99,7 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                   {Array.from({ length: TAB_COLUMNS - row.cells.length }, (_, index) => (
                     <span
                       key={`${row.label}-pad-${line.startIndex}-${index}`}
-                      className="relative h-8"
+                      className="relative h-9"
                     />
                   ))}
                 </div>

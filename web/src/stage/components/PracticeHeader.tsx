@@ -18,7 +18,7 @@ export function PracticeHeader({
   onDeveloperToggle,
 }: PracticeHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-border py-3">
+    <header className="flex flex-wrap items-center gap-2 border-b border-border py-2">
       <div className="mr-auto">
         <p className="text-base font-semibold tracking-tight">SP-Uno</p>
         <p className="text-sm text-muted-foreground">Stage practice</p>

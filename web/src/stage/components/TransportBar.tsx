@@ -1,4 +1,4 @@
-import { Pause, Play } from "lucide-react"
+import { Minus, Pause, Play, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import type { PlaybackSpeed } from "../types.ts"
@@ -62,7 +62,7 @@ export function TransportBar({
   const ratio = durationS > 0 ? Math.round((timeS / durationS) * 1000) : 0
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
         {playbackNote}
       </p>
@@ -70,7 +70,13 @@ export function TransportBar({
       <section aria-label="Playback and seeking" className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-muted-foreground">Playback</h2>
         <div className="flex items-center gap-3">
-          <Button id="play" type="button" size="lg" onClick={onPlayToggle}>
+          <Button
+            id="play"
+            type="button"
+            size="lg"
+            className="bg-[#2563eb] text-white hover:bg-[#1d4ed8]"
+            onClick={onPlayToggle}
+          >
             {playing ? <Pause /> : <Play />}
             {playLabel}
           </Button>
@@ -161,7 +167,7 @@ export function TransportBar({
               aria-label="Tempo down"
               onClick={() => onBpm(bpm - 1)}
             >
-              -
+              <Minus />
             </Button>
             <span className="min-w-16 text-center text-sm font-medium">{bpm} BPM</span>
             <Button
@@ -172,7 +178,7 @@ export function TransportBar({
               aria-label="Tempo up"
               onClick={() => onBpm(bpm + 1)}
             >
-              +
+              <Plus />
             </Button>
             <span className="text-sm text-muted-foreground">{meter}</span>
           </div>

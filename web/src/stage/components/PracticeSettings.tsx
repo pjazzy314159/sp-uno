@@ -22,7 +22,7 @@ export function PracticeSettings({
 }: PracticeSettingsProps) {
   return (
     <section
-      className="flex flex-wrap items-end gap-3 border-t border-border pt-4"
+      className="stage-settings flex flex-wrap items-end gap-3 border-b border-border py-3"
       aria-label="Instrument settings"
     >
       <label className="flex flex-col gap-1 text-sm">
