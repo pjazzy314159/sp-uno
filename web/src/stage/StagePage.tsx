@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { PITCH_CLASS_NAMES } from "./constants.ts"
 import { DeveloperPanel } from "./components/DeveloperPanel.tsx"
 import { GuitarFretboard } from "./components/GuitarFretboard.tsx"
@@ -12,11 +12,20 @@ import { TabViewer } from "./components/TabViewer.tsx"
 import { TransportBar } from "./components/TransportBar.tsx"
 import { TunerPanel } from "./components/TunerPanel.tsx"
 import { loadStageSession, type SessionLoad } from "./load-session.ts"
-import { displayPosition, guitarPositions, TUNING_LABELS } from "./guitar.ts"
+import { requestFingering } from "./fingering-client.ts"
+import { physicalPosition, tabPosition, TUNING_LABELS } from "./guitar.ts"
+import { applyMockFingering } from "./mock-fingering.ts"
 import { mutedPracticeIndexes, noteIndexAt } from "./playback-clock.ts"
 import { downloadTabLine } from "./save-line.ts"
 import { handBox, nextBoxLo, scaleAt, scaleDegree } from "./scale.ts"
-import { buildTabLines } from "./tab-model.ts"
+import {
+  applySetupFailure,
+  applySetupSuccess,
+  beginSetupRequest,
+  createSetupMachine,
+  selectDesired,
+} from "./setup-state.ts"
+import { asciiTabFromNotes, buildTabLines } from "./tab-model.ts"
 import type { StageSession, TuningId } from "./types.ts"
 import { usePlayback } from "./use-playback.ts"
 
@@ -60,37 +69,116 @@ function PracticeSession({ session }: { session: StageSession }) {
   const [tuneOpen, setTuneOpen] = useState(false)
   const [mirror, setMirror] = useState(false)
   const [practice, setPractice] = useState(false)
-  const [tuningId, setTuningId] = useState<TuningId>(session.tuningId)
-  const [capo, setCapo] = useState(session.capo)
-  const currentIndex = noteIndexAt(session.notes, playback.timeS)
-  const current = currentIndex >= 0 ? session.notes[currentIndex] : null
-  const position = current ? displayPosition(current, tuningId, capo) : null
+  const [setup, setSetup] = useState(() =>
+    createSetupMachine(
+      { tuningId: session.tuningId, capo: session.capo },
+      session.notes,
+    ),
+  )
+  const setupRef = useRef(setup)
+  const abortRef = useRef<AbortController | null>(null)
+  const tuningId = setup.desired.tuningId
+  const capo = setup.desired.capo
+  const appliedCapo = setup.applied.capo
+  const notes = setup.notes
+  const fingerStatus = setup.pending
+    ? session.source === "mock"
+      ? "Mock fixture adapter. Rust did not recalculate fingering."
+      : "Recalculating fingering in Rust."
+    : session.source === "mock" &&
+        (setup.applied.tuningId !== session.tuningId || setup.applied.capo !== session.capo)
+      ? "Mock fixture adapter. Rust did not recalculate fingering."
+      : null
+  const fingerError = setup.error
+  const currentIndex = noteIndexAt(notes, playback.timeS)
+  const current = currentIndex >= 0 ? notes[currentIndex] : null
+  const position = current ? tabPosition(current) : null
+  const physical = physicalPosition(position, appliedCapo)
   const mutedIndexes = practice
     ? mutedPracticeIndexes(
-        session.notes,
+        notes,
         playback.bpm,
         session.beatsPerBar,
         session.beatUnit,
       )
     : new Set<number>()
   const tabLines = buildTabLines({
-    notes: session.notes,
+    notes,
     currentIndex,
     mirror,
-    tuningId,
-    capo,
+    tuningId: setup.applied.tuningId,
+    capo: appliedCapo,
     practice,
     mutedIndexes,
     bpm: playback.bpm,
     beatsPerBar: session.beatsPerBar,
     beatUnit: session.beatUnit,
   })
-  const scale = scaleAt(session.notes, playback.timeS)
-  const box = handBox(position, 0)
-  const alts = current?.ok ? guitarPositions(current.midi, tuningId, capo) : []
-  const upcomingBox = nextBoxLo(session.notes, currentIndex, box.lo, (note) =>
-    displayPosition(note, tuningId, capo),
+  const scale = scaleAt(notes, playback.timeS)
+  const box = handBox(physical, 0)
+  const alts = current?.ok
+    ? current.alts.map(([stringNumber, fret]) => ({ string: stringNumber, fret }))
+    : []
+  const upcomingBox = nextBoxLo(notes, currentIndex, box.lo, (note) =>
+    physicalPosition(tabPosition(note), appliedCapo),
   )
+
+  function commitSetup(next: typeof setup) {
+    setupRef.current = next
+    setSetup(next)
+  }
+
+  async function applySetup(nextTuning: TuningId, nextCapo: number) {
+    const selected = selectDesired(setupRef.current, {
+      tuningId: nextTuning,
+      capo: nextCapo,
+    })
+    if (session.source === "mock") {
+      commitSetup(
+        applySetupSuccess(
+          { ...selected, requestId: selected.requestId + 1 },
+          selected.requestId + 1,
+          selected.desired,
+          applyMockFingering(session.notes, nextTuning, nextCapo),
+        ),
+      )
+      return
+    }
+    const started = beginSetupRequest(selected)
+    commitSetup(started.state)
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      const result = await requestFingering(
+        started.setup.tuningId,
+        started.setup.capo,
+        fetch,
+        controller.signal,
+      )
+      commitSetup(
+        applySetupSuccess(
+          setupRef.current,
+          started.requestId,
+          { tuningId: result.tuningId, capo: result.capo },
+          result.notes,
+        ),
+      )
+    } catch (error) {
+      if (controller.signal.aborted || started.requestId !== setupRef.current.requestId) {
+        return
+      }
+      commitSetup(
+        applySetupFailure(
+          setupRef.current,
+          started.requestId,
+          error instanceof Error
+            ? error.message
+            : "Rust fingering failed. The last valid positions are still shown.",
+        ),
+      )
+    }
+  }
   return (
     <PracticeLayout
       banner={
@@ -98,6 +186,8 @@ function PracticeSession({ session }: { session: StageSession }) {
           {session.source === "mock"
             ? "Mock data only. Not connected to the Rust engine. Playback uses a mock clock."
             : `Engine session: ${session.title}. Playback uses the original WAV.`}
+          {fingerStatus ? ` ${fingerStatus}` : ""}
+          {fingerError ? ` ${fingerError}` : ""}
         </p>
       }
       header={
@@ -116,15 +206,19 @@ function PracticeSession({ session }: { session: StageSession }) {
           position={position}
           bpm={playback.bpm}
           meter={session.meter}
-          tuningLabel={`${TUNING_LABELS[tuningId]}${capo > 0 ? ` · capo ${capo}` : ""}`}
+          tuningLabel={`${TUNING_LABELS[setup.applied.tuningId]}${appliedCapo > 0 ? ` · capo ${appliedCapo}` : ""}`}
         />
       }
       settings={
         <PracticeSettings
           tuningId={tuningId}
           capo={capo}
-          onTuning={setTuningId}
-          onCapo={setCapo}
+          onTuning={(value) => {
+            void applySetup(value, setupRef.current.desired.capo)
+          }}
+          onCapo={(value) => {
+            void applySetup(setupRef.current.desired.tuningId, value)
+          }}
           onSaveLine={() => {
             const line =
               tabLines.find((item) =>
@@ -155,10 +249,13 @@ function PracticeSession({ session }: { session: StageSession }) {
       fretboard={
         <GuitarFretboard
           mirror={mirror}
-          tuningId={tuningId}
-          capo={capo}
-          current={position}
-          alts={alts}
+          tuningId={setup.applied.tuningId}
+          capo={appliedCapo}
+          current={physical}
+          alts={alts.map((item) => ({
+            string: item.string,
+            fret: appliedCapo + item.fret,
+          }))}
           scale={scale}
           boxLo={box.lo}
           boxHi={box.hi}
@@ -166,13 +263,19 @@ function PracticeSession({ session }: { session: StageSession }) {
         />
       }
       tab={<TabViewer lines={tabLines} currentIndex={currentIndex} />}
-      tuner={<TunerPanel open={tuneOpen} tuningId={tuningId} capo={capo} />}
+      tuner={
+        <TunerPanel
+          open={tuneOpen}
+          tuningId={setup.applied.tuningId}
+          capo={appliedCapo}
+        />
+      }
       developer={
         <DeveloperPanel
           open={devOpen}
           session={session}
-          notes={session.notes}
-          asciiTab={session.asciiTab}
+          notes={notes}
+          asciiTab={asciiTabFromNotes(notes, setup.applied.tuningId, appliedCapo)}
           meter={session.meter}
           bpm={playback.bpm}
         />

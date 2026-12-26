@@ -12,6 +12,9 @@ pub const GUITAR_FMIN_HZ: f32 = 82.0;
 pub const GUITAR_FMAX_HZ: f32 = 1319.0;
 pub const MAX_FRET: u8 = 19;
 pub const STANDARD_TUNING: [u8; 6] = [40, 45, 50, 55, 59, 64];
+pub const DROP_D_TUNING: [u8; 6] = [38, 45, 50, 55, 59, 64];
+pub const DADGAD_TUNING: [u8; 6] = [38, 45, 50, 55, 57, 62];
+pub const GUITAR_CAPO_MAX: u8 = 7;
 pub const BASS_TUNING: [u8; 4] = [28, 33, 38, 43];
 pub const BASS_MAX_FRET: u8 = 20;
 pub const BASS_FMIN_HZ: f32 = 41.0;
@@ -93,11 +96,29 @@ pub fn midi_name(midi: u8) -> String {
 }
 
 pub fn guitar_positions(midi: u8) -> Vec<(u8, u8)> {
+    guitar_positions_setup(midi, &STANDARD_TUNING, 0)
+}
+
+pub fn guitar_tuning_from_id(id: &str) -> Option<[u8; 6]> {
+    match id {
+        "standard" => Some(STANDARD_TUNING),
+        "dropd" => Some(DROP_D_TUNING),
+        "dadgad" => Some(DADGAD_TUNING),
+        _ => None,
+    }
+}
+
+pub fn guitar_positions_setup(midi: u8, tuning: &[u8], capo: u8) -> Vec<(u8, u8)> {
     let mut out = Vec::new();
-    for (string, open) in STANDARD_TUNING.iter().enumerate() {
-        if midi >= *open {
-            let fret = midi - *open;
-            if fret <= MAX_FRET {
+    if capo > GUITAR_CAPO_MAX {
+        return out;
+    }
+    let max_rel = MAX_FRET.saturating_sub(capo);
+    for (string, open) in tuning.iter().enumerate() {
+        let effective = open.saturating_add(capo);
+        if midi >= effective {
+            let fret = midi - effective;
+            if fret <= max_rel {
                 out.push((string as u8, fret));
             }
         }

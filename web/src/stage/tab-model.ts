@@ -1,5 +1,5 @@
 import { TAB_BAR_WRAP_MIN, TAB_COLUMNS } from "./constants.ts"
-import { displayPosition, displayRow, stringLabels } from "./guitar.ts"
+import { displayRow, stringLabels, tabPosition } from "./guitar.ts"
 import { barIndexAt } from "./playback-clock.ts"
 import type { StageNote, TabCell, TabLine, TuningId } from "./types.ts"
 
@@ -91,8 +91,8 @@ export function buildTabLines(options: {
     notes,
     currentIndex,
     mirror,
-    tuningId,
-    capo,
+    tuningId: _tuningId,
+    capo: _capo,
     practice,
     mutedIndexes,
     bpm,
@@ -119,7 +119,7 @@ export function buildTabLines(options: {
         if (!note.ok) {
           return cell(row === 0 ? "?" : "-", noteIndex, true, noteIndex === currentIndex, false)
         }
-        const position = displayPosition(note, tuningId, capo)
+        const position = tabPosition(note)
         const text =
           position && displayRow(position.string, mirror) === row
             ? String(position.fret)
@@ -145,8 +145,8 @@ export function buildTabLines(options: {
 
 export function asciiTabFromNotes(
   notes: StageNote[],
-  tuningId: TuningId,
-  capo: number,
+  _tuningId: TuningId,
+  _capo: number,
 ): string {
   if (notes.length === 0) {
     return ""
@@ -158,7 +158,7 @@ export function asciiTabFromNotes(
         if (!note.ok) {
           return row === 0 ? "?" : "-"
         }
-        const position = displayPosition(note, tuningId, capo)
+        const position = tabPosition(note)
         return position && position.string === row + 1 ? String(position.fret) : "-"
       })
       return `${label}|${cells.join("-")}|`

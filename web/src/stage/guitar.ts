@@ -44,12 +44,29 @@ export function guitarPositions(
     const open = opens[index]
     if (midi >= open) {
       const fret = midi - open
-      if (fret <= MAX_FRET) {
+      if (fret <= MAX_FRET - clampCapo(capo)) {
         positions.push({ string: STRING_COUNT - index, fret })
       }
     }
   }
   return positions
+}
+
+export function tabPosition(note: StageNote): DisplayPosition | null {
+  if (!note.ok || note.string < 1 || note.string > STRING_COUNT) {
+    return null
+  }
+  return { string: note.string, fret: note.fret }
+}
+
+export function physicalPosition(
+  position: DisplayPosition | null,
+  capo: number,
+): DisplayPosition | null {
+  if (!position) {
+    return null
+  }
+  return { string: position.string, fret: clampCapo(capo) + position.fret }
 }
 
 export function displayPosition(

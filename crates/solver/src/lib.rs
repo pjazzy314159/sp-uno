@@ -6,11 +6,11 @@ mod stage;
 
 pub use scale::{advise_scale, scale_steps, ScaleAdvice};
 pub use session::{escape_json, stage_session_json, StageSessionExport, SESSION_SCHEMA_VERSION};
-pub use stage::{render_stage_page, stage_notes_json};
+pub use stage::{render_stage_page, stage_notes_json, stage_notes_json_for};
 
 use sp_uno_proto::{
-    guitar_positions, midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET,
-    BASS_TUNING, MAX_FRET, STANDARD_TUNING,
+    midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET, BASS_TUNING, GUITAR_CAPO_MAX,
+    MAX_FRET, STANDARD_TUNING,
 };
 
 #[derive(Clone, Copy)]
@@ -20,7 +20,25 @@ struct Cand {
 }
 
 pub fn finger(notes: &[NoteEvent]) -> Vec<TabNote> {
-    let plain = finger_tuning(notes, &STANDARD_TUNING, MAX_FRET);
+    finger_guitar_with_setup(notes, &STANDARD_TUNING, 0)
+}
+
+pub fn finger_guitar_with_setup(notes: &[NoteEvent], tuning: &[u8], capo: u8) -> Vec<TabNote> {
+    if capo > GUITAR_CAPO_MAX || tuning.len() != 6 {
+        return notes
+            .iter()
+            .map(|event| TabNote {
+                event: event.clone(),
+                pos: None,
+            })
+            .collect();
+    }
+    let effective: Vec<u8> = tuning
+        .iter()
+        .map(|open| open.saturating_add(capo))
+        .collect();
+    let max_rel = MAX_FRET - capo;
+    let plain = finger_tuning(notes, &effective, max_rel);
     let advice = advise_scale(notes, &plain);
     if !advice.complete {
         return plain;
@@ -28,7 +46,7 @@ pub fn finger(notes: &[NoteEvent]) -> Vec<TabNote> {
     let Some((root, steps)) = scale_steps(&advice.name) else {
         return plain;
     };
-    finger_tuning_scale(notes, &STANDARD_TUNING, MAX_FRET, root, steps)
+    finger_tuning_scale(notes, &effective, max_rel, root, steps)
 }
 
 pub fn finger_bass(notes: &[NoteEvent]) -> Vec<TabNote> {
@@ -298,9 +316,27 @@ fn argmin(v: &[f32]) -> usize {
     best
 }
 
+pub fn guitar_tab_header(tuning_id: &str, capo: u8) -> String {
+    let name = match tuning_id {
+        "dropd" => "Drop D",
+        "dadgad" => "DADGAD",
+        _ => "standard EADGBE",
+    };
+    if capo == 0 {
+        format!("tuning: {name}, no capo")
+    } else {
+        format!("tuning: {name}, capo {capo}")
+    }
+}
+
 pub fn render_tab(notes: &[TabNote]) -> String {
+    render_tab_setup(notes, "standard", 0, &STANDARD_TUNING)
+}
+
+pub fn render_tab_setup(notes: &[TabNote], tuning_id: &str, capo: u8, tuning: &[u8]) -> String {
     let mut out = String::new();
-    out.push_str("tuning: standard EADGBE, no capo\n");
+    out.push_str(&guitar_tab_header(tuning_id, capo));
+    out.push('\n');
     out.push_str("string choice is inferred, not observed\n");
     let labels = ["e", "B", "G", "D", "A", "E"];
     let mut lines = vec![String::new(); 6];
@@ -341,7 +377,7 @@ pub fn render_tab(notes: &[TabNote]) -> String {
     out.push('\n');
     for note in notes {
         let hz = midi_to_hz(note.event.midi);
-        let positions = guitar_positions(note.event.midi)
+        let positions = sp_uno_proto::guitar_positions_setup(note.event.midi, tuning, capo)
             .iter()
             .map(|(string, fret)| format!("s{}f{}", 6 - string, fret))
             .collect::<Vec<_>>()
@@ -434,6 +470,133 @@ pub fn render_piano(notes: &[NoteEvent]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sp_uno_proto::guitar_positions;
+
+    fn event(midi: u8) -> NoteEvent {
+        NoteEvent {
+            t_on_s: 0.0,
+            dur_s: 0.4,
+            midi,
+            conf: 1.0,
+        }
+    }
+
+    fn placed(notes: &[TabNote]) -> TabPos {
+        notes[0].pos.expect("placed")
+    }
+
+    #[test]
+    fn d2_standard_has_no_position() {
+        let tabbed = finger_guitar_with_setup(&[event(38)], &STANDARD_TUNING, 0);
+        assert!(tabbed[0].pos.is_none());
+    }
+
+    #[test]
+    fn d2_drop_d_is_open_low_string() {
+        let tabbed = finger_guitar_with_setup(&[event(38)], &sp_uno_proto::DROP_D_TUNING, 0);
+        let pos = placed(&tabbed);
+        assert_eq!(pos.string, 0);
+        assert_eq!(pos.fret, 0);
+    }
+
+    #[test]
+    fn e2_drop_d_is_low_string_fret_2() {
+        let tabbed = finger_guitar_with_setup(&[event(40)], &sp_uno_proto::DROP_D_TUNING, 0);
+        let pos = placed(&tabbed);
+        assert_eq!(pos.string, 0);
+        assert_eq!(pos.fret, 2);
+    }
+
+    #[test]
+    fn fsharp2_standard_capo_2_is_open_low_string() {
+        let tabbed = finger_guitar_with_setup(&[event(42)], &STANDARD_TUNING, 2);
+        let pos = placed(&tabbed);
+        assert_eq!(pos.string, 0);
+        assert_eq!(pos.fret, 0);
+    }
+
+    #[test]
+    fn dadgad_open_strings() {
+        let tuning = sp_uno_proto::DADGAD_TUNING;
+        for (midi, string) in [(38, 0), (45, 1), (50, 2), (55, 3), (57, 4), (62, 5)] {
+            let tabbed = finger_guitar_with_setup(&[event(midi)], &tuning, 0);
+            let pos = placed(&tabbed);
+            assert_eq!(pos.string, string);
+            assert_eq!(pos.fret, 0);
+        }
+    }
+
+    #[test]
+    fn capo_7_rejects_relative_fret_above_12() {
+        let tabbed = finger_guitar_with_setup(&[event(40 + 7 + 13)], &STANDARD_TUNING, 7);
+        assert!(tabbed[0].pos.is_none() || tabbed[0].pos.unwrap().fret <= 12);
+        if let Some(pos) = finger_guitar_with_setup(&[event(52)], &STANDARD_TUNING, 7)[0].pos {
+            assert!(pos.fret <= 12);
+            assert!(7 + pos.fret <= MAX_FRET);
+        }
+    }
+
+    #[test]
+    fn physical_fret_never_exceeds_19() {
+        let tabbed = finger_guitar_with_setup(&[event(64)], &STANDARD_TUNING, 7);
+        if let Some(pos) = tabbed[0].pos {
+            assert!(7 + pos.fret <= MAX_FRET);
+        }
+    }
+
+    #[test]
+    fn empty_notes_stay_empty() {
+        assert!(finger_guitar_with_setup(&[], &STANDARD_TUNING, 0).is_empty());
+    }
+
+    #[test]
+    fn drop_d_and_capo_together() {
+        let tabbed = finger_guitar_with_setup(&[event(40)], &sp_uno_proto::DROP_D_TUNING, 2);
+        let pos = placed(&tabbed);
+        assert_eq!(pos.string, 0);
+        assert_eq!(pos.fret, 0);
+    }
+
+    #[test]
+    fn weak_event_keeps_metadata() {
+        let note = NoteEvent {
+            t_on_s: 1.25,
+            dur_s: 0.3,
+            midi: 38,
+            conf: 0.2,
+        };
+        let tabbed = finger_guitar_with_setup(std::slice::from_ref(&note), &STANDARD_TUNING, 0);
+        assert_eq!(tabbed[0].event, note);
+        assert!(tabbed[0].pos.is_none());
+    }
+
+    #[test]
+    fn standard_setup_matches_finger() {
+        let notes = [event(40), event(43), event(45)];
+        assert_eq!(
+            finger(&notes)
+                .iter()
+                .map(|n| n.pos.map(|p| (p.string, p.fret)))
+                .collect::<Vec<_>>(),
+            finger_guitar_with_setup(&notes, &STANDARD_TUNING, 0)
+                .iter()
+                .map(|n| n.pos.map(|p| (p.string, p.fret)))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn phrase_keeps_a_coherent_hand() {
+        let notes = [event(40), event(43), event(45), event(47)];
+        let tabbed = finger_guitar_with_setup(&notes, &STANDARD_TUNING, 0);
+        let frets: Vec<u8> = tabbed
+            .iter()
+            .filter_map(|n| n.pos.map(|p| p.fret))
+            .collect();
+        let lo = *frets.iter().min().unwrap();
+        let hi = *frets.iter().max().unwrap();
+        assert!(hi - lo <= 5);
+    }
 
     #[test]
     fn open_low_e() {
@@ -459,6 +622,23 @@ mod tests {
         }]);
         let text = render_tab(&notes);
         assert!(text.contains('?'));
+    }
+
+    #[test]
+    fn standard_tab_header_stays_unchanged() {
+        let notes = finger(&[event(40)]);
+        let text = render_tab(&notes);
+        assert!(text.starts_with("tuning: standard EADGBE, no capo\n"));
+    }
+
+    #[test]
+    fn setup_tab_header_matches_drop_d_and_dadgad_capo() {
+        let dropd = finger_guitar_with_setup(&[event(38)], &sp_uno_proto::DROP_D_TUNING, 0);
+        let dropd_text = render_tab_setup(&dropd, "dropd", 0, &sp_uno_proto::DROP_D_TUNING);
+        assert!(dropd_text.starts_with("tuning: Drop D, no capo\n"));
+        let dadgad = finger_guitar_with_setup(&[event(38)], &sp_uno_proto::DADGAD_TUNING, 2);
+        let dadgad_text = render_tab_setup(&dadgad, "dadgad", 2, &sp_uno_proto::DADGAD_TUNING);
+        assert!(dadgad_text.starts_with("tuning: DADGAD, capo 2\n"));
     }
 
     #[test]

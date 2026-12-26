@@ -80,7 +80,7 @@ npm test
 npm run build
 ```
 
-Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is the React Stage Practice UI. `?mock=1` loads labeled mock data. `sp-uno stage-web` serves an engine session and the original WAV. The generated `sp-uno stage` HTML remains the fallback.
+Read `style.md` and `docs/design/WORKFLOW.md` before changing a UI component. After UI changes, run browser visual QA. The current `web/` screen is the React Stage Practice UI. `?mock=1` loads labeled mock data. `sp-uno stage-web` serves an engine session and the original WAV. Tuning and capo changes call `POST /api/fingering` and do not retranscribe the WAV. The generated `sp-uno stage` HTML remains the fallback.
 
 ```text
 cd web

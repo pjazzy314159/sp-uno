@@ -1,6 +1,9 @@
 //! Stage page: graphic fretboard plus tab, tempo, scale, and notes.
 
-use sp_uno_proto::{guitar_positions, midi_name, midi_to_hz, TabNote, MAX_FRET};
+use sp_uno_proto::{
+    guitar_positions, guitar_positions_setup, midi_name, midi_to_hz, TabNote, MAX_FRET,
+    STANDARD_TUNING,
+};
 
 const TEMPLATE: &str = include_str!("stage.html");
 
@@ -39,7 +42,7 @@ pub fn render_stage_page(
         .replace("{{AUDIO_SRC}}", &escape_html(audio_src))
         .replace("{{STAFF}}", &staff_html(notes, &staff))
         .replace("{{NOTES}}", &note_buttons(notes))
-        .replace("{{NOTE_DATA}}", &note_json(notes))
+        .replace("{{NOTE_DATA}}", &note_json(notes, &STANDARD_TUNING, 0))
         .replace("{{FRETBOARD}}", &fretboard_svg(notes))
         .replace("{{NOW}}", &now_label(notes))
         .replace("{{NOW_NAME}}", &now_name(notes))
@@ -125,7 +128,11 @@ fn playable(note: &TabNote) -> bool {
 }
 
 pub fn stage_notes_json(notes: &[TabNote]) -> String {
-    note_json(notes)
+    stage_notes_json_for(notes, &STANDARD_TUNING, 0)
+}
+
+pub fn stage_notes_json_for(notes: &[TabNote], tuning: &[u8], capo: u8) -> String {
+    note_json(notes, tuning, capo)
 }
 
 fn staff_html(notes: &[TabNote], ascii: &str) -> String {
@@ -207,7 +214,7 @@ fn note_buttons(notes: &[TabNote]) -> String {
     out
 }
 
-fn note_json(notes: &[TabNote]) -> String {
+fn note_json(notes: &[TabNote], tuning: &[u8], capo: u8) -> String {
     let mut out = String::from("[");
     for (i, note) in notes.iter().enumerate() {
         if i > 0 {
@@ -222,7 +229,7 @@ fn note_json(notes: &[TabNote]) -> String {
             Some(pos) if playable(note) => (6 - pos.string, pos.fret),
             _ => (0, 0),
         };
-        let alts = guitar_positions(note.event.midi)
+        let alts = guitar_positions_setup(note.event.midi, tuning, capo)
             .iter()
             .map(|(s, f)| format!("[{},{}]", 6 - s, f))
             .collect::<Vec<_>>()

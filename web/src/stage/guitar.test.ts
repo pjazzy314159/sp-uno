@@ -1,6 +1,13 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { displayPosition, displayRow, guitarPositions, midiName, openMidi } from "./guitar.ts"
+import {
+  displayPosition,
+  displayRow,
+  guitarPositions,
+  midiName,
+  openMidi,
+  physicalPosition,
+} from "./guitar.ts"
 import type { StageNote } from "./types.ts"
 
 const e2: StageNote = {
@@ -36,6 +43,11 @@ describe("guitar helpers", () => {
 
   it("keeps a weak note unplaced", () => {
     assert.equal(displayPosition({ ...e2, ok: false }, "standard", 0), null)
+  })
+
+  it("maps a capo-relative fret onto the physical neck", () => {
+    assert.deepEqual(physicalPosition({ string: 6, fret: 0 }, 2), { string: 6, fret: 2 })
+    assert.deepEqual(physicalPosition({ string: 6, fret: 3 }, 2), { string: 6, fret: 5 })
   })
 
   it("flips display rows when mirrored", () => {
