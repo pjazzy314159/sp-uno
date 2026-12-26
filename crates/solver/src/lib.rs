@@ -6,7 +6,7 @@ mod stage;
 
 pub use scale::{advise_scale, scale_steps, ScaleAdvice};
 pub use session::{escape_json, stage_session_json, StageSessionExport, SESSION_SCHEMA_VERSION};
-pub use stage::{render_stage_page, stage_notes_json};
+pub use stage::{render_stage_page, stage_notes_json, stage_notes_json_for};
 
 use sp_uno_proto::{
     guitar_positions, midi_name, midi_to_hz, NoteEvent, TabNote, TabPos, BASS_MAX_FRET,

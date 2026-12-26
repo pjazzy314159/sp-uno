@@ -4,11 +4,15 @@ use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use sp_uno_audio::{read_wav_mono_48k, SpscRing};
 use sp_uno_dsp::{estimate_tempo, PitchMethod, Transcriber};
-use sp_uno_proto::{Instrument, HOP, SAMPLE_RATE};
-use sp_uno_solver::{advise_scale, finger, render_tab, stage_session_json, StageSessionExport};
+use sp_uno_proto::{guitar_tuning_from_id, Instrument, NoteEvent, HOP, SAMPLE_RATE};
+use sp_uno_solver::{
+    advise_scale, finger_guitar_with_setup, render_tab, stage_notes_json_for, stage_session_json,
+    StageSessionExport,
+};
 
 pub const DEFAULT_PORT: u16 = 8770;
 pub const SESSION_DIR: &str = ".sp-uno-stage";
@@ -23,19 +27,40 @@ pub struct StageWebOptions {
 
 pub fn run(options: StageWebOptions) -> Result<(), String> {
     let session_dir = PathBuf::from(SESSION_DIR);
-    write_session(&options, &session_dir)?;
+    let runtime = write_session(&options, &session_dir)?;
     println!("wrote: {}", session_dir.join("session.json").display());
     println!("wrote: {}", session_dir.join("audio.wav").display());
     if options.serve {
-        serve(&session_dir, dist_dir().as_deref(), options.port);
+        serve(
+            &session_dir,
+            dist_dir().as_deref(),
+            options.port,
+            Arc::new(Mutex::new(runtime)),
+        );
     }
     Ok(())
 }
 
-pub fn write_session(options: &StageWebOptions, session_dir: &Path) -> Result<(), String> {
+#[derive(Clone)]
+pub struct SessionRuntime {
+    pub events: Vec<NoteEvent>,
+    pub id: String,
+    pub title: String,
+    pub duration_s: f32,
+    pub bpm: f32,
+    pub bpm_confidence: f32,
+    pub bpm_locked: bool,
+    pub meter: String,
+    pub tempo_line: String,
+}
+
+pub fn write_session(
+    options: &StageWebOptions,
+    session_dir: &Path,
+) -> Result<SessionRuntime, String> {
     let samples = read_wav_mono_48k(&options.wav)?;
     let notes = transcribe_hops(&samples);
-    let tabbed = finger(&notes);
+    let tabbed = finger_guitar_with_setup(&notes, &sp_uno_proto::STANDARD_TUNING, 0);
     let tab = render_tab(&tabbed);
     let tempo = estimate_tempo(&notes, options.bpm, options.meter);
     let advice = advise_scale(&notes, &tabbed);
@@ -65,6 +90,9 @@ pub fn write_session(options: &StageWebOptions, session_dir: &Path) -> Result<()
         scale_line: &scale_line,
         tempo_line: &tempo_line,
         notes: &tabbed,
+        tuning_id: "standard",
+        capo: 0,
+        tuning: &sp_uno_proto::STANDARD_TUNING,
     });
     fs::create_dir_all(session_dir).map_err(|e| e.to_string())?;
     fs::copy(&options.wav, session_dir.join("audio.wav")).map_err(|e| e.to_string())?;
@@ -72,7 +100,17 @@ pub fn write_session(options: &StageWebOptions, session_dir: &Path) -> Result<()
     println!("{tab}");
     println!("{tempo_line}");
     println!("{scale_line}");
-    Ok(())
+    Ok(SessionRuntime {
+        events: notes,
+        id: id.to_string(),
+        title: title.to_string(),
+        duration_s,
+        bpm: if tempo.bpm > 0.0 { tempo.bpm } else { 120.0 },
+        bpm_confidence: tempo.conf,
+        bpm_locked: tempo.user_locked,
+        meter,
+        tempo_line,
+    })
 }
 
 fn transcribe_hops(samples: &[f32]) -> Vec<sp_uno_proto::NoteEvent> {
@@ -139,7 +177,12 @@ fn dist_dir() -> Option<PathBuf> {
         .find(|path| path.join("index.html").is_file())
 }
 
-pub fn serve(session_dir: &Path, dist: Option<&Path>, port: u16) {
+pub fn serve(
+    session_dir: &Path,
+    dist: Option<&Path>,
+    port: u16,
+    runtime: Arc<Mutex<SessionRuntime>>,
+) {
     let listener = TcpListener::bind(("127.0.0.1", port)).unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(1);
@@ -147,29 +190,28 @@ pub fn serve(session_dir: &Path, dist: Option<&Path>, port: u16) {
     println!("stage-web: http://127.0.0.1:{port}/");
     for stream in listener.incoming() {
         let Ok(stream) = stream else { continue };
-        handle(stream, session_dir, dist);
+        handle(stream, session_dir, dist, &runtime);
     }
 }
 
-fn handle(mut stream: TcpStream, session_dir: &Path, dist: Option<&Path>) {
-    let mut buf = vec![0u8; 65536];
-    let n = stream.read(&mut buf).unwrap_or(0);
-    if n == 0 {
+const MAX_FINGERING_BODY: usize = 1024;
+
+fn handle(
+    mut stream: TcpStream,
+    session_dir: &Path,
+    dist: Option<&Path>,
+    runtime: &Arc<Mutex<SessionRuntime>>,
+) {
+    let Some(req) = read_http_request(&mut stream) else {
         return;
-    }
-    let req = &buf[..n];
-    let header_end = find_header_end(req).unwrap_or(n);
-    let head = String::from_utf8_lossy(&req[..header_end]);
-    let mut lines = head.lines();
-    let start = lines.next().unwrap_or("");
-    let mut parts = start.split_whitespace();
-    let method = parts.next().unwrap_or("");
-    let path = parts.next().unwrap_or("/");
-    let mut range_header = None;
-    for line in lines {
-        if let Some(v) = line.to_ascii_lowercase().strip_prefix("range:") {
-            range_header = Some(v.trim().to_string());
-        }
+    };
+    let method = req.method.as_str();
+    let path = req.path.as_str();
+    let range_header = req.range;
+    if method == "POST" && path.split('?').next() == Some("/api/fingering") {
+        let (code, body) = apply_fingering_request(session_dir, runtime, &req.body);
+        let _ = write_response(&mut stream, code, "application/json", body.as_bytes());
+        return;
     }
     if method != "GET" && method != "HEAD" {
         let _ = write_response(&mut stream, 405, "text/plain", b"method not allowed");
@@ -284,6 +326,148 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n").map(|i| i + 4)
 }
 
+struct HttpRequest {
+    method: String,
+    path: String,
+    range: Option<String>,
+    body: Vec<u8>,
+}
+
+fn read_http_request(stream: &mut TcpStream) -> Option<HttpRequest> {
+    let mut buf = Vec::new();
+    let mut tmp = [0u8; 1024];
+    let header_end = loop {
+        let n = stream.read(&mut tmp).ok()?;
+        if n == 0 {
+            return None;
+        }
+        buf.extend_from_slice(&tmp[..n]);
+        if let Some(end) = find_header_end(&buf) {
+            break end;
+        }
+        if buf.len() > 8192 {
+            return None;
+        }
+    };
+    let head = String::from_utf8_lossy(&buf[..header_end]);
+    let mut lines = head.lines();
+    let start = lines.next().unwrap_or("");
+    let mut parts = start.split_whitespace();
+    let method = parts.next().unwrap_or("").to_string();
+    let path = parts.next().unwrap_or("/").to_string();
+    let mut range = None;
+    let mut content_len = 0usize;
+    for line in lines {
+        let lower = line.to_ascii_lowercase();
+        if let Some(v) = lower.strip_prefix("range:") {
+            range = Some(v.trim().to_string());
+        }
+        if let Some(v) = lower.strip_prefix("content-length:") {
+            content_len = v.trim().parse().unwrap_or(0);
+        }
+    }
+    if content_len > MAX_FINGERING_BODY && method == "POST" {
+        return Some(HttpRequest {
+            method,
+            path,
+            range,
+            body: vec![0; MAX_FINGERING_BODY + 1],
+        });
+    }
+    let mut body = buf[header_end..].to_vec();
+    while body.len() < content_len {
+        let n = stream.read(&mut tmp).ok()?;
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&tmp[..n]);
+    }
+    if body.len() > content_len {
+        body.truncate(content_len);
+    }
+    Some(HttpRequest {
+        method,
+        path,
+        range,
+        body,
+    })
+}
+
+pub fn apply_fingering_request(
+    session_dir: &Path,
+    runtime: &Arc<Mutex<SessionRuntime>>,
+    body: &[u8],
+) -> (u16, String) {
+    if body.len() > MAX_FINGERING_BODY {
+        return (413, "{\"error\":\"request too large\"}".to_string());
+    }
+    let parsed: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(value) => value,
+        Err(_) => return (400, "{\"error\":\"malformed JSON\"}".to_string()),
+    };
+    let Some(tuning_id) = parsed.get("tuningId").and_then(|v| v.as_str()) else {
+        return (400, "{\"error\":\"tuningId is required\"}".to_string());
+    };
+    let Some(tuning) = guitar_tuning_from_id(tuning_id) else {
+        return (400, "{\"error\":\"unsupported tuningId\"}".to_string());
+    };
+    let Some(capo_value) = parsed.get("capo").and_then(|v| v.as_u64()) else {
+        return (
+            400,
+            "{\"error\":\"capo must be an integer 0-7\"}".to_string(),
+        );
+    };
+    if capo_value > 7 {
+        return (
+            400,
+            "{\"error\":\"capo must be an integer 0-7\"}".to_string(),
+        );
+    }
+    let capo = capo_value as u8;
+    let Ok(guard) = runtime.lock() else {
+        return (500, "{\"error\":\"session unavailable\"}".to_string());
+    };
+    if guard.events.is_empty() && !session_dir.join("session.json").is_file() {
+        return (404, "{\"error\":\"no session\"}".to_string());
+    }
+    let tabbed = finger_guitar_with_setup(&guard.events, &tuning, capo);
+    let tab = render_tab(&tabbed);
+    let advice = advise_scale(&guard.events, &tabbed);
+    let leftover = if advice.leftover.is_empty() {
+        "none".to_string()
+    } else {
+        advice.leftover.join(", ")
+    };
+    let scale_line = format!(
+        "{}  span {}  leftover {}",
+        advice.name, advice.hand_span, leftover
+    );
+    let json = stage_session_json(&StageSessionExport {
+        id: &guard.id,
+        title: &guard.title,
+        duration_s: guard.duration_s,
+        bpm: guard.bpm,
+        bpm_confidence: guard.bpm_confidence,
+        bpm_locked: guard.bpm_locked,
+        meter: &guard.meter,
+        ascii_tab: &tab,
+        scale_line: &scale_line,
+        tempo_line: &guard.tempo_line,
+        notes: &tabbed,
+        tuning_id,
+        capo,
+        tuning: &tuning,
+    });
+    let _ = fs::write(session_dir.join("session.json"), &json);
+    let notes = stage_notes_json_for(&tabbed, &tuning, capo);
+    (
+        200,
+        format!(
+            "{{\"schemaVersion\":1,\"tuningId\":\"{tuning_id}\",\"capo\":{capo},\"notes\":{notes}}}"
+        ),
+    )
+}
+
 fn write_static(
     stream: &mut TcpStream,
     mime: &str,
@@ -369,8 +553,11 @@ fn write_headers(
     let reason = match code {
         200 => "OK",
         206 => "Partial Content",
+        400 => "Bad Request",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        413 => "Payload Too Large",
+        500 => "Internal Server Error",
         _ => "Error",
     };
     let range_line = content_range
@@ -474,7 +661,7 @@ mod tests {
         if !wav.is_file() {
             return;
         }
-        write_session(
+        let runtime = write_session(
             &StageWebOptions {
                 wav,
                 bpm: Some(120.0),
@@ -485,6 +672,27 @@ mod tests {
             &dir,
         )
         .unwrap();
+        let runtime = std::sync::Arc::new(std::sync::Mutex::new(runtime));
+        let (code, body) =
+            apply_fingering_request(&dir, &runtime, br#"{"tuningId":"dropd","capo":0}"#);
+        assert_eq!(code, 200);
+        assert!(body.contains("\"tuningId\":\"dropd\""));
+        let first: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let (code_again, body_again) =
+            apply_fingering_request(&dir, &runtime, br#"{"tuningId":"dropd","capo":0}"#);
+        assert_eq!(code_again, 200);
+        assert_eq!(body, body_again);
+        let (bad, _) =
+            apply_fingering_request(&dir, &runtime, br#"{"tuningId":"open-g","capo":0}"#);
+        assert_eq!(bad, 400);
+        let (bad_capo, _) =
+            apply_fingering_request(&dir, &runtime, br#"{"tuningId":"standard","capo":9}"#);
+        assert_eq!(bad_capo, 400);
+        let (bad_json, _) = apply_fingering_request(&dir, &runtime, b"{");
+        assert_eq!(bad_json, 400);
+        let original_midi = runtime.lock().unwrap().events[0].midi;
+        let returned_midi = first["notes"][0]["midi"].as_u64().unwrap() as u8;
+        assert_eq!(original_midi, returned_midi);
         let json = fs::read_to_string(dir.join("session.json")).unwrap();
         assert!(json.contains("\"schemaVersion\":1"));
         assert!(json.contains("\"source\":\"engine\""));

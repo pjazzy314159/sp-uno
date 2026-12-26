@@ -2,7 +2,7 @@
 
 use sp_uno_proto::{TabNote, HOP, SAMPLE_RATE};
 
-use crate::stage_notes_json;
+use crate::stage_notes_json_for;
 
 pub const SESSION_SCHEMA_VERSION: u32 = 1;
 
@@ -18,6 +18,9 @@ pub struct StageSessionExport<'a> {
     pub scale_line: &'a str,
     pub tempo_line: &'a str,
     pub notes: &'a [TabNote],
+    pub tuning_id: &'a str,
+    pub capo: u8,
+    pub tuning: &'a [u8],
 }
 
 pub fn escape_json(value: &str) -> String {
@@ -62,8 +65,8 @@ pub fn stage_session_json(session: &StageSessionExport<'_>) -> String {
             "\"bpmLocked\":{},",
             "\"meter\":\"{}\",",
             "\"instrument\":\"guitar\",",
-            "\"tuningId\":\"standard\",",
-            "\"capo\":0,",
+            "\"tuningId\":\"{}\",",
+            "\"capo\":{},",
             "\"asciiTab\":\"{}\",",
             "\"scaleLine\":\"{}\",",
             "\"tempoLine\":\"{}\",",
@@ -80,10 +83,12 @@ pub fn stage_session_json(session: &StageSessionExport<'_>) -> String {
         json_f32(session.bpm_confidence),
         if session.bpm_locked { "true" } else { "false" },
         escape_json(session.meter),
+        escape_json(session.tuning_id),
+        session.capo,
         escape_json(session.ascii_tab),
         escape_json(session.scale_line),
         escape_json(session.tempo_line),
-        stage_notes_json(session.notes),
+        stage_notes_json_for(session.notes, session.tuning, session.capo),
     )
 }
 
@@ -135,6 +140,9 @@ mod tests {
             scale_line: "E minor pentatonic",
             tempo_line: "120 BPM  4/4",
             notes: &notes,
+            tuning_id: "standard",
+            capo: 0,
+            tuning: &sp_uno_proto::STANDARD_TUNING,
         });
         assert!(json.contains("\"schemaVersion\":1"));
         assert!(json.contains("\"source\":\"engine\""));
@@ -159,6 +167,9 @@ mod tests {
             scale_line: "incomplete",
             tempo_line: "free-time  conf 0.00",
             notes: &[],
+            tuning_id: "standard",
+            capo: 0,
+            tuning: &sp_uno_proto::STANDARD_TUNING,
         });
         assert!(json.contains("\"notes\":[]"));
     }
@@ -178,6 +189,9 @@ mod tests {
             scale_line: "incomplete",
             tempo_line: "free-time  conf 0.40",
             notes: &notes,
+            tuning_id: "standard",
+            capo: 0,
+            tuning: &sp_uno_proto::STANDARD_TUNING,
         });
         assert!(json.contains("\"ok\":false"));
         assert!(json.contains("\"string\":0"));
@@ -200,6 +214,9 @@ mod tests {
             scale_line: "",
             tempo_line: "",
             notes: &[],
+            tuning_id: "standard",
+            capo: 0,
+            tuning: &sp_uno_proto::STANDARD_TUNING,
         });
         assert!(json.contains("\"title\":\"say \\\"hi\\\".wav\""));
     }
