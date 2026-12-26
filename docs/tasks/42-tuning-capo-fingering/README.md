@@ -10,4 +10,5 @@ Rust remains the fingering authority. Tuning or capo changes rerun Viterbi on th
 | 42-04 | [42-04-react.md](42-04-react.md) | done | `77b4bb2` | React session updates |
 | 42-05 | [42-05-fretboard.md](42-05-fretboard.md) | done | `77b4bb2` | relative tab, physical neck |
 | 42-06 | [42-06-regression.md](42-06-regression.md) | done | `77b4bb2` | cargo, web, E2E fixture |
-| 42-07 | [42-07-docs.md](42-07-docs.md) | done | `894aef1` | docs and PR |
+| 42-07 | [42-07-docs.md](42-07-docs.md) | done | `87673f4` | docs and PR |
+| review | rapid setup, persist, ASCII metadata | done | `1f1c2ce` `c6786a9` `de227e7` | review fixes |

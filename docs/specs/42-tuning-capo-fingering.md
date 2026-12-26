@@ -149,8 +149,8 @@ Mock mode stays labeled. A fixture adapter returns precomputed positions for the
 ## 9. Test plan
 
 - [x] Solver unit tests for the table above, DADGAD, capo 7, weak notes, empty list, phrase coherence, Standard compatibility.
-- [x] API validation, malformed JSON, unsupported tuning, invalid capo, repeated POST, Range/HEAD.
-- [x] React tests for setup mapping, relative tab, physical neck, mock honesty.
+- [x] API validation, malformed JSON, unsupported tuning, invalid capo, repeated POST, Range/HEAD, atomic persist, and persist failure.
+- [x] React tests for setup mapping, relative tab, physical neck, mock honesty, rapid setup changes, and response contract checks.
 - [x] E2E: `stage-web` on `tests/fixtures/u1/clip2_phrase.wav`, Drop D, capo, revert to Standard. Recalculation latency about 1.2 ms.
 - [x] `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
 - [x] From `web/`: lint, typecheck, test, build.
