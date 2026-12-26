@@ -52,7 +52,7 @@ export function GuitarFretboard({
         <h2 className="text-base font-semibold">Neck</h2>
         <p className="text-sm text-muted-foreground lg:hidden">Scroll sideways to read frets</p>
       </div>
-      <div className="overflow-x-auto bg-card">
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <svg
           viewBox={`0 0 ${FRETBOARD_WIDTH} ${FRETBOARD_HEIGHT}`}
           className="h-auto"
@@ -192,7 +192,7 @@ export function GuitarFretboard({
                 x={dotXY(current.string, current.fret, mirror).x}
                 y={dotXY(current.string, current.fret, mirror).y + 4}
                 textAnchor="middle"
-                className="fill-primary-foreground text-[11px] font-semibold"
+                className="fill-background text-[12px] font-semibold"
               >
                 {current.fret}
               </text>
