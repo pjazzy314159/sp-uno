@@ -77,5 +77,6 @@ describe("audio playback", () => {
     const result = applyPlaybackRate(audio, 0.75)
     assert.equal(audio.playbackRate, 0.75)
     assert.equal(result.preservesPitch, true)
+    assert.equal(audio.preservesPitch, true)
   })
 })
