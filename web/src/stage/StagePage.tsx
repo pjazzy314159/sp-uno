@@ -97,7 +97,7 @@ function PracticeSession({ session }: { session: StageSession }) {
   const mutedIndexes = practice
     ? mutedPracticeIndexes(
         notes,
-        playback.bpm,
+        playback.gridBpm,
         session.beatsPerBar,
         session.beatUnit,
       )
@@ -110,7 +110,7 @@ function PracticeSession({ session }: { session: StageSession }) {
     capo: appliedCapo,
     practice,
     mutedIndexes,
-    bpm: playback.bpm,
+    bpm: playback.gridBpm,
     beatsPerBar: session.beatsPerBar,
     beatUnit: session.beatUnit,
   })
@@ -188,6 +188,7 @@ function PracticeSession({ session }: { session: StageSession }) {
             : `Engine session: ${session.title}. Playback uses the original WAV.`}
           {fingerStatus ? ` ${fingerStatus}` : ""}
           {fingerError ? ` ${fingerError}` : ""}
+          {playback.tempoError ? ` ${playback.tempoError}` : ""}
         </p>
       }
       header={
@@ -300,7 +301,12 @@ function PracticeSession({ session }: { session: StageSession }) {
               ? playback.audioState === "loading"
                 ? "Loading the session WAV."
                 : playback.audioError ??
-                  `WAV playback. Transcription ${session.bpm} BPM. Practice ${playback.bpm} BPM. Speed ${playback.speed}x.${playback.preservesPitch ? " Pitch stays constant when the browser supports it." : ""}`
+                  playback.matching
+                    ? `WAV playback. Source ${playback.sourceBpm} BPM. Practice ${playback.bpm} BPM. Speed ${playback.speed}x. Effective ${playback.playbackRate.toFixed(2)}x. Pitch preservation is on.`
+                    : playback.matchingReason ??
+                      (playback.preservesPitch
+                        ? `WAV playback. Practice ${playback.bpm} BPM changes the metronome only. Speed ${playback.speed}x.`
+                        : "This browser cannot preserve pitch while changing playback rate. Practice BPM does not change the WAV.")
               : "Mock clock. Engine WAV playback is not connected."
           }
           onPlayToggle={playback.togglePlay}
