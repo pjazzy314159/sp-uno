@@ -18,7 +18,7 @@ export function NowReadout({
 }: NowReadoutProps) {
   return (
     <section
-      className="grid gap-3 border-b border-border py-4 md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] md:items-end"
+      className="stage-readout grid gap-3 border-b border-border py-4 md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] md:items-end"
       aria-live="polite"
     >
       <div>

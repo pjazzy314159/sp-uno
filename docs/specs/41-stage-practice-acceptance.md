@@ -49,10 +49,8 @@ No Express.js API, MongoDB, or other persistence is required. The Rust `stage-we
 | Tab columns | 8 |
 | Fretboard min width | 880 px |
 | BPM range | 40-240 |
-| Desktop viewport | 1440 x 900 |
-| Laptop viewport | 1280 x 800 |
-| Tablet viewport | 768 x 1024 |
-| Mobile viewport | 390 x 844 |
+| Phone landscape viewport | 844 x 390 |
+| Tablet landscape viewport | 1024 x 768 |
 
 ## 4. Audit of the current React page
 
@@ -149,9 +147,14 @@ Setup moves above the current note so tuning and capo are chosen before reading 
 
 ### Responsive
 
-- 1440 and 1280: setup on one row; note and tab use the wider canvas; transport groups can sit in two columns.
-- 768: vertical stack; neck scrolls; tab type stays readable.
-- 390: header wraps; setup wraps; neck scrolls; transport groups stack; touch targets stay at least 36 px.
+Phase A review now accepts two landscape viewports:
+
+- Phone landscape 844 x 390: compact vertical chrome so the current note stays readable. Tab type stays 16 px. Controls stay at least 36 px. Neck keeps horizontal scroll. Page scroll is allowed.
+- Tablet landscape 1024 x 768: use the available width. Keep the practice surface balanced. Transport stays after the tab.
+
+Portrait and desktop/laptop layouts are not acceptance targets for this review.
+
+The Play button uses `#2563eb` with white text so contrast meets 4.5:1. The global accent token stays unchanged.
 
 ### Accessibility
 

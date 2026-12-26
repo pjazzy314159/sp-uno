@@ -70,7 +70,13 @@ export function TransportBar({
       <section aria-label="Playback and seeking" className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-muted-foreground">Playback</h2>
         <div className="flex items-center gap-3">
-          <Button id="play" type="button" size="lg" onClick={onPlayToggle}>
+          <Button
+            id="play"
+            type="button"
+            size="lg"
+            className="bg-[#2563eb] text-white hover:bg-[#1d4ed8]"
+            onClick={onPlayToggle}
+          >
             {playing ? <Pause /> : <Play />}
             {playLabel}
           </Button>

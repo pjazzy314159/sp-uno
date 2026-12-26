@@ -94,7 +94,7 @@ function PracticeSession({ session }: { session: StageSession }) {
   return (
     <PracticeLayout
       banner={
-        <p className="mb-3 text-sm text-muted-foreground">
+        <p className="stage-banner mb-3 text-sm text-muted-foreground">
           {session.source === "mock"
             ? "Mock data only. Not connected to the Rust engine. Playback uses a mock clock."
             : `Engine session: ${session.title}. Playback uses the original WAV.`}
