@@ -27,6 +27,7 @@ SP-Uno/
     tasks/
     tasks/39-stage-practice-ui/
     tasks/40-stage-engine-integration/
+    tasks/41-stage-practice-acceptance/
   data/datasets/ gitignored local audio
 ```
 

@@ -1,7 +1,7 @@
 # PLAN_UI_ROADMAP
 
-**Date:** 2026-12-24
-**Status:** Epic 39 production Stage Practice UI, visually polished. React is not the default `sp-uno stage` output.
+**Date:** 2026-12-26
+**Status:** Epic 40 connected React Stage Practice to the engine. Epic 41 Phase A restyles that page for visual approval. React is not the default `sp-uno stage` output.
 **Language:** English
 
 This plan upgrades `PLAN_WEB_UI.md`. It does not replace `PLAN_STAGE_UI.md`. The current `sp-uno stage` HTML remains the product page until a later migration is approved.
@@ -38,6 +38,7 @@ The host UI is a musician practice surface:
 6. Polish the practice surface: continuous tab staff, readable scrolling neck, honest scale states, grouped transport.
 7. Leave UNO Q live jack capture until the host screen is accepted.
 8. Connect React Stage Practice to the native engine with `sp-uno stage-web`. Keep HTML `stage` as the fallback.
+9. Epic 41 Phase A: make the React practice surface ready for visual approval. Do not change CLI defaults until that approval.
 
 ## Out of this roadmap start
 
