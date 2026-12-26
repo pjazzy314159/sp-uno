@@ -37,7 +37,7 @@ Build a React Stage Practice UI that a guitarist can read while playing: tab, pl
 4. Visual-direction approval. Done.
 5. Architecture, layout, tab, fretboard, scale, transport, settings, Developer Mode, responsive/a11y, regression.
 6. Visual polish: staff tab, readable neck, scale states, grouped transport, header labels. Spec: `docs/specs/39-stage-practice-polish.md`.
-7. Epic 41 Phase A: acceptance restyle of the React practice surface. Spec: `docs/specs/41-stage-practice-acceptance.md`. Wait for visual approval before any default-output migration.
+7. Epic 41 Phase A: acceptance restyle of the React practice surface. Spec: `docs/specs/41-stage-practice-acceptance.md`. Wait for visual approval before any default-output migration. Phase B stays locked.
 
 ## Out of this epic
 

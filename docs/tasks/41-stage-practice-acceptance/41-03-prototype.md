@@ -1,6 +1,6 @@
 # Task 41-03 — Implement the UI prototype
 
-**Status:** pending
+**Status:** done
 **Depends on:** 41-02
 **Spec:** `docs/specs/41-stage-practice-acceptance.md`
 

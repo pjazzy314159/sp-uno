@@ -1,6 +1,6 @@
 # Spec: Stage Practice UI acceptance
 
-**Status:** Draft. Phase A UI review. Phase B stays locked until the user approves the visual direction.
+**Status:** Phase A implemented for visual review. Phase B stays locked until the user approves the visual direction.
 **Related:** `docs/plans/PLAN_STAGE_PRACTICE_UI.md`, `docs/specs/39-stage-practice-polish.md`, `docs/specs/40-stage-engine-integration.md`, epic 41
 **Updated:** 2026-12-26
 
@@ -197,11 +197,11 @@ Setup moves above the current note so tuning and capo are chosen before reading 
 
 ## 9. Test plan
 
-- [ ] Unit: existing stage tests still pass. Add a readout-state test if a helper is extracted.
-- [ ] From `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-- [ ] `npm run visual-qa -- --url http://127.0.0.1:5173/?mock=1 --name epic-41-review`
-- [ ] Manual screenshot review at four viewports.
-- [ ] HTML fallback and CLI defaults stay unchanged.
+- [x] Unit: existing stage tests still pass. Readout-state tests cover idle, weak, and named notes.
+- [x] From `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+- [x] `npm run visual-qa -- --url http://127.0.0.1:5173/?mock=1 --name epic-41-review`
+- [x] Manual screenshot review at four viewports.
+- [x] HTML fallback and CLI defaults stay unchanged.
 
 ## 10. Checklist before code
 

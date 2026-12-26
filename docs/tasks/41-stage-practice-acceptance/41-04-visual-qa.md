@@ -1,6 +1,6 @@
 # Task 41-04 — Visual and responsive QA
 
-**Status:** pending
+**Status:** done
 **Depends on:** 41-03
 **Spec:** `docs/specs/41-stage-practice-acceptance.md`
 

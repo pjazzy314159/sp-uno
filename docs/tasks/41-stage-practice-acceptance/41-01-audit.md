@@ -1,6 +1,6 @@
 # Task 41-01 — UI and UX audit
 
-**Status:** in progress
+**Status:** done
 **Depends on:** Epic 40 merged
 **Spec:** `docs/specs/41-stage-practice-acceptance.md`
 
