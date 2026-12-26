@@ -1,6 +1,7 @@
 # Task 42-02 — Configuration-aware solver
 
-**Status:** pending
+**Status:** done
+**Commit:** `7a56f87`
 **Depends on:** 42-01
 **Spec:** `docs/specs/42-tuning-capo-fingering.md`
 

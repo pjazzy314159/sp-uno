@@ -1,6 +1,7 @@
 # Task 42-04 — React integration
 
-**Status:** pending
+**Status:** done
+**Commit:** `77b4bb2`
 **Depends on:** 42-03
 **Spec:** `docs/specs/42-tuning-capo-fingering.md`
 

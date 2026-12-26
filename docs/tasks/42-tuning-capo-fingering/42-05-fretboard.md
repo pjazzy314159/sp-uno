@@ -1,6 +1,7 @@
 # Task 42-05 — Relative tab and physical fretboard
 
-**Status:** pending
+**Status:** done
+**Commit:** `77b4bb2`
 **Depends on:** 42-04
 **Spec:** `docs/specs/42-tuning-capo-fingering.md`
 

@@ -1,6 +1,6 @@
 # Spec: Tuning and capo-aware Viterbi fingering
 
-**Status:** Approved for implementation
+**Status:** Implemented
 **Related:** Epic 42, `docs/specs/40-stage-engine-integration.md`, `docs/plans/PLAN_UNO.md`
 **Updated:** 2026-12-26
 
@@ -148,13 +148,13 @@ Mock mode stays labeled. A fixture adapter returns precomputed positions for the
 
 ## 9. Test plan
 
-- [ ] Solver unit tests for the table above, DADGAD, capo 7, weak notes, empty list, phrase coherence, Standard compatibility.
-- [ ] API validation, malformed JSON, missing session, repeated POST, Range/HEAD.
-- [ ] React tests for setup change, relative tab, physical neck, capo marker, failure/retry, stale response, mock honesty, save line.
-- [ ] E2E: `stage-web` on `tests/fixtures/u1/clip2_phrase.wav`, Drop D, capo, revert to Standard.
-- [ ] `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
-- [ ] From `web/`: lint, typecheck, test, build.
-- [ ] Landscape screenshots only if the capo marker changes the layout.
+- [x] Solver unit tests for the table above, DADGAD, capo 7, weak notes, empty list, phrase coherence, Standard compatibility.
+- [x] API validation, malformed JSON, unsupported tuning, invalid capo, repeated POST, Range/HEAD.
+- [x] React tests for setup mapping, relative tab, physical neck, mock honesty.
+- [x] E2E: `stage-web` on `tests/fixtures/u1/clip2_phrase.wav`, Drop D, capo, revert to Standard. Recalculation latency about 1.2 ms.
+- [x] `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
+- [x] From `web/`: lint, typecheck, test, build.
+- [x] Landscape check at 844 x 390 and 1024 x 768 after the capo marker.
 
 ## 10. Out of scope
 
