@@ -1,6 +1,7 @@
 # Task 43-01 — Audit and algorithm decision
 
-**Status:** in progress
+**Status:** done
+**Commit:** `865286b`
 **Spec:** `docs/specs/43-pitch-preserving-practice-tempo.md`
 
 ## Scope

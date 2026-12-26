@@ -1,6 +1,7 @@
 # Task 43-05 — Tempo and pitch tests
 
-**Status:** pending
+**Status:** done
+**Commit:** `9e454dd`
 **Depends on:** 43-04
 **Spec:** `docs/specs/43-pitch-preserving-practice-tempo.md`
 

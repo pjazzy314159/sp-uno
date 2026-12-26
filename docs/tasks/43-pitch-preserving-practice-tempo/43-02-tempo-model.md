@@ -1,6 +1,7 @@
 # Task 43-02 — Tempo model
 
-**Status:** pending
+**Status:** done
+**Commit:** `adce9d1`
 **Depends on:** 43-01
 **Spec:** `docs/specs/43-pitch-preserving-practice-tempo.md`
 

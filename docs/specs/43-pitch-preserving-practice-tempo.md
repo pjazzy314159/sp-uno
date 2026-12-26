@@ -1,6 +1,6 @@
 # Spec: Pitch-preserving practice tempo
 
-**Status:** Approved for implementation
+**Status:** Implemented
 **Related:** Epic 43, `docs/specs/40-stage-engine-integration.md`, `docs/specs/42-tuning-capo-fingering.md`
 **Updated:** 2026-12-26
 
@@ -127,13 +127,13 @@ Also confirm wall-clock advance of `currentTime` slows near 0.75 and speeds near
 
 ## 9. Test plan
 
-- [ ] Rate formula, combined speed, unsupported rates, reliable vs unreliable source BPM.
-- [ ] BPM change while playing does not reset `currentTime`.
-- [ ] Source timestamps and tab wrapping stay on the source grid.
-- [ ] Pitch measurement at 0.75x, 1.00x, 1.25x.
-- [ ] Fixture E2E on `clip2_phrase.wav`.
-- [ ] Web lint, typecheck, test, build.
-- [ ] Rust checks only if Rust files change.
+- [x] Rate formula, combined speed, unsupported rates, reliable vs unreliable source BPM.
+- [x] BPM change while playing does not reset `currentTime`.
+- [x] Source timestamps and tab wrapping stay on the source grid.
+- [x] Pitch measurement at 0.75x, 1.00x, 1.25x. Dominant frequency stayed 441.43 Hz.
+- [x] Fixture E2E on `clip2_phrase.wav`.
+- [x] Web lint, typecheck, test, build.
+- [x] Rust files unchanged, so Rust checks were not required.
 
 ## 10. Out of scope
 
