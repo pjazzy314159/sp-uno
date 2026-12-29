@@ -5,6 +5,7 @@ import { tabPlayheadLeft, tabStaffGridTemplate } from "../tab-layout.ts"
 type TabViewerProps = {
   lines: TabLine[]
   currentIndex: number
+  onSeekNote?: (noteIndex: number) => void
 }
 
 function staffText(cell: TabCell): string {
@@ -24,7 +25,7 @@ function columnClass(cell: TabCell, barBefore: boolean): string {
   return parts.join(" ")
 }
 
-export function TabViewer({ lines, currentIndex }: TabViewerProps) {
+export function TabViewer({ lines, currentIndex, onSeekNote }: TabViewerProps) {
   if (lines.length === 0) {
     return (
       <section aria-label="Tab">
@@ -35,6 +36,10 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
   }
 
   const gridStyle = { gridTemplateColumns: tabStaffGridTemplate() }
+
+  const seekNote = (noteIndex: number) => {
+    onSeekNote?.(noteIndex)
+  }
 
   return (
     <section aria-label="Tab">
@@ -62,12 +67,15 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
               <div className="grid items-end" style={gridStyle}>
                 <span />
                 {line.names.map((cell) => (
-                  <span
+                  <button
                     key={`name-${cell.noteIndex}`}
-                    className={`pb-1 text-center font-mono text-base ${cell.current ? "bg-primary/15 font-semibold text-foreground" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
+                    type="button"
+                    className={`m-0 min-h-8 cursor-pointer appearance-none border-0 bg-transparent p-0 pb-1 text-center font-mono text-base ${cell.current ? "bg-primary/15 font-semibold text-foreground" : cell.weak ? "text-muted-foreground" : "text-foreground"}`}
+                    aria-label={`Seek to note ${cell.noteIndex + 1}`}
+                    onClick={() => seekNote(cell.noteIndex)}
                   >
                     {cell.text}
-                  </span>
+                  </button>
                 ))}
                 {Array.from({ length: TAB_COLUMNS - line.names.length }, (_, index) => (
                   <span key={`name-pad-${line.startIndex}-${index}`} />
@@ -85,16 +93,19 @@ export function TabViewer({ lines, currentIndex }: TabViewerProps) {
                     aria-hidden="true"
                   />
                   {row.cells.map((cell, offset) => (
-                    <span
+                    <button
                       key={`${row.label}-${cell.noteIndex}`}
-                      className={columnClass(cell, line.barBefore[offset] ?? false)}
+                      type="button"
+                      className={`${columnClass(cell, line.barBefore[offset] ?? false)} m-0 w-full cursor-pointer appearance-none border-0 bg-transparent p-0`}
+                      aria-label={`Seek to note ${cell.noteIndex + 1} on string ${row.label}`}
+                      onClick={() => seekNote(cell.noteIndex)}
                     >
                       <span
                         className={`relative z-10 min-w-4 bg-card px-1 text-center font-mono text-base leading-none ${cell.current ? "bg-transparent font-semibold" : ""}`}
                       >
                         {staffText(cell)}
                       </span>
-                    </span>
+                    </button>
                   ))}
                   {Array.from({ length: TAB_COLUMNS - row.cells.length }, (_, index) => (
                     <span

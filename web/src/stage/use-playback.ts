@@ -7,6 +7,7 @@ import {
   loopBounds,
   wrapAudioLoop,
 } from "./audio-playback.ts"
+import { seekTimeFromRatio } from "./seek.ts"
 import {
   advanceClock,
   beatSeconds,
@@ -60,6 +61,7 @@ export function usePlayback(session: StageSession) {
   const lastBeat = useRef<number>(-1)
   const lockedBar = useRef<{ startS: number; endS: number } | null>(null)
   const timeRef = useRef(0)
+  const seekingRef = useRef(false)
   const matching = tempoMatchingAvailable(session, preservesPitch)
   const validateMatching = matchingPendingOrActive(session, pitchCapability)
   const playbackRate =
@@ -211,6 +213,10 @@ export function usePlayback(session: StageSession) {
         )
       }
       const tick = () => {
+        if (seekingRef.current) {
+          frame.current = window.requestAnimationFrame(tick)
+          return
+        }
         const bounds = loopBar
           ? lockedBar.current
           : loop
@@ -219,6 +225,13 @@ export function usePlayback(session: StageSession) {
         const next = wrapAudioLoop(audio.currentTime, durationS, bounds)
         if (bounds && next !== audio.currentTime) {
           audio.currentTime = next
+          if (audio.paused) {
+            void audio.play().catch(() => {
+              setPlaying(false)
+              setAudioError("The browser blocked WAV playback.")
+              setAudioState("error")
+            })
+          }
         }
         setTimeS(next)
         if (metro) {
@@ -244,6 +257,11 @@ export function usePlayback(session: StageSession) {
     }
 
     const tick = (stamp: number) => {
+      if (seekingRef.current) {
+        lastStamp.current = stamp
+        frame.current = window.requestAnimationFrame(tick)
+        return
+      }
       const previous = lastStamp.current ?? stamp
       lastStamp.current = stamp
       const deltaS = (stamp - previous) / 1000
@@ -351,15 +369,32 @@ export function usePlayback(session: StageSession) {
     }, beatSeconds(countBpm, session.beatUnit) * 1000)
   }
 
-  const seekRatio = (ratio: number) => {
-    const next = clampTime(Math.max(0, Math.min(1, ratio)) * durationS, durationS)
+  const applySeekTime = (timeS: number) => {
+    const next = clampTime(timeS, durationS)
     if (engine && audioRef.current) {
       audioRef.current.currentTime = next
     }
+    timeRef.current = next
     setTimeS(next)
     if (loopBar) {
       lockBarFrom(next)
     }
+  }
+
+  const seekRatio = (ratio: number) => {
+    applySeekTime(seekTimeFromRatio(ratio, durationS))
+  }
+
+  const seekTime = (timeS: number) => {
+    applySeekTime(timeS)
+  }
+
+  const beginSeek = () => {
+    seekingRef.current = true
+  }
+
+  const endSeek = () => {
+    seekingRef.current = false
   }
 
   const updateLoopBar = (value: boolean | ((current: boolean) => boolean)) => {
@@ -436,6 +471,9 @@ export function usePlayback(session: StageSession) {
     setLoopEnd,
     setMetro,
     seekRatio,
+    seekTime,
+    beginSeek,
+    endSeek,
     togglePlay,
   }
 }

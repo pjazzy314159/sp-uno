@@ -20,6 +20,8 @@ type TransportBarProps = {
   playbackNote: string
   onPlayToggle: () => void
   onSeek: (ratio: number) => void
+  onSeekStart: () => void
+  onSeekEnd: () => void
   onLoopToggle: () => void
   onLoopBarToggle: () => void
   onLoopStart: (ratio: number) => void
@@ -50,6 +52,8 @@ export function TransportBar({
   playbackNote,
   onPlayToggle,
   onSeek,
+  onSeekStart,
+  onSeekEnd,
   onLoopToggle,
   onLoopBarToggle,
   onLoopStart,
@@ -87,7 +91,11 @@ export function TransportBar({
             max={1000}
             step={1}
             onValueChange={(value) => onSeek((value[0] ?? 0) / 1000)}
-            className="flex-1"
+            onPointerDown={onSeekStart}
+            onPointerUp={onSeekEnd}
+            onPointerCancel={onSeekEnd}
+            onLostPointerCapture={onSeekEnd}
+            className="min-h-8 flex-1"
           />
           <span className="w-24 text-right font-mono text-sm text-muted-foreground">
             {timeS.toFixed(2)} / {durationS.toFixed(2)}
