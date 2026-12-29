@@ -15,7 +15,10 @@ npm install
 npm run dev
 npm run build
 npm run lint
+npm test
 npm run visual-qa -- --url http://127.0.0.1:5173/ --name web-shell
 ```
+
+`npm test` runs the stage unit tests and Chromium keyboard checks. The Chromium checks need a `stage-web` session. The default URL is `http://127.0.0.1:8788/`. Override it with `STAGE_WEB_URL`.
 
 `npm run build` typechecks, then writes `dist/`. Visual QA writes baseline screenshots and `report.json` under `.visual-qa/`. Those files stay local. Interactions run only for controls listed in `visual-qa.config.json`, after the baseline capture.

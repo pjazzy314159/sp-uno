@@ -1,7 +1,7 @@
 # PLAN_STAGE_PRACTICE_UI
 
-**Date:** 2026-12-26
-**Status:** Epic 39 UI remains. Epic 40 connects that UI to the native engine. Epic 41 Phase A restyles React Stage Practice for visual approval. React is still not the default `sp-uno stage` output.
+**Date:** 2026-12-29
+**Status:** Epic 39 UI remains. Epic 40 connects that UI to the native engine. Epic 41 Phase A restyles React Stage Practice for visual approval. React is still not the default `sp-uno stage` output. Task 44 adds seek hit-target, tab click, and keyboard playback on the React page.
 **Language:** English
 
 This plan upgrades `PLAN_UI_ROADMAP.md`. It does not change the Rust engine or the generated `sp-uno stage` HTML.
@@ -38,6 +38,7 @@ Build a React Stage Practice UI that a guitarist can read while playing: tab, pl
 5. Architecture, layout, tab, fretboard, scale, transport, settings, Developer Mode, responsive/a11y, regression.
 6. Visual polish: staff tab, readable neck, scale states, grouped transport, header labels. Spec: `docs/specs/39-stage-practice-polish.md`.
 7. Epic 41 Phase A: acceptance restyle of the React practice surface. Spec: `docs/specs/41-stage-practice-acceptance.md`. Review landscape 844x390 and 1024x768. Wait for visual approval before any default-output migration. Phase B stays locked.
+8. Task 44: React seek and playback. Spec: `docs/specs/44-stage-seek-playback.md`. Transport stays in document flow.
 
 ## Out of this epic
 

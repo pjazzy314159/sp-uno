@@ -16,6 +16,11 @@ import { requestFingering } from "./fingering-client.ts"
 import { physicalPosition, tabPosition, TUNING_LABELS } from "./guitar.ts"
 import { applyMockFingering } from "./mock-fingering.ts"
 import { mutedPracticeIndexes, noteIndexAt } from "./playback-clock.ts"
+import {
+  shouldHandlePlayerShortcut,
+  shouldPreventPlayerShortcutDefault,
+} from "./keyboard.ts"
+import { noteSeekTime } from "./seek.ts"
 import { downloadTabLine } from "./save-line.ts"
 import { handBox, nextBoxLo, scaleAt, scaleDegree } from "./scale.ts"
 import {
@@ -78,10 +83,12 @@ function PracticeSession({ session }: { session: StageSession }) {
   )
   const setupRef = useRef(setup)
   const abortRef = useRef<AbortController | null>(null)
+  const playbackRef = useRef(playback)
   const tuningId = setup.desired.tuningId
   const capo = setup.desired.capo
   const appliedCapo = setup.applied.capo
   const notes = setup.notes
+  const notesRef = useRef(notes)
   const fingerStatus = setup.pending
     ? session.source === "mock"
       ? "Mock fixture adapter. Rust did not recalculate fingering."
@@ -123,6 +130,38 @@ function PracticeSession({ session }: { session: StageSession }) {
   const upcomingBox = nextBoxLo(notes, currentIndex, box.lo, (note) =>
     physicalPosition(tabPosition(note), appliedCapo),
   )
+
+  useEffect(() => {
+    playbackRef.current = playback
+    notesRef.current = notes
+  }, [playback, notes])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (shouldPreventPlayerShortcutDefault(event)) {
+        event.preventDefault()
+      }
+      if (!shouldHandlePlayerShortcut(event)) {
+        return
+      }
+      if (event.code === "Space" || event.key === " ") {
+        playbackRef.current.togglePlay()
+        return
+      }
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        const next = noteSeekTime(
+          notesRef.current,
+          playbackRef.current.timeS,
+          event.key === "ArrowRight" ? 1 : -1,
+        )
+        if (next !== null) {
+          playbackRef.current.seekTime(next)
+        }
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   function commitSetup(next: typeof setup) {
     setupRef.current = next
@@ -264,7 +303,18 @@ function PracticeSession({ session }: { session: StageSession }) {
           nextLo={upcomingBox}
         />
       }
-      tab={<TabViewer lines={tabLines} currentIndex={currentIndex} />}
+      tab={
+        <TabViewer
+          lines={tabLines}
+          currentIndex={currentIndex}
+          onSeekNote={(noteIndex) => {
+            const note = notes[noteIndex]
+            if (note) {
+              playback.seekTime(note.t_on_s)
+            }
+          }}
+        />
+      }
       tuner={
         <TunerPanel
           open={tuneOpen}
@@ -311,6 +361,8 @@ function PracticeSession({ session }: { session: StageSession }) {
           })}
           onPlayToggle={playback.togglePlay}
           onSeek={playback.seekRatio}
+          onSeekStart={playback.beginSeek}
+          onSeekEnd={playback.endSeek}
           onLoopToggle={() => playback.setLoop((value) => !value)}
           onLoopBarToggle={() => playback.setLoopBar((value) => !value)}
           onLoopStart={playback.setLoopStart}
