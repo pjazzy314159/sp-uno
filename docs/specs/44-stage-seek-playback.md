@@ -62,7 +62,7 @@ Musician task: jump to a time or a note, then keep reading the tab.
 - Keep the current page layout, colors, and transport groups.
 - Enlarge the existing Seek slider hit target to at least 32 px. Keep the visible track thin.
 - Make each tab column a click target that seeks to that note's `t_on_s`.
-- Add Space play/pause and ArrowLeft / ArrowRight note steps when focus is not in an input or select.
+- Add Space play/pause and ArrowLeft / ArrowRight note steps when focus is on the non-interactive practice surface. Do not capture native keyboard use on buttons, sliders, tab notes, typing fields, or contenteditable hosts.
 - Do not add a sticky transport. Do not redesign the page.
 - If Play remains below the fold, record that separately. Do not move transport to fix it.
 
@@ -71,7 +71,7 @@ Musician task: jump to a time or a note, then keep reading the tab.
 1. The Seek control hit target is at least 32 px tall. A click on the control, not only the 32 px thumb, changes time.
 2. Clicking or dragging the timeline sets `audio.currentTime` while paused and while playing. Displayed time and the tab cursor follow.
 3. Clicking a tab note or beat seeks to that note's `t_on_s`.
-4. Space toggles play/pause when focus is not in an `input` or `select`. ArrowLeft / ArrowRight step to the previous or next note.
+4. Space toggles play/pause and ArrowLeft / ArrowRight step notes when focus is on the non-interactive practice surface. Focused buttons, tab notes, sliders, `input`, `select`, `textarea`, and contenteditable keep their native keyboard behavior. Held Space does not retrigger. Ctrl, Alt, and Meta combinations do not trigger player shortcuts.
 5. While the user is dragging the seek control, the animation frame must not overwrite the drag with stale playback time.
 6. Seeking near the start, middle, and end works. Seeking stays correct at 0.75x and 1.25x. Loop still wraps after a seek.
 7. Pitch-preserving tempo, tuning/capo, and the legacy HTML fallback stay unchanged.
@@ -85,7 +85,7 @@ Musician task: jump to a time or a note, then keep reading the tab.
 - ArrowRight on the last note stays on the last note.
 - Before the first onset, ArrowRight seeks to the first note.
 - Empty notes: arrows do nothing.
-- Keyboard handlers ignore `input`, `select`, and `textarea`.
+- Keyboard handlers ignore native interactive targets, including nested content inside buttons and `[role=slider]`.
 - Missing WAV duration: do not invent a duration. Seek stays disabled until duration is known, matching current engine load behavior.
 - Count-in still runs on Play. Space uses the same Play path.
 - When loop wrap lands on the media end, resume WAV playback from the loop start.
@@ -97,6 +97,8 @@ Musician task: jump to a time or a note, then keep reading the tab.
 - [x] Playing click and drag change `audio.currentTime` and the playhead does not snap back on the next frame.
 - [x] Tab click seeks to that note's `t_on_s`.
 - [x] Space toggles play/pause. Arrows step notes.
+- [x] Focused Loop, Play, tab notes, and the seek slider keep native Space, Enter, and arrow behavior.
+- [x] Held Space and Ctrl/Alt/Meta combinations do not retrigger player shortcuts.
 - [x] Seek at start, middle, and end clamps and stays consistent.
 - [x] 0.75x and 1.25x do not reset `currentTime`. Loop still wraps.
 - [x] Transport is not sticky.
@@ -107,7 +109,9 @@ Musician task: jump to a time or a note, then keep reading the tab.
 ## 8. Test plan
 
 - [x] Unit: `clampSeekRatio`, `seekTimeFromRatio`, `noteStepIndex`, `noteSeekTime`.
+- [x] Unit: native keyboard target guard for typing fields, contenteditable, buttons, nested button content, `[role=button]`, `[role=slider]`, and tab notes.
 - [x] Browser: Chromium against a rebuilt `stage-web` WAV session. Record actual `currentTime` values.
+- [x] Browser: Chromium keyboard coverage for Loop, Play, tab notes, seek slider, practice surface, key repeat, modifiers, and typing fields.
 - [x] Two newly added samples: BLOCKED if the files are absent. Do not invent notes.
 - [x] UNO Q hardware audio: BLOCKED if the board is not visible.
 
