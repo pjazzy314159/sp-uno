@@ -16,7 +16,11 @@ import { requestFingering } from "./fingering-client.ts"
 import { physicalPosition, tabPosition, TUNING_LABELS } from "./guitar.ts"
 import { applyMockFingering } from "./mock-fingering.ts"
 import { mutedPracticeIndexes, noteIndexAt } from "./playback-clock.ts"
-import { isTypingKeyboardTarget, noteSeekTime } from "./seek.ts"
+import {
+  shouldHandlePlayerShortcut,
+  shouldPreventPlayerShortcutDefault,
+} from "./keyboard.ts"
+import { noteSeekTime } from "./seek.ts"
 import { downloadTabLine } from "./save-line.ts"
 import { handBox, nextBoxLo, scaleAt, scaleDegree } from "./scale.ts"
 import {
@@ -134,16 +138,17 @@ function PracticeSession({ session }: { session: StageSession }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (isTypingKeyboardTarget(event.target)) {
+      if (shouldPreventPlayerShortcutDefault(event)) {
+        event.preventDefault()
+      }
+      if (!shouldHandlePlayerShortcut(event)) {
         return
       }
-      if (event.code === "Space") {
-        event.preventDefault()
+      if (event.code === "Space" || event.key === " ") {
         playbackRef.current.togglePlay()
         return
       }
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-        event.preventDefault()
         const next = noteSeekTime(
           notesRef.current,
           playbackRef.current.timeS,
